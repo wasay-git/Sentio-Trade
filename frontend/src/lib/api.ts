@@ -1,0 +1,66 @@
+// ============================================================================
+// SENTIO TRADE — API CLIENT
+// ============================================================================
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  });
+
+  if (!res.ok) {
+    const errorBody = await res.json().catch(() => ({}));
+    throw new Error(errorBody.error || `API error: ${res.status}`);
+  }
+
+  const json = await res.json();
+  return json.data;
+}
+
+export const api = {
+  // Assets
+  getAssets: (filter?: string) =>
+    request<any[]>(`/assets${filter ? `?asset_class=${filter}` : ''}`),
+
+  getAsset: (symbol: string) =>
+    request<any>(`/assets/${symbol}`),
+
+  // Rules
+  getRules: (userId: string = 'demo-user') =>
+    request<any[]>(`/rules?userId=${userId}`),
+
+  createRule: (rule: any) =>
+    request<any>('/rules', { method: 'POST', body: JSON.stringify(rule) }),
+
+  toggleRule: (ruleId: string, isEnabled: boolean) =>
+    request<any>(`/rules/${ruleId}`, { method: 'PATCH', body: JSON.stringify({ isEnabled }) }),
+
+  deleteRule: (ruleId: string) =>
+    request<void>(`/rules/${ruleId}`, { method: 'DELETE' }),
+
+  // Clusters
+  getClusters: (params?: { urgency?: string; asset?: string; limit?: number }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.urgency) searchParams.set('urgency', params.urgency);
+    if (params?.asset) searchParams.set('asset', params.asset);
+    if (params?.limit) searchParams.set('limit', String(params.limit));
+    return request<any[]>(`/clusters?${searchParams.toString()}`);
+  },
+
+  getLiveClusters: () => request<any[]>('/clusters/live'),
+
+  // Alerts
+  getAlerts: (userId: string = 'demo-user', limit: number = 50) =>
+    request<any[]>(`/alerts?userId=${userId}&limit=${limit}`),
+
+  getAlertStats: (userId: string = 'demo-user', symbol?: string) => {
+    const params = new URLSearchParams({ userId });
+    if (symbol) params.set('symbol', symbol);
+    return request<any>(`/alerts/stats?${params.toString()}`);
+  },
+
+  // Health
+  health: () => request<any>('/health'),
+};

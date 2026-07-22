@@ -1,0 +1,81 @@
+// ============================================================================
+// SENTIO TRADE — ALERT RULE ROUTES
+// ============================================================================
+
+import { Router, type Request, type Response } from 'express';
+import { query, queryOne } from '../config/database.js';
+import { v4 as uuid } from 'uuid';
+import type { CreateRuleRequest } from '../types/index.js';
+
+const router = Router();
+
+// GET /api/rules — List all rules for a user
+router.get('/', async (req: Request, res: Response) => {
+  try {
+    // In production, extract userId from JWT auth middleware
+    const userId = req.query.userId as string || 'demo-user';
+    const rules = await query(
+      'SELECT * FROM alert_rules WHERE user_id = $1 ORDER BY created_at DESC',
+      [userId]
+    );
+    res.json({ data: rules });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/rules — Create a new confluence rule
+router.post('/', async (req: Request, res: Response) => {
+  try {
+    const body = req.body as CreateRuleRequest;
+    const userId = req.body.userId || 'demo-user';
+    const id = uuid();
+
+    await query(
+      `INSERT INTO alert_rules (id, user_id, asset_symbol, name, conditions, confluence_operator, channels, urgency_filter, cooldown_minutes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [
+        id,
+        userId,
+        body.assetSymbol,
+        body.name || `${body.assetSymbol} Confluence Rule`,
+        JSON.stringify(body.conditions),
+        body.confluenceOperator || 'AND',
+        body.channels || ['IN_APP'],
+        body.urgencyFilter || ['BREAKING', 'WATCH'],
+        body.cooldownMinutes || 60,
+      ]
+    );
+
+    const rule = await queryOne('SELECT * FROM alert_rules WHERE id = $1', [id]);
+    res.status(201).json({ data: rule });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PATCH /api/rules/:id — Toggle rule enabled/disabled
+router.patch('/:id', async (req: Request, res: Response) => {
+  try {
+    const { isEnabled } = req.body;
+    await query(
+      'UPDATE alert_rules SET is_enabled = $1, updated_at = NOW() WHERE id = $2',
+      [isEnabled, req.params.id]
+    );
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE /api/rules/:id — Delete a rule
+router.delete('/:id', async (req: Request, res: Response) => {
+  try {
+    await query('DELETE FROM alert_rules WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+export default router;
