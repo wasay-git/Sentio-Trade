@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlphaPulse | Cross-Asset Trader Intelligence & Confluence Engine</title>
+  
+  <!-- Modern Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Header & Status Bar -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="brand-title">AlphaPulse</span>
+            <span class="brand-tag">INTELLIGENCE SAAS</span>
+          </div>
+          <div style="font-size: 0.72rem; color: var(--text-dim);">Cross-Asset Signal Convergence Engine</div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 1rem;">
+        <div class="system-status">
+          <div class="status-dot"></div>
+          <span><strong>System Active</strong> — 1,240 Ticks/sec | 3 Clusters Ingested</span>
+        </div>
+
+        <button class="btn-trigger-event" id="btnSimulateEvent">
+          ⚡ Simulate Breaking Event
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <div class="app-container">
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="watchlist">
+        📊 Watchlist & Market Radar
+      </button>
+      <button class="nav-tab" data-tab="clustering">
+        📰 NLP Story Clustering (Noise Filter)
+      </button>
+      <button class="nav-tab" data-tab="rules">
+        ⚙️ Confluence Rule Builder
+      </button>
+      <button class="nav-tab" data-tab="alerts">
+        📲 Alert Feed & Multi-Channel Center
+      </button>
+      <button class="nav-tab" data-tab="backtester">
+        📜 Historical Precedent Lookup
+      </button>
+      <button class="nav-tab" data-tab="settings">
+        🔑 Personalization & API Settings
+      </button>
+    </nav>
+
+    <!-- TAB 1: WATCHLIST & MARKET RADAR -->
+    <div class="tab-content active" id="tab-watchlist">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span>📈 Cross-Asset Watchlist & Real-Time Indicators</span>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button class="channel-btn active filter-btn" data-filter="ALL">All Assets</button>
+            <button class="channel-btn filter-btn" data-filter="STOCKS">Stocks</button>
+            <button class="channel-btn filter-btn" data-filter="CRYPTO">Crypto</button>
+            <button class="channel-btn filter-btn" data-filter="FOREX">Forex</button>
+            <button class="channel-btn filter-btn" data-filter="COMMODITIES">Commodities</button>
+          </div>
+        </div>
+
+        <table class="watchlist-table">
+          <thead>
+            <tr>
+              <th>Asset / Symbol</th>
+              <th>Price</th>
+              <th>24h %</th>
+              <th>5m Volume</th>
+              <th>RSI (14)</th>
+              <th>News Sentiment</th>
+              <th>Support / Resistance</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="watchlistContainer">
+            <!-- Rendered dynamically by app.js -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: NLP STORY CLUSTERING -->
+    <div class="tab-content" id="tab-clustering">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span>📰 Real-Time NLP Story Clustering Engine</span>
+          </div>
+          <span class="badge badge-bullish">Noise Filter: Active (85% Vector Threshold)</span>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.2rem;">
+          How it works: Our AI embedding engine automatically deduplicates 50+ incoming press releases and tweets into single master <strong>Story Clusters</strong> to prevent notification fatigue.
+        </p>
+
+        <div id="clustersContainer">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: CONFLUENCE RULE BUILDER -->
+    <div class="tab-content" id="tab-rules">
+      <div class="dashboard-grid">
+        <div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">⚡ Active Confluence Trigger Rules</div>
+              <button class="btn-trigger-event" style="padding: 4px 12px; font-size: 0.8rem;" onclick="document.getElementById('modalRule').classList.add('open')">
+                + Create New Rule
+              </button>
+            </div>
+
+            <div id="rulesListContainer">
+              <!-- Rendered dynamically by app.js -->
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">💡 How Confluence Rules Work</div>
+            </div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6;">
+              <p style="margin-bottom: 10px;">
+                Generic alerts fire on price alone, creating false signals. An <strong>AlphaPulse Confluence Rule</strong> triggers <em>only</em> when multiple signals align simultaneously:
+              </p>
+              <ul style="padding-left: 1.2rem; margin-bottom: 12px; color: var(--text-main);">
+                <li>📍 Asset enters key Support/Resistance zone</li>
+                <li>📊 Volume surges above N-period average</li>
+                <li>📈 RSI enters Oversold/Overbought zone</li>
+                <li>📰 High-impact news drops with >70% sentiment</li>
+              </ul>
+              <div style="background: rgba(99,102,241,0.1); border: 1px solid var(--border-glow); padding: 10px; border-radius: 6px; font-size: 0.8rem; color: var(--accent-cyan);">
+                "Never miss your setup again — with zero noise."
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: ALERT FEED & MULTI-CHANNEL CENTER -->
+    <div class="tab-content" id="tab-alerts">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">📲 Personal Multi-Channel Alert Delivery Center</div>
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">
+            PREVIEW ALERT FORMAT FOR YOUR PREFERRED CHANNEL:
+          </div>
+          <div class="channel-preview-toggle">
+            <button class="channel-btn active telegram" data-channel="telegram">📱 Telegram Bot</button>
+            <button class="channel-btn whatsapp" data-channel="whatsapp">💬 WhatsApp Direct</button>
+            <button class="channel-btn gmail" data-channel="gmail">📩 Gmail / Email</button>
+          </div>
+        </div>
+
+        <div id="alertsContainer">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: HISTORICAL PRECEDENT LOOKUP -->
+    <div class="tab-content" id="tab-backtester">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">📜 Historical Precedent & Setup Impact Backtester</div>
+        </div>
+
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.2rem;">
+          Query past 24 months of market data to see how similar news sentiment + oversold RSI setups performed previously.
+        </p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+          <div style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); padding: 1rem; border-radius: 10px; text-align: center;">
+            <div style="font-size: 0.75rem; color: var(--text-dim);">HISTORICAL WIN RATE</div>
+            <div style="font-size: 1.8rem; font-weight: 800; color: var(--bullish);">83.3%</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">5 out of 6 past setups profitable</div>
+          </div>
+
+          <div style="background: rgba(6,182,212,0.1); border: 1px solid rgba(6,182,212,0.3); padding: 1rem; border-radius: 10px; text-align: center;">
+            <div style="font-size: 0.75rem; color: var(--text-dim);">AVG 3-DAY RETURN</div>
+            <div style="font-size: 1.8rem; font-weight: 800; color: var(--accent-cyan);">+4.82%</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">After confluence trigger firing</div>
+          </div>
+
+          <div style="background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); padding: 1rem; border-radius: 10px; text-align: center;">
+            <div style="font-size: 0.75rem; color: var(--text-dim);">MAX DRAWDOWN RISK</div>
+            <div style="font-size: 1.8rem; font-weight: 800; color: var(--warning);">-1.15%</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Tight stop invalidation zone</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: PERSONALIZATION & API SETTINGS -->
+    <div class="tab-content" id="tab-settings">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">🔑 API Keys & User Notification Preferences (Placeholders)</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Telegram Chat ID / Bot Token Placeholder</label>
+          <input type="text" class="form-control" value="TELEGRAM_BOT_TOKEN=YOUR_TELEGRAM_BOT_TOKEN_HERE" readonly>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">WhatsApp Twilio Account SID & Phone Number</label>
+          <input type="text" class="form-control" value="TWILIO_WHATSAPP_NUMBER=+14155238886" readonly>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Gmail / Email SMTP Configuration</label>
+          <input type="text" class="form-control" value="GMAIL_USER_EMAIL=user@example.com (SMTP Host: smtp.gmail.com:587)" readonly>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Market Data API Provider</label>
+          <input type="text" class="form-control" value="POLYGON_API_KEY=YOUR_POLYGON_API_KEY_HERE" readonly>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL: CREATE CONFLUENCE RULE -->
+  <div class="modal-overlay" id="modalRule">
+    <div class="modal-content">
+      <div class="panel-header">
+        <div class="panel-title">⚙️ Configure Confluence Rule</div>
+        <button style="background:none; border:none; color:white; font-size:1.2rem; cursor:pointer;" onclick="closeModal()">✕</button>
+      </div>
+
+      <form id="formNewRule">
+        <div class="form-group">
+          <label class="form-label">Target Asset</label>
+          <select class="form-select" id="ruleSymbolSelect">
+            <option value="TSLA">TSLA — Tesla Inc</option>
+            <option value="AAPL">AAPL — Apple Inc</option>
+            <option value="NVDA">NVDA — Nvidia Corp</option>
+            <option value="BTC-USD">BTC-USD — Bitcoin</option>
+            <option value="EUR/USD">EUR/USD — Forex</option>
+            <option value="GOLD">GOLD — Commodities</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">1. Price Level / Zone Condition</label>
+          <input type="text" class="form-control" id="rulePriceZone" value="Support Zone ($218.00 - $222.00)" placeholder="e.g. Support Zone ($218.00 - $222.00)">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">2. Minimum 5-Min Volume Surge</label>
+          <select class="form-select" id="ruleVolumeMultiplier">
+            <option value="2.0x">2.0x 20-period average volume</option>
+            <option value="2.5x" selected>2.5x 20-period average volume</option>
+            <option value="3.5x">3.5x Unusual volume surge</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">3. News Sentiment Score Threshold</label>
+          <select class="form-select" id="ruleSentiment">
+            <option value="0.60">> 60% Bullish Sentiment</option>
+            <option value="0.70" selected>> 70% Strong Bullish Sentiment</option>
+            <option value="0.85">> 85% High Impact Bullish Sentiment</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">4. Personal Notification Delivery Channels</label>
+          <div class="checkbox-group">
+            <label class="checkbox-item"><input type="checkbox" checked> <span>Telegram</span></label>
+            <label class="checkbox-item"><input type="checkbox" checked> <span>WhatsApp</span></label>
+            <label class="checkbox-item"><input type="checkbox" checked> <span>Gmail / Email</span></label>
+            <label class="checkbox-item"><input type="checkbox"> <span>Discord</span></label>
+            <label class="checkbox-item"><input type="checkbox" checked> <span>In-App Push</span></label>
+          </div>
+        </div>
+
+        <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="channel-btn" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn-trigger-event">Save Confluence Rule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- JavaScript -->
+  <script src="app.js"></script>
+</body>
+</html>
