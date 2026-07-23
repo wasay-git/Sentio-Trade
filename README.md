@@ -110,6 +110,4 @@ See [.env.example](.env.example) for all configurable API keys and credentials:
 - **News/NLP**: Benzinga, FMP, NewsAPI, OpenAI
 - **Channels**: Telegram Bot, Twilio WhatsApp, Gmail SMTP, Discord Webhooks
 
-## License
-
-MIT
+---
