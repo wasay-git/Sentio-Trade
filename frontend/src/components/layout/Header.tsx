@@ -9,9 +9,18 @@ interface HeaderProps {
   activeSignals: number;
   onSimulateEvent: () => void;
   onCreateRule: () => void;
+  user: any;
+  onAuthClick: () => void;
 }
 
-export function Header({ isConnected, activeSignals, onSimulateEvent, onCreateRule }: HeaderProps) {
+export function Header({
+  isConnected,
+  activeSignals,
+  onSimulateEvent,
+  onCreateRule,
+  user,
+  onAuthClick,
+}: HeaderProps) {
   return (
     <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-[rgba(13,17,26,0.85)] backdrop-blur-xl">
       <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-3">
@@ -65,6 +74,17 @@ export function Header({ isConnected, activeSignals, onSimulateEvent, onCreateRu
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2 text-sm font-bold text-white shadow-[var(--glow-indigo)] transition hover:-translate-y-0.5 hover:brightness-110"
           >
             + Create Rule
+          </button>
+
+          <button
+            onClick={onAuthClick}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold text-white transition hover:-translate-y-0.5 ${
+              user
+                ? "bg-white/[0.05] border border-white/[0.07] hover:bg-white/[0.1]"
+                : "bg-cyan-500/20 border border-cyan-500/40 hover:bg-cyan-500/35"
+            }`}
+          >
+            👤 {user ? `${user.fullName || "Trader"}` : "Sign In"}
           </button>
         </div>
       </div>

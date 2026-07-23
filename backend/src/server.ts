@@ -9,19 +9,25 @@ import cors from 'cors';
 import { createServer } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { config } from './config/index.js';
-import { testConnection } from './config/database.js';
+import { testConnection, query, queryOne } from './config/database.js';
+import { authMiddleware } from './middleware/auth.js';
 
 // Services
 import { MarketDataService } from './services/marketData.js';
 import { ClusteringEngine } from './services/clusteringEngine.js';
 import { ConfluenceEvaluator } from './services/confluenceEvaluator.js';
 import { NotificationRouter } from './services/notificationRouter.js';
+import { NewsIngestionService } from './services/newsIngestion.js';
 
 // Routes
 import assetRoutes from './routes/assets.js';
 import ruleRoutes from './routes/rules.js';
 import alertRoutes from './routes/alerts.js';
 import clusterRoutes from './routes/clusters.js';
+import authRoutes from './routes/auth.js';
+import watchlistRoutes from './routes/watchlists.js';
+import preferenceRoutes from './routes/preferences.js';
+import { createSimulateRouter } from './routes/simulate.js';
 
 import type { MarketTick } from './types/index.js';
 
@@ -32,6 +38,7 @@ const httpServer = createServer(app);
 
 app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:3000' }));
 app.use(express.json());
+app.use(authMiddleware);
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -40,21 +47,37 @@ app.get('/api/health', (req, res) => {
     service: 'sentio-trade-backend',
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
+    wsClients: wsClients.size,
+    activeClusters: clusteringEngine.getActiveClusters().length,
   });
 });
 
-// REST API Routes
+// ── Core Service Instances ─────────────────────────────────────────────────
+
+const clusteringEngine = new ClusteringEngine();
+const confluenceEvaluator = new ConfluenceEvaluator();
+const marketDataService = new MarketDataService();
+const notificationRouter = new NotificationRouter();
+const newsIngestion = new NewsIngestionService(clusteringEngine);
+
+// ── REST API Routes ────────────────────────────────────────────────────────
+
+app.use('/api/auth', authRoutes);
 app.use('/api/assets', assetRoutes);
 app.use('/api/rules', ruleRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/clusters', clusterRoutes);
-
-// In-memory state for the clustering engine (exposed to routes)
-const clusteringEngine = new ClusteringEngine();
+app.use('/api/watchlists', watchlistRoutes);
+app.use('/api/preferences', preferenceRoutes);
+app.use('/api/simulate', createSimulateRouter(clusteringEngine, confluenceEvaluator));
 
 // Expose in-memory clusters via REST (fallback when DB is not available)
 app.get('/api/clusters/live', (req, res) => {
-  res.json({ data: clusteringEngine.getActiveClusters() });
+  const symbol = req.query.symbol as string | undefined;
+  const clusters = symbol
+    ? clusteringEngine.getClustersByAsset(symbol)
+    : clusteringEngine.getActiveClusters();
+  res.json({ data: clusters });
 });
 
 // ── WebSocket Server (Real-time tick stream to frontend clients) ───────────
@@ -65,6 +88,15 @@ const wsClients = new Set<WebSocket>();
 wss.on('connection', (ws) => {
   wsClients.add(ws);
   console.log(`[WS] Client connected (${wsClients.size} total)`);
+
+  // Send current state snapshot on connect
+  ws.send(JSON.stringify({
+    event: 'snapshot',
+    data: {
+      activeClusters: clusteringEngine.getActiveClusters(),
+    },
+    timestamp: Date.now(),
+  }));
 
   ws.on('close', () => {
     wsClients.delete(ws);
@@ -82,10 +114,6 @@ function broadcastToClients(event: string, data: any): void {
 
 // ── Core Service Pipeline ──────────────────────────────────────────────────
 
-const marketDataService = new MarketDataService();
-const confluenceEvaluator = new ConfluenceEvaluator();
-const notificationRouter = new NotificationRouter();
-
 // PIPELINE: MarketData ticks → ConfluenceEvaluator + WebSocket broadcast
 marketDataService.on('tick', (tick: MarketTick) => {
   confluenceEvaluator.onTick(tick);
@@ -96,11 +124,13 @@ marketDataService.on('tick', (tick: MarketTick) => {
 clusteringEngine.on('cluster:created', (cluster) => {
   confluenceEvaluator.onClusterEvent(cluster);
   broadcastToClients('cluster:created', cluster);
+  console.log(`[Cluster] 📰 NEW: "${cluster.masterHeadline}" [${cluster.urgency}] → ${cluster.affectedAssets.join(', ')}`);
 });
 
 clusteringEngine.on('cluster:updated', (cluster) => {
   confluenceEvaluator.onClusterEvent(cluster);
   broadcastToClients('cluster:updated', cluster);
+  console.log(`[Cluster] 🔗 MERGED: "${cluster.masterHeadline}" (${cluster.articleCount} sources)`);
 });
 
 // PIPELINE: Confluence triggers → NotificationRouter + WebSocket broadcast
@@ -108,9 +138,85 @@ confluenceEvaluator.on('confluence:triggered', async ({ rule, evaluation, payloa
   console.log(`[Confluence] ⚡ TRIGGERED: ${payload.title} (Score: ${evaluation.score})`);
   broadcastToClients('alert:triggered', { rule, evaluation, payload });
 
-  // In production, fetch user preferences from DB and dispatch
-  // For now, log the notification
-  console.log(`[Confluence] Would dispatch to channels: ${rule.channels.join(', ')}`);
+  try {
+    // 1. Fetch user preferences from the database
+    let prefs = await queryOne(
+      'SELECT * FROM user_preferences WHERE user_id = $1',
+      [rule.userId]
+    );
+
+    // If not found in DB, fallback to mock preferences for demo/offline resilience
+    if (!prefs) {
+      prefs = {
+        id: 'mock-prefs-id',
+        user_id: rule.userId,
+        telegram_chat_id: null,
+        telegram_enabled: false,
+        whatsapp_number: null,
+        whatsapp_enabled: false,
+        email_address: null,
+        email_enabled: false,
+        discord_webhook_url: null,
+        discord_enabled: false,
+        push_enabled: true,
+        urgency_filter: ['BREAKING', 'WATCH'],
+        country_filters: ['US'],
+        alert_strictness: 70,
+      };
+    }
+
+    // Map DB underscore properties to camelCase for the router
+    const prefCamel = {
+      id: prefs.id,
+      userId: prefs.user_id,
+      telegramChatId: prefs.telegram_chat_id,
+      telegramEnabled: prefs.telegram_enabled,
+      whatsappNumber: prefs.whatsapp_number,
+      whatsappEnabled: prefs.whatsapp_enabled,
+      emailAddress: prefs.email_address,
+      emailEnabled: prefs.email_enabled,
+      discordWebhookUrl: prefs.discord_webhook_url,
+      discordEnabled: prefs.discord_enabled,
+      pushEnabled: prefs.push_enabled,
+      urgencyFilter: prefs.urgency_filter,
+      countryFilters: prefs.country_filters,
+      alertStrictness: prefs.alert_strictness,
+    };
+
+    // 2. Dispatch the notification to channels (Telegram, WhatsApp, Email, Discord)
+    const { sent } = await notificationRouter.dispatch(rule, prefCamel, payload);
+
+    // 3. Persist the alert to trigger_logs
+    await query(
+      `INSERT INTO trigger_logs (rule_id, user_id, asset_symbol, trigger_price, trigger_volume, trigger_rsi, sentiment_score, news_headline, confluence_score, alert_title, alert_body, channels_sent, urgency)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+      [
+        rule.id.startsWith('r-') ? null : rule.id, // Skip temporary mock UI IDs
+        rule.userId,
+        rule.assetSymbol,
+        evaluation.snapshot.price,
+        evaluation.snapshot.volume,
+        evaluation.snapshot.rsi,
+        evaluation.snapshot.sentiment,
+        evaluation.snapshot.headline,
+        evaluation.score,
+        payload.title,
+        payload.whyItMatters,
+        sent,
+        payload.urgency,
+      ]
+    );
+
+    // 4. Update rule trigger count and timestamp in DB
+    if (!rule.id.startsWith('r-')) {
+      await query(
+        'UPDATE alert_rules SET trigger_count = trigger_count + 1, last_triggered_at = NOW() WHERE id = $1',
+        [rule.id]
+      );
+    }
+  } catch (err: any) {
+    console.warn('[Confluence] Failed to fully process notification routing or persistence:', err.message);
+  }
 });
 
 // ── Boot Sequence ──────────────────────────────────────────────────────────
@@ -138,11 +244,15 @@ async function boot(): Promise<void> {
   // Start market data ingestion
   await marketDataService.start(symbols);
 
+  // Start news ingestion
+  await newsIngestion.start();
+
   // Start HTTP + WS server
   httpServer.listen(config.port, () => {
     console.log(`[Server] REST API listening on http://localhost:${config.port}`);
     console.log(`[Server] WebSocket stream on ws://localhost:${config.port}/ws`);
     console.log(`[Server] Monitoring ${symbols.length} assets across 4 asset classes`);
+    console.log('[Server] News ingestion pipeline active');
     console.log('');
   });
 }
