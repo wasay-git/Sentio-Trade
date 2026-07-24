@@ -35,7 +35,7 @@ export class TelegramChannel implements NotificationChannel {
         }),
       });
 
-      const result = await response.json();
+      const result = await response.json() as any;
       if (!result.ok) {
         console.error('[Telegram] API error:', result.description);
         return false;

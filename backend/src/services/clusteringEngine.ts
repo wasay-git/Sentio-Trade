@@ -9,6 +9,7 @@ import { config } from '../config/index.js';
 import { query } from '../config/database.js';
 import type { NewsCluster, SourceHeadline, Urgency } from '../types/index.js';
 import { v4 as uuid } from 'uuid';
+import { OpenAI } from 'openai';
 
 interface RawHeadline {
   headline: string;
@@ -20,9 +21,13 @@ interface RawHeadline {
 export class ClusteringEngine extends EventEmitter {
   private activeClusters: NewsCluster[] = [];
   private clusterWindow = 6 * 60 * 60 * 1000; // 6 hours
+  private openai: OpenAI | null = null;
 
   constructor() {
     super();
+    if (config.ai.openai.apiKey) {
+      this.openai = new OpenAI({ apiKey: config.ai.openai.apiKey });
+    }
   }
 
   /**
@@ -65,7 +70,7 @@ export class ClusteringEngine extends EventEmitter {
     const newCluster: NewsCluster = {
       id: uuid(),
       masterHeadline: raw.headline,
-      sentimentScore: 0,
+      sentimentScore: 0.5,
       urgency: 'LOW',
       affectedAssets: [],
       countryCode: 'US',
@@ -90,7 +95,6 @@ export class ClusteringEngine extends EventEmitter {
 
   /**
    * TF-IDF Cosine Similarity between two headline strings.
-   * For production, swap with OpenAI embedding distance.
    */
   private cosineSimilarity(text1: string, text2: string): number {
     const tokenize = (str: string): string[] =>
@@ -124,28 +128,114 @@ export class ClusteringEngine extends EventEmitter {
   }
 
   /**
+   * Fetch active symbols from database, fallback to defaults if query fails.
+   */
+  private async fetchActiveSymbols(): Promise<string[]> {
+    const defaultSymbols = [
+      'TSLA', 'NVDA', 'AAPL', 'MSFT', 'AMZN',
+      'FFC', 'ENGRO', 'SYS', 'HUBC', 'LUCK',
+      'USOIL', 'UKOIL', 'GOLD', 'SILVER'
+    ];
+    try {
+      const rows = await query('SELECT symbol FROM assets WHERE is_active = true');
+      if (rows && rows.length > 0) {
+        return rows.map((r: any) => r.symbol);
+      }
+    } catch {
+      // Ignore database errors and use defaults
+    }
+    return defaultSymbols;
+  }
+
+  /**
    * Enrich a new cluster with NLP-extracted metadata.
-   * In production, call OpenAI / Claude for structured extraction.
-   * This is a rule-based fallback.
    */
   private async enrichCluster(cluster: NewsCluster): Promise<NewsCluster> {
+    const symbols = await this.fetchActiveSymbols();
+
+    if (this.openai && config.ai.openai.apiKey) {
+      try {
+        const response = await this.openai.chat.completions.create({
+          model: 'gpt-4o-mini',
+          messages: [
+            {
+              role: 'system',
+              content: `You are a financial asset intelligence classifier. Analyze the news headline and classify its impact.
+You MUST output a valid JSON object matching this schema:
+{
+  "matched_assets": string[], // Choose ONLY from the allowed symbols list: ${JSON.stringify(symbols)}
+  "macro_regions": string[], // Choose from ["US", "PK"]
+  "is_macro_news": boolean, // Set to true if the headline describes macro-economic trends (GDP, central bank interest rates, inflation indices, etc.) affecting the entire regional market.
+  "urgency": "BREAKING" | "WATCH" | "LOW",
+  "sentiment_score": number // A float between 0.0 (bearish) and 1.0 (bullish)
+  "ai_summary": string // A brief 1-sentence description summarizing the news event and its potential implications.
+}
+
+Allowed symbols catalog: ${JSON.stringify(symbols)}
+Do NOT output any markdown blocks or other text outside the JSON object.`
+            },
+            {
+              role: 'user',
+              content: `Headline: "${cluster.masterHeadline}"`
+            }
+          ],
+          response_format: { type: 'json_object' }
+        });
+
+        const content = response.choices[0]?.message?.content;
+        if (content) {
+          const parsed = JSON.parse(content);
+          cluster.affectedAssets = Array.isArray(parsed.matched_assets) 
+            ? parsed.matched_assets.filter((sym: string) => symbols.includes(sym)) 
+            : [];
+          
+          if (cluster.affectedAssets.length === 0 && parsed.is_macro_news) {
+            cluster.affectedAssets = ['MARKET'];
+          } else if (cluster.affectedAssets.length === 0) {
+            cluster.affectedAssets = ['MARKET'];
+          }
+
+          cluster.countryCode = Array.isArray(parsed.macro_regions) && parsed.macro_regions.includes('PK') ? 'PK' : 'US';
+          cluster.urgency = ['BREAKING', 'WATCH', 'LOW'].includes(parsed.urgency) ? parsed.urgency : 'LOW';
+          cluster.sentimentScore = typeof parsed.sentiment_score === 'number' ? Math.max(0, Math.min(1, parsed.sentiment_score)) : 0.5;
+          cluster.aiSummary = parsed.ai_summary || null;
+
+          console.log(`[ClusteringEngine] LLM Enriched Cluster: "${cluster.masterHeadline}" -> Assets: ${cluster.affectedAssets.join(', ')}, Urgency: ${cluster.urgency}, Sentiment: ${cluster.sentimentScore}`);
+          return cluster;
+        }
+      } catch (err: any) {
+        console.warn('[ClusteringEngine] LLM Enrichment failed, falling back to rules:', err.message);
+      }
+    }
+
+    // Rule-based fallback
+    return this.enrichClusterFallback(cluster, symbols);
+  }
+
+  private enrichClusterFallback(cluster: NewsCluster, symbols: string[]): NewsCluster {
     const headline = cluster.masterHeadline.toLowerCase();
 
-    // Asset detection
+    // Asset detection using simple mappings
     const assetKeywords: Record<string, string[]> = {
       'TSLA': ['tesla', 'tsla', 'elon musk', 'fsd', 'self-driving'],
       'NVDA': ['nvidia', 'nvda', 'gpu', 'cuda', 'ai chip'],
       'AAPL': ['apple', 'aapl', 'iphone', 'mac', 'ios'],
       'MSFT': ['microsoft', 'msft', 'azure', 'copilot'],
-      'BTC-USD': ['bitcoin', 'btc', 'crypto', 'satoshi'],
-      'ETH-USD': ['ethereum', 'eth', 'defi'],
+      'AMZN': ['amazon', 'amzn', 'aws'],
+      'FFC': ['fauji', 'ffc', 'fertilizer', 'dap', 'urea'],
+      'ENGRO': ['engro'],
+      'SYS': ['systems limited', 'systems', 'sys'],
+      'HUBC': ['hubco', 'hub power'],
+      'LUCK': ['lucky cement', 'luck'],
+      'USOIL': ['wti', 'usoil', 'crude oil', 'crude', 'oil'],
+      'UKOIL': ['brent', 'ukoil'],
       'GOLD': ['gold', 'precious metal', 'bullion'],
-      'EUR/USD': ['euro', 'ecb', 'european central'],
+      'SILVER': ['silver'],
     };
 
     const detected: string[] = [];
     for (const [symbol, keywords] of Object.entries(assetKeywords)) {
-      if (keywords.some(kw => headline.includes(kw))) {
+      if (symbols.includes(symbol) && keywords.some(kw => headline.includes(kw))) {
         detected.push(symbol);
       }
     }

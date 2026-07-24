@@ -82,30 +82,129 @@ app.get('/api/clusters/live', (req, res) => {
 
 // ── WebSocket Server (Real-time tick stream to frontend clients) ───────────
 
+interface ClientConnection {
+  userId: string;
+  watchlistSymbols: string[];
+}
+
 const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
-const wsClients = new Set<WebSocket>();
+const wsClients = new Map<WebSocket, ClientConnection>();
 
-wss.on('connection', (ws) => {
-  wsClients.add(ws);
-  console.log(`[WS] Client connected (${wsClients.size} total)`);
+async function getUserWatchlistSymbols(userId: string): Promise<string[]> {
+  try {
+    const defaultWatchlist = await queryOne<any>(
+      'SELECT id FROM watchlists WHERE user_id = $1 ORDER BY created_at LIMIT 1',
+      [userId]
+    );
+    if (defaultWatchlist) {
+      const items = await query(
+        `SELECT a.symbol FROM watchlist_items wi
+         JOIN assets a ON a.id = wi.asset_id
+         WHERE wi.watchlist_id = $1`,
+        [defaultWatchlist.id]
+      );
+      return items.map((i: any) => i.symbol);
+    }
+  } catch (err: any) {
+    console.warn(`[WS] Failed to load watchlist for user ${userId}:`, err.message);
+  }
+  return ['TSLA', 'AAPL', 'NVDA', 'GOLD', 'USOIL']; // Default fallback
+}
 
-  // Send current state snapshot on connect
+function filterClustersForUser(clusters: any[], watchlist: string[]): any[] {
+  if (watchlist.length === 0) return [];
+  return clusters.filter(cluster => {
+    const hasAssetMatch = cluster.affectedAssets.some((symbol: string) => watchlist.includes(symbol));
+    if (hasAssetMatch) return true;
+
+    if (cluster.affectedAssets.includes('MARKET')) {
+      const userRegions = new Set<string>();
+      if (watchlist.some(sym => ['TSLA', 'NVDA', 'AAPL', 'MSFT', 'AMZN', 'USOIL'].includes(sym))) {
+        userRegions.add('US');
+      }
+      if (watchlist.some(sym => ['FFC', 'ENGRO', 'SYS', 'HUBC', 'LUCK'].includes(sym))) {
+        userRegions.add('PK');
+      }
+      if (watchlist.some(sym => ['GOLD', 'SILVER', 'UKOIL'].includes(sym))) {
+        userRegions.add('US');
+        userRegions.add('PK');
+      }
+      return userRegions.has(cluster.countryCode);
+    }
+    return false;
+  });
+}
+
+wss.on('connection', async (ws, req) => {
+  const url = await import('url');
+  const reqUrl = url.parse(req.url || '', true);
+  const userId = (reqUrl.query.userId as string) || 'demo-user';
+
+  const watchlistSymbols = await getUserWatchlistSymbols(userId);
+  wsClients.set(ws, { userId, watchlistSymbols });
+  console.log(`[WS] Client connected: ${userId} (${wsClients.size} total)`);
+
+  const allClusters = clusteringEngine.getActiveClusters();
+  const filteredClusters = filterClustersForUser(allClusters, watchlistSymbols);
+
   ws.send(JSON.stringify({
     event: 'snapshot',
     data: {
-      activeClusters: clusteringEngine.getActiveClusters(),
+      activeClusters: filteredClusters,
     },
     timestamp: Date.now(),
   }));
 
   ws.on('close', () => {
     wsClients.delete(ws);
+    console.log(`[WS] Client disconnected: ${userId} (${wsClients.size} total)`);
   });
 });
 
+export function updateClientWatchlistCache(userId: string, symbols: string[]): void {
+  wsClients.forEach((client) => {
+    if (client.userId === userId) {
+      client.watchlistSymbols = symbols;
+      console.log(`[WS] Dynamically updated socket watchlist for user: ${userId} (${symbols.join(', ')})`);
+    }
+  });
+}
+
 function broadcastToClients(event: string, data: any): void {
+  if (event === 'cluster:created' || event === 'cluster:updated') {
+    wsClients.forEach((client, ws) => {
+      if (ws.readyState === WebSocket.OPEN) {
+        const filtered = filterClustersForUser([data], client.watchlistSymbols);
+        if (filtered.length > 0) {
+          ws.send(JSON.stringify({ event, data, timestamp: Date.now() }));
+        }
+      }
+    });
+    return;
+  }
+
+  if (event === 'tick') {
+    wsClients.forEach((client, ws) => {
+      if (ws.readyState === WebSocket.OPEN) {
+        if (client.watchlistSymbols.includes(data.assetId)) {
+          ws.send(JSON.stringify({ event, data, timestamp: Date.now() }));
+        }
+      }
+    });
+    return;
+  }
+
+  if (event === 'alert:triggered') {
+    wsClients.forEach((client, ws) => {
+      if (ws.readyState === WebSocket.OPEN && client.userId === data.rule.userId) {
+        ws.send(JSON.stringify({ event, data, timestamp: Date.now() }));
+      }
+    });
+    return;
+  }
+
   const message = JSON.stringify({ event, data, timestamp: Date.now() });
-  wsClients.forEach(ws => {
+  wsClients.forEach((client, ws) => {
     if (ws.readyState === WebSocket.OPEN) {
       ws.send(message);
     }
@@ -235,10 +334,9 @@ async function boot(): Promise<void> {
 
   // Default symbols to monitor
   const symbols = [
-    'TSLA', 'NVDA', 'AAPL', 'MSFT', 'AMZN', 'GOOGL', 'META',
-    'BTC-USD', 'ETH-USD', 'SOL-USD',
-    'EUR/USD', 'GBP/JPY',
-    'GOLD', 'OIL',
+    'TSLA', 'NVDA', 'AAPL', 'MSFT', 'AMZN',
+    'FFC', 'ENGRO', 'SYS', 'HUBC', 'LUCK',
+    'USOIL', 'UKOIL', 'GOLD', 'SILVER',
   ];
 
   // Start market data ingestion

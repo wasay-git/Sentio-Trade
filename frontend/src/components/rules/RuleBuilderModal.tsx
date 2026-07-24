@@ -21,7 +21,11 @@ interface RuleBuilderModalProps {
   defaultSymbol?: string;
 }
 
-const SYMBOLS = ["TSLA", "NVDA", "AAPL", "MSFT", "AMZN", "BTC-USD", "ETH-USD", "EUR/USD", "GOLD"];
+const SYMBOLS = [
+  "TSLA", "NVDA", "AAPL", "MSFT", "AMZN",
+  "FFC", "ENGRO", "SYS", "HUBC", "LUCK",
+  "USOIL", "UKOIL", "GOLD", "SILVER"
+];
 
 export function RuleBuilderModal({ isOpen, onClose, onSave, defaultSymbol }: RuleBuilderModalProps) {
   const [symbol, setSymbol] = useState(defaultSymbol || "TSLA");
@@ -30,26 +34,24 @@ export function RuleBuilderModal({ isOpen, onClose, onSave, defaultSymbol }: Rul
   const [volumeMultiplier, setVolumeMultiplier] = useState("2.5");
   const [rsiThreshold, setRsiThreshold] = useState("35");
   const [rsiOperator, setRsiOperator] = useState("<=");
-  const [sentimentMin, setSentimentMin] = useState("0.70");
   const [channels, setChannels] = useState<ChannelType[]>(["TELEGRAM", "EMAIL", "IN_APP"]);
   const [cooldown, setCooldown] = useState("60");
 
   if (!isOpen) return null;
 
-  function toggleChannel(ch: ChannelType) {
+  const toggleChannel = (ch: ChannelType) => {
     setChannels((prev) =>
       prev.includes(ch) ? prev.filter((c) => c !== ch) : [...prev, ch]
     );
-  }
+  };
 
-  function handleSubmit(e: React.FormEvent) {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     const conditions: RuleCondition[] = [
       { type: "PRICE_ZONE", params: { min: parseFloat(priceMin), max: parseFloat(priceMax) } },
       { type: "VOLUME_SPIKE", params: { multiplier: parseFloat(volumeMultiplier) } },
       { type: "RSI_THRESHOLD", params: { value: parseFloat(rsiThreshold), operator: rsiOperator } },
-      { type: "NEWS_SENTIMENT", params: { minScore: parseFloat(sentimentMin), urgencyLevels: ["BREAKING", "WATCH"] } },
     ];
 
     onSave({
@@ -60,7 +62,7 @@ export function RuleBuilderModal({ isOpen, onClose, onSave, defaultSymbol }: Rul
       urgencyFilter: ["BREAKING", "WATCH"],
       cooldownMinutes: parseInt(cooldown, 10),
     });
-  }
+  };
 
   return (
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-[rgba(3,5,9,0.85)] backdrop-blur-sm">
@@ -124,20 +126,9 @@ export function RuleBuilderModal({ isOpen, onClose, onSave, defaultSymbol }: Rul
             </div>
           </div>
 
-          {/* Sentiment */}
-          <div className="mb-5">
-            <label className="mb-1.5 block text-sm font-bold text-slate-400">4. Min News Sentiment Score</label>
-            <select value={sentimentMin} onChange={(e) => setSentimentMin(e.target.value)}
-              className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500">
-              <option value="0.60">&gt; 60% Bullish</option>
-              <option value="0.70">&gt; 70% Strong Bullish</option>
-              <option value="0.85">&gt; 85% High Impact</option>
-            </select>
-          </div>
-
           {/* Channels */}
           <div className="mb-5">
-            <label className="mb-1.5 block text-sm font-bold text-slate-400">5. Notification Channels</label>
+            <label className="mb-1.5 block text-sm font-bold text-slate-400">4. Notification Channels</label>
             <div className="grid grid-cols-3 gap-2">
               {(["TELEGRAM", "WHATSAPP", "EMAIL", "DISCORD", "IN_APP"] as ChannelType[]).map((ch) => (
                 <label
@@ -157,7 +148,7 @@ export function RuleBuilderModal({ isOpen, onClose, onSave, defaultSymbol }: Rul
 
           {/* Cooldown */}
           <div className="mb-6">
-            <label className="mb-1.5 block text-sm font-bold text-slate-400">6. Alert Cooldown (minutes)</label>
+            <label className="mb-1.5 block text-sm font-bold text-slate-400">5. Alert Cooldown (minutes)</label>
             <input type="number" value={cooldown} onChange={(e) => setCooldown(e.target.value)}
               className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500" />
           </div>

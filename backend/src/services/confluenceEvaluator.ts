@@ -52,7 +52,6 @@ export class ConfluenceEvaluator extends EventEmitter {
   onClusterEvent(cluster: NewsCluster): void {
     for (const symbol of cluster.affectedAssets) {
       this.latestClusters.set(symbol, cluster);
-      this.evaluateRulesForAsset(symbol);
     }
   }
 

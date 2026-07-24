@@ -80,15 +80,15 @@ INSERT INTO assets (symbol, name, asset_class, exchange, country) VALUES
   ('AAPL',    'Apple Inc',             'EQUITY',    'NASDAQ',  'US'),
   ('MSFT',    'Microsoft Corp',        'EQUITY',    'NASDAQ',  'US'),
   ('AMZN',    'Amazon.com Inc',        'EQUITY',    'NASDAQ',  'US'),
-  ('GOOGL',   'Alphabet Inc',          'EQUITY',    'NASDAQ',  'US'),
-  ('META',    'Meta Platforms',        'EQUITY',    'NASDAQ',  'US'),
-  ('BTC-USD', 'Bitcoin / USD',         'CRYPTO',    'GLOBAL',  'GLOBAL'),
-  ('ETH-USD', 'Ethereum / USD',        'CRYPTO',    'GLOBAL',  'GLOBAL'),
-  ('SOL-USD', 'Solana / USD',          'CRYPTO',    'GLOBAL',  'GLOBAL'),
-  ('EUR/USD', 'Euro / US Dollar',      'FOREX',     'FOREX',   'EU'),
-  ('GBP/JPY', 'British Pound / Yen',   'FOREX',     'FOREX',   'UK'),
+  ('FFC',     'Fauji Fertilizer Co',   'EQUITY',    'PSX',     'PK'),
+  ('ENGRO',   'Engro Corporation',     'EQUITY',    'PSX',     'PK'),
+  ('SYS',     'Systems Limited',       'EQUITY',    'PSX',     'PK'),
+  ('HUBC',    'Hub Power Company',     'EQUITY',    'PSX',     'PK'),
+  ('LUCK',    'Lucky Cement',          'EQUITY',    'PSX',     'PK'),
+  ('USOIL',   'Crude Oil WTI',         'COMMODITY', 'NYMEX',   'US'),
+  ('UKOIL',   'Crude Oil Brent',       'COMMODITY', 'ICE',     'UK'),
   ('GOLD',    'Gold Spot',             'COMMODITY', 'COMEX',   'GLOBAL'),
-  ('OIL',     'Crude Oil WTI',         'COMMODITY', 'NYMEX',   'GLOBAL')
+  ('SILVER',  'Silver Spot',           'COMMODITY', 'COMEX',   'GLOBAL')
 ON CONFLICT (symbol) DO NOTHING;
 
 -- ============================================================================

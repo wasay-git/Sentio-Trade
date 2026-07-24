@@ -36,7 +36,7 @@ router.get('/:symbol', async (req: Request, res: Response) => {
   try {
     const asset = await queryOne(
       'SELECT * FROM assets WHERE symbol = $1 AND is_active = true',
-      [req.params.symbol.toUpperCase()]
+      [(req.params.symbol as string).toUpperCase()]
     );
     if (!asset) return res.status(404).json({ error: 'Asset not found' });
     res.json({ data: asset });

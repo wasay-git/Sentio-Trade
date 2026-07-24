@@ -83,7 +83,7 @@ router.delete('/:id/items/:assetSymbol', async (req: Request, res: Response) => 
   try {
     const asset = await queryOne<any>(
       'SELECT id FROM assets WHERE symbol = $1',
-      [req.params.assetSymbol.toUpperCase()]
+      [(req.params.assetSymbol as string).toUpperCase()]
     );
     if (!asset) return res.status(404).json({ error: 'Asset not found' });
 
@@ -93,6 +93,66 @@ router.delete('/:id/items/:assetSymbol', async (req: Request, res: Response) => 
     );
 
     res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT /api/watchlists — Sync/replace user's entire default watchlist
+router.put('/', async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.userId || req.body.userId || 'demo-user';
+    const { symbols } = req.body;
+
+    if (!Array.isArray(symbols)) {
+      return res.status(400).json({ error: 'symbols must be an array of strings' });
+    }
+
+    // 1. Find or create the default watchlist for the user
+    let watchlist = await queryOne<any>(
+      'SELECT id FROM watchlists WHERE user_id = $1 ORDER BY created_at LIMIT 1',
+      [userId]
+    );
+
+    if (!watchlist) {
+      const id = uuid();
+      await query(
+        'INSERT INTO watchlists (id, user_id, name) VALUES ($1, $2, $3)',
+        [id, userId, 'Default Watchlist']
+      );
+      watchlist = { id };
+    }
+
+    const watchlistId = watchlist.id;
+
+    // 2. Clear all current items
+    await query('DELETE FROM watchlist_items WHERE watchlist_id = $1', [watchlistId]);
+
+    // 3. Insert new items if symbols array is not empty
+    if (symbols.length > 0) {
+      const upperSymbols = symbols.map(s => s.toUpperCase());
+      const assets = await query(
+        'SELECT id, symbol FROM assets WHERE symbol = ANY($1)',
+        [upperSymbols]
+      );
+
+      for (const asset of assets) {
+        await query(
+          'INSERT INTO watchlist_items (id, watchlist_id, asset_id) VALUES ($1, $2, $3)',
+          [uuid(), watchlistId, asset.id]
+        );
+      }
+    }
+
+    // 4. Update the WebSocket connection cache dynamically
+    try {
+      const { updateClientWatchlistCache } = await import('../server.js');
+      updateClientWatchlistCache(userId, symbols.map(s => s.toUpperCase()));
+    } catch (wsErr: any) {
+      console.warn('[Watchlist Route] Failed to update socket cache:', wsErr.message);
+    }
+
+    res.json({ success: true, message: 'Watchlist updated successfully' });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

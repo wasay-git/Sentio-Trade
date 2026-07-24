@@ -19,14 +19,28 @@ export function useWebSocket(onMessage: (event: WSEvent) => void) {
   const wsRef = useRef<WebSocket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
 
+  const getUserId = () => {
+    if (typeof window === "undefined") return "demo-user";
+    const storedUser = localStorage.getItem("sentio_user");
+    if (storedUser) {
+      try {
+        return JSON.parse(storedUser).id || "demo-user";
+      } catch {
+        return "demo-user";
+      }
+    }
+    return "demo-user";
+  };
+
   const connect = useCallback(() => {
     try {
-      const ws = new WebSocket(WS_URL);
+      const userId = getUserId();
+      const ws = new WebSocket(`${WS_URL}?userId=${userId}`);
       wsRef.current = ws;
 
       ws.onopen = () => {
         setIsConnected(true);
-        console.log("[WS] Connected to Sentio Trade backend");
+        console.log(`[WS] Connected to Sentio Trade backend for user: ${userId}`);
       };
 
       ws.onmessage = (event) => {

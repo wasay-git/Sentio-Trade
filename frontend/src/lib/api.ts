@@ -75,6 +75,13 @@ export const api = {
     return request<any>(`/alerts/stats?${params.toString()}`);
   },
 
+  // Watchlists
+  getWatchlist: (userId: string = 'demo-user') =>
+    request<any[]>(`/watchlists?userId=${userId}`),
+
+  syncWatchlist: (symbols: string[], userId: string = 'demo-user') =>
+    request<any>('/watchlists', { method: 'PUT', body: JSON.stringify({ symbols, userId }) }),
+
   // Health
   health: () => request<any>('/health'),
 };

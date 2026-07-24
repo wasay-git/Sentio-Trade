@@ -8,6 +8,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { Header } from "@/components/layout/Header";
 import { TickerTape } from "@/components/layout/TickerTape";
 import { WatchlistTable } from "@/components/watchlist/WatchlistTable";
+import { WatchlistSelectorModal } from "@/components/watchlist/WatchlistSelectorModal";
 import { ClusterFeed } from "@/components/clustering/ClusterFeed";
 import { RuleList } from "@/components/rules/RuleList";
 import { RuleBuilderModal } from "@/components/rules/RuleBuilderModal";
@@ -47,16 +48,16 @@ const DEFAULT_ASSETS: LiveAssetState[] = [
   { id: "2", symbol: "NVDA", name: "Nvidia Corp", assetClass: "EQUITY", country: "US", price: 122.10, change: 0.45, volume: "1.0x", rsi: 52.0, sentiment: 0.50, confluenceScore: 50, zone: "$118 - $128 Range" },
   { id: "3", symbol: "AAPL", name: "Apple Inc", assetClass: "EQUITY", country: "US", price: 224.50, change: -0.42, volume: "1.0x", rsi: 44.5, sentiment: 0.50, confluenceScore: 50, zone: "$220 Support" },
   { id: "4", symbol: "MSFT", name: "Microsoft Corp", assetClass: "EQUITY", country: "US", price: 420.30, change: 0.67, volume: "1.0x", rsi: 55.0, sentiment: 0.50, confluenceScore: 50, zone: "$415 Support" },
-  { id: "5", symbol: "AMZN", name: "Amazon.com", assetClass: "EQUITY", country: "US", price: 185.70, change: 0.33, volume: "1.0x", rsi: 51.0, sentiment: 0.50, confluenceScore: 50, zone: "$182 Support" },
-  { id: "6", symbol: "GOOGL", name: "Alphabet Inc", assetClass: "EQUITY", country: "US", price: 175.20, change: -0.18, volume: "1.0x", rsi: 47.0, sentiment: 0.50, confluenceScore: 50, zone: "$170 Support" },
-  { id: "7", symbol: "META", name: "Meta Platforms", assetClass: "EQUITY", country: "US", price: 510.40, change: 0.90, volume: "1.0x", rsi: 56.0, sentiment: 0.50, confluenceScore: 50, zone: "$500 Zone" },
-  { id: "8", symbol: "BTC-USD", name: "Bitcoin / USD", assetClass: "CRYPTO", country: "GLOBAL", price: 64250.0, change: 0.15, volume: "1.0x", rsi: 50.4, sentiment: 0.50, confluenceScore: 50, zone: "$62,500 Support" },
-  { id: "9", symbol: "ETH-USD", name: "Ethereum / USD", assetClass: "CRYPTO", country: "GLOBAL", price: 3480.0, change: 0.10, volume: "1.0x", rsi: 49.1, sentiment: 0.50, confluenceScore: 50, zone: "$3,400 Zone" },
-  { id: "10", symbol: "SOL-USD", name: "Solana / USD", assetClass: "CRYPTO", country: "GLOBAL", price: 148.50, change: 0.25, volume: "1.0x", rsi: 52.0, sentiment: 0.50, confluenceScore: 50, zone: "$145 Zone" },
-  { id: "11", symbol: "EUR/USD", name: "Euro / US Dollar", assetClass: "FOREX", country: "EU", price: 1.0885, change: -0.12, volume: "0.9x", rsi: 48.2, sentiment: 0.50, confluenceScore: 45, zone: "1.0850 Level" },
-  { id: "12", symbol: "GBP/JPY", name: "British Pound / Yen", assetClass: "FOREX", country: "UK", price: 202.40, change: 0.05, volume: "1.0x", rsi: 50.0, sentiment: 0.50, confluenceScore: 45, zone: "200.00 Level" },
-  { id: "13", symbol: "GOLD", name: "Gold Spot", assetClass: "COMMODITY", country: "GLOBAL", price: 2415.8, change: 0.78, volume: "1.0x", rsi: 55.0, sentiment: 0.50, confluenceScore: 50, zone: "$2,390 Zone" },
-  { id: "14", symbol: "OIL", name: "Crude Oil WTI", assetClass: "COMMODITY", country: "GLOBAL", price: 78.30, change: -0.22, volume: "1.0x", rsi: 46.0, sentiment: 0.50, confluenceScore: 50, zone: "$76 Support" },
+  { id: "5", symbol: "AMZN", name: "Amazon.com Inc", assetClass: "EQUITY", country: "US", price: 185.70, change: 0.33, volume: "1.0x", rsi: 51.0, sentiment: 0.50, confluenceScore: 50, zone: "$182 Support" },
+  { id: "6", symbol: "FFC", name: "Fauji Fertilizer Co", assetClass: "EQUITY", country: "PK", price: 168.20, change: 1.15, volume: "1.0x", rsi: 55.0, sentiment: 0.50, confluenceScore: 50, zone: "Rs. 165 Support" },
+  { id: "7", symbol: "ENGRO", name: "Engro Corporation", assetClass: "EQUITY", country: "PK", price: 345.50, change: 0.85, volume: "1.0x", rsi: 49.0, sentiment: 0.50, confluenceScore: 50, zone: "Rs. 340 Support" },
+  { id: "8", symbol: "SYS", name: "Systems Limited", assetClass: "EQUITY", country: "PK", price: 388.90, change: -1.20, volume: "1.0x", rsi: 38.5, sentiment: 0.50, confluenceScore: 50, zone: "Rs. 380 Support" },
+  { id: "9", symbol: "HUBC", name: "Hub Power Company", assetClass: "EQUITY", country: "PK", price: 124.60, change: 0.15, volume: "1.0x", rsi: 51.5, sentiment: 0.50, confluenceScore: 50, zone: "Rs. 122 Support" },
+  { id: "10", symbol: "LUCK", name: "Lucky Cement", assetClass: "EQUITY", country: "PK", price: 785.40, change: 1.45, volume: "1.0x", rsi: 58.0, sentiment: 0.50, confluenceScore: 50, zone: "Rs. 770 Support" },
+  { id: "11", symbol: "USOIL", name: "Crude Oil WTI", assetClass: "COMMODITY", country: "US", price: 78.30, change: -0.22, volume: "1.0x", rsi: 46.0, sentiment: 0.50, confluenceScore: 50, zone: "$76 Support" },
+  { id: "12", symbol: "UKOIL", name: "Crude Oil Brent", assetClass: "COMMODITY", country: "UK", price: 82.50, change: 0.10, volume: "1.0x", rsi: 48.0, sentiment: 0.50, confluenceScore: 50, zone: "$80 Support" },
+  { id: "13", symbol: "GOLD", name: "Gold Spot", assetClass: "COMMODITY", country: "GLOBAL", price: 2415.80, change: 0.78, volume: "1.0x", rsi: 55.0, sentiment: 0.50, confluenceScore: 50, zone: "$2,390 Zone" },
+  { id: "14", symbol: "SILVER", name: "Silver Spot", assetClass: "COMMODITY", country: "GLOBAL", price: 29.20, change: 0.45, volume: "1.0x", rsi: 52.0, sentiment: 0.50, confluenceScore: 50, zone: "$28 Support" },
 ];
 
 const DEFAULT_RULES: AlertRule[] = [
@@ -69,7 +70,6 @@ const DEFAULT_RULES: AlertRule[] = [
       { type: "PRICE_ZONE", params: { min: 218, max: 222 } },
       { type: "VOLUME_SPIKE", params: { multiplier: 2.5 } },
       { type: "RSI_THRESHOLD", params: { value: 35, operator: "<=" } },
-      { type: "NEWS_SENTIMENT", params: { minScore: 0.70, urgencyLevels: ["BREAKING", "WATCH"] } },
     ],
     confluenceOperator: "AND",
     channels: ["TELEGRAM", "WHATSAPP", "EMAIL", "IN_APP"],
@@ -132,6 +132,8 @@ export default function Dashboard() {
   const [ruleDefaultSymbol, setRuleDefaultSymbol] = useState<string | undefined>();
   const [user, setUser] = useState<any>(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [watchlistSymbols, setWatchlistSymbols] = useState<string[]>([]);
+  const [isWatchlistModalOpen, setIsWatchlistModalOpen] = useState(false);
 
   const loadUserData = useCallback(async () => {
     try {
@@ -139,6 +141,16 @@ export default function Dashboard() {
       if (storedUser) {
         const u = JSON.parse(storedUser);
         setUser(u);
+
+        // Fetch user's custom watchlist from database
+        const dbWatchlists = await api.getWatchlist(u.id);
+        if (dbWatchlists && dbWatchlists.length > 0 && dbWatchlists[0].items?.length > 0) {
+          const symbols = dbWatchlists[0].items.map((i: any) => i.symbol);
+          setWatchlistSymbols(symbols);
+        } else {
+          // Trigger first-time watchlist onboarding selector
+          setIsWatchlistModalOpen(true);
+        }
 
         // Fetch custom rules from backend database
         const dbRules = await api.getRules(u.id);
@@ -179,6 +191,11 @@ export default function Dashboard() {
         setUser(null);
         setRules(DEFAULT_RULES);
         setAlerts(DEFAULT_ALERTS);
+
+        // Fallback for guest mode (local storage)
+        const local = localStorage.getItem("sentio_watchlist");
+        const symbols = local ? JSON.parse(local) : ["TSLA", "AAPL", "NVDA", "GOLD", "USOIL"];
+        setWatchlistSymbols(symbols);
       }
     } catch (err) {
       console.error("[Auth] Failed to sync data:", err);
@@ -364,10 +381,25 @@ export default function Dashboard() {
     }
   }
 
+  const handleSaveWatchlist = async (symbols: string[]) => {
+    setWatchlistSymbols(symbols);
+    localStorage.setItem("sentio_watchlist", JSON.stringify(symbols));
+
+    if (user) {
+      try {
+        await api.syncWatchlist(symbols, user.id);
+      } catch (err) {
+        console.error("[Watchlist] Sync failed:", err);
+      }
+    }
+  };
+
+  const filteredAssets = assets.filter((a) => watchlistSymbols.includes(a.symbol));
+
   return (
     <div className="min-h-screen">
       {/* Ticker Tape */}
-      <TickerTape assets={assets} />
+      <TickerTape assets={filteredAssets} />
 
       {/* Header */}
       <Header
@@ -404,7 +436,17 @@ export default function Dashboard() {
         {/* Tab Content */}
         <div className="fade-in" key={activeTab}>
           {activeTab === "radar" && (
-            <WatchlistTable assets={assets} onCreateRule={handleCreateRuleFromWatchlist} />
+            <div className="flex flex-col gap-4">
+              <div className="flex justify-end">
+                <button
+                  onClick={() => setIsWatchlistModalOpen(true)}
+                  className="rounded-lg bg-cyan-500/[0.08] border border-cyan-400/30 px-4 py-2 text-xs font-bold text-cyan-400 hover:bg-cyan-500/20 transition hover:scale-[1.01]"
+                >
+                  ⚙️ Manage Watchlist
+                </button>
+              </div>
+              <WatchlistTable assets={filteredAssets} onCreateRule={handleCreateRuleFromWatchlist} />
+            </div>
           )}
 
           {activeTab === "clustering" && <ClusterFeed clusters={clusters} />}
@@ -445,6 +487,15 @@ export default function Dashboard() {
           setUser(userObj);
           loadUserData();
         }}
+      />
+
+      {/* Watchlist Selector Onboarding Modal */}
+      <WatchlistSelectorModal
+        isOpen={isWatchlistModalOpen}
+        onClose={() => setIsWatchlistModalOpen(false)}
+        currentSymbols={watchlistSymbols}
+        onSave={handleSaveWatchlist}
+        forceSelection={watchlistSymbols.length === 0}
       />
     </div>
   );
