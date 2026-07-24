@@ -31,12 +31,12 @@ import type {
 // ── Tab definitions ──────────────────────────────────────────────────────────
 
 const TABS = [
-  { id: "radar", label: "📊 Confluence Radar" },
-  { id: "clustering", label: "📰 Story Clustering" },
-  { id: "rules", label: "⚡ Rule Manager" },
-  { id: "alerts", label: "📲 Alert Router" },
-  { id: "backtest", label: "📜 Backtester" },
-  { id: "settings", label: "⚙️ Settings" },
+  { id: "radar", label: "Market Radar" },
+  { id: "clustering", label: "News Feed" },
+  { id: "rules", label: "Rule Manager" },
+  { id: "alerts", label: "Alert Inbox" },
+  { id: "backtest", label: "Historical Backtest" },
+  { id: "settings", label: "Settings" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -442,7 +442,7 @@ export default function Dashboard() {
                   onClick={() => setIsWatchlistModalOpen(true)}
                   className="rounded-lg bg-cyan-500/[0.08] border border-cyan-400/30 px-4 py-2 text-xs font-bold text-cyan-400 hover:bg-cyan-500/20 transition hover:scale-[1.01]"
                 >
-                  ⚙️ Manage Watchlist
+                  Manage Watchlist
                 </button>
               </div>
               <WatchlistTable assets={filteredAssets} onCreateRule={handleCreateRuleFromWatchlist} />

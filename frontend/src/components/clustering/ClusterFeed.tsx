@@ -15,20 +15,23 @@ export function ClusterFeed({ clusters }: ClusterFeedProps) {
     <div className="glass-panel">
       <div className="mb-4 flex items-center justify-between border-b border-white/[0.07] pb-3">
         <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-          📰 Real-Time NLP Story Clustering Engine
+          News Clusters
         </h2>
         <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[0.7rem] font-bold text-emerald-400">
-          Embedding Threshold: 85%
+          Strict Similarity Filter
         </span>
       </div>
 
       <p className="mb-5 text-sm text-slate-400">
-        Headlines from 50+ outlets are vectorized in real-time. Articles discussing the{" "}
-        <strong className="text-white">same market event</strong> are merged into a single Master
-        Cluster to eliminate notification spam.
+        Headlines from dozens of outlets are analyzed in real-time. Articles discussing the{" "}
+        <strong className="text-white">same market event</strong> are consolidated into a single alert
+        to eliminate notification spam.
       </p>
 
       <div className="space-y-4">
+        {clusters.length === 0 && (
+          <p className="text-sm text-slate-500 py-4">No recent news clusters found.</p>
+        )}
         {clusters.map((c) => (
           <div
             key={c.id}
@@ -52,10 +55,10 @@ export function ClusterFeed({ clusters }: ClusterFeedProps) {
               </span>
             </div>
 
-            {/* AI Summary */}
+            {/* Summary */}
             {c.aiSummary && (
               <div className="mb-3 rounded-lg border-l-[3px] border-cyan-500 bg-white/[0.02] p-3 text-sm text-slate-400">
-                💡 <strong className="text-slate-300">AI Summary:</strong> {c.aiSummary}
+                <strong className="text-slate-300">Summary:</strong> {c.aiSummary}
               </div>
             )}
 
@@ -72,14 +75,14 @@ export function ClusterFeed({ clusters }: ClusterFeedProps) {
                 </strong>
               </span>
               <span>
-                🔗 <strong>{c.articleCount} Sources Clustered</strong>
+                <strong>{c.articleCount} Sources Grouped</strong>
               </span>
             </div>
 
             {/* Sources */}
             <div className="border-t border-dashed border-white/[0.07] pt-3">
               <div className="mb-2 text-[0.72rem] font-bold uppercase text-slate-600">
-                Deduplicated Headlines in This Event Cluster:
+                Consolidated Headlines:
               </div>
               {c.sourceHeadlines.map((s, i) => (
                 <div

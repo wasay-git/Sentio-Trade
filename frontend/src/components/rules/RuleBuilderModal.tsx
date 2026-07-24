@@ -17,6 +17,7 @@ interface RuleBuilderModalProps {
     channels: ChannelType[];
     urgencyFilter: Urgency[];
     cooldownMinutes: number;
+    confluenceOperator: "AND" | "OR";
   }) => void;
   defaultSymbol?: string;
 }
@@ -36,6 +37,7 @@ export function RuleBuilderModal({ isOpen, onClose, onSave, defaultSymbol }: Rul
   const [rsiOperator, setRsiOperator] = useState("<=");
   const [channels, setChannels] = useState<ChannelType[]>(["TELEGRAM", "EMAIL", "IN_APP"]);
   const [cooldown, setCooldown] = useState("60");
+  const [operator, setOperator] = useState<"AND" | "OR">("AND");
 
   if (!isOpen) return null;
 
@@ -61,6 +63,7 @@ export function RuleBuilderModal({ isOpen, onClose, onSave, defaultSymbol }: Rul
       channels,
       urgencyFilter: ["BREAKING", "WATCH"],
       cooldownMinutes: parseInt(cooldown, 10),
+      confluenceOperator: operator,
     });
   };
 
@@ -68,8 +71,8 @@ export function RuleBuilderModal({ isOpen, onClose, onSave, defaultSymbol }: Rul
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-[rgba(3,5,9,0.85)] backdrop-blur-sm">
       <div className="glass-panel w-[90%] max-w-[650px] max-h-[90vh] overflow-y-auto border-indigo-500/35">
         <div className="mb-4 flex items-center justify-between border-b border-white/[0.07] pb-3">
-          <h2 className="text-lg font-bold text-white">⚙️ Create Multi-Condition Confluence Rule</h2>
-          <button onClick={onClose} className="text-xl text-white hover:text-rose-400">✕</button>
+          <h2 className="text-lg font-bold text-white">Create Alert Rule</h2>
+          <button onClick={onClose} className="text-xl text-white hover:text-rose-400">X</button>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -85,6 +88,37 @@ export function RuleBuilderModal({ isOpen, onClose, onSave, defaultSymbol }: Rul
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
+          </div>
+
+          {/* Trigger Condition Operator (AND or OR) */}
+          <div className="mb-5">
+            <label className="mb-1.5 block text-sm font-bold text-slate-400">Trigger Alert When</label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setOperator("AND")}
+                className={`rounded-xl border p-3.5 text-center transition flex flex-col items-center justify-center gap-1 outline-none ${
+                  operator === "AND"
+                    ? "border-cyan-500 bg-cyan-500/[0.08] text-white"
+                    : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/10"
+                }`}
+              >
+                <span className="text-sm font-bold">All conditions hit (AND)</span>
+                <span className="text-[0.68rem] text-slate-500">Triggers only when every setting aligns</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setOperator("OR")}
+                className={`rounded-xl border p-3.5 text-center transition flex flex-col items-center justify-center gap-1 outline-none ${
+                  operator === "OR"
+                    ? "border-cyan-500 bg-cyan-500/[0.08] text-white"
+                    : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/10"
+                }`}
+              >
+                <span className="text-sm font-bold">Only 1 condition hits (OR)</span>
+                <span className="text-[0.68rem] text-slate-500">Triggers as soon as any setting is met</span>
+              </button>
+            </div>
           </div>
 
           {/* Price Zone */}
@@ -140,7 +174,7 @@ export function RuleBuilderModal({ isOpen, onClose, onSave, defaultSymbol }: Rul
                   }`}
                 >
                   <input type="checkbox" checked={channels.includes(ch)} onChange={() => toggleChannel(ch)} className="hidden" />
-                  {ch === "TELEGRAM" ? "📱" : ch === "WHATSAPP" ? "💬" : ch === "EMAIL" ? "📩" : ch === "DISCORD" ? "🎮" : "🔔"} {ch}
+                  {ch === "TELEGRAM" ? "Telegram" : ch === "WHATSAPP" ? "WhatsApp" : ch === "EMAIL" ? "Email" : ch === "DISCORD" ? "Discord" : "In-App"}
                 </label>
               ))}
             </div>

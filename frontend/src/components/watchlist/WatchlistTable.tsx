@@ -30,7 +30,7 @@ export function WatchlistTable({ assets, onCreateRule }: WatchlistTableProps) {
       {/* Header */}
       <div className="mb-4 flex items-center justify-between border-b border-white/[0.07] pb-3">
         <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-          📈 Cross-Asset Market Radar & Confluence Indicators
+          Market Radar
         </h2>
         <div className="flex gap-1.5">
           {FILTERS.map((f) => (
@@ -49,21 +49,29 @@ export function WatchlistTable({ assets, onCreateRule }: WatchlistTableProps) {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="border-b border-white/[0.07]">
-              {["Asset / Symbol", "Price", "24h Change", "Volume Surge", "RSI (14)", "News Sentiment", "Key Zone", "Confluence Score", "Action"].map(
-                (h) => (
-                  <th key={h} className="px-3 py-2.5 text-left text-[0.72rem] font-bold uppercase text-slate-500">
-                    {h}
-                  </th>
-                )
-              )}
-            </tr>
-          </thead>
-          <tbody>
+      {filter === "CRYPTO" || filter === "FOREX" ? (
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <h3 className="text-lg font-bold text-white mb-1">Coming Soon</h3>
+          <p className="text-sm text-slate-400 max-w-sm">
+            {filter === "CRYPTO" ? "Cryptocurrency" : "Foreign Exchange"} analytics and alert triggers are currently in development. Check out the Equities and Commodities markets.
+          </p>
+        </div>
+      ) : (
+        /* Table */
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse">
+            <thead>
+              <tr className="border-b border-white/[0.07]">
+                {["Asset / Symbol", "Price", "24h Change", "Volume Surge", "RSI (14)", "News Sentiment", "Key Zone", "Confluence Score", "Action"].map(
+                  (h) => (
+                    <th key={h} className="px-3 py-2.5 text-left text-[0.72rem] font-bold uppercase text-slate-500">
+                      {h}
+                    </th>
+                  )
+                )}
+              </tr>
+            </thead>
+            <tbody>
             {filtered.map((a) => (
               <tr
                 key={a.symbol}
@@ -165,6 +173,7 @@ export function WatchlistTable({ assets, onCreateRule }: WatchlistTableProps) {
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }

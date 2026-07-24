@@ -85,7 +85,7 @@ export function WatchlistSelectorModal({
         {/* Title */}
         <div className="mb-4">
           <h2 className="text-xl font-bold text-white">
-            🎯 Configure Your Intelligence Watchlist
+            Configure Your Intelligence Watchlist
           </h2>
           <p className="mt-1 text-xs text-slate-400">
             Select the stocks and commodities you track. Sentio will filter all news, ticks, and confluences custom-matched to your selection.
@@ -96,7 +96,7 @@ export function WatchlistSelectorModal({
           {/* US Equities */}
           <div className="mb-5">
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-cyan-400">
-              🇺🇸 US Equities (Nasdaq)
+              US Equities (Nasdaq)
             </h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {AVAILABLE_ASSETS.US_EQUITIES.map((asset) => {
@@ -133,7 +133,7 @@ export function WatchlistSelectorModal({
           {/* Pakistan Equities */}
           <div className="mb-5">
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-emerald-400">
-              🇵🇰 Pakistan Equities (PSX)
+              Pakistan Equities (PSX)
             </h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {AVAILABLE_ASSETS.PK_EQUITIES.map((asset) => {
@@ -170,7 +170,7 @@ export function WatchlistSelectorModal({
           {/* Commodities */}
           <div className="mb-4">
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-amber-400">
-              🛢️ Commodities & Metals
+              Commodities & Metals
             </h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {AVAILABLE_ASSETS.COMMODITIES.map((asset) => {
