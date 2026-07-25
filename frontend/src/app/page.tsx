@@ -192,6 +192,9 @@ export default function Dashboard() {
         setRules(DEFAULT_RULES);
         setAlerts(DEFAULT_ALERTS);
 
+        // Automatically prompt for Sign In / Sign Up on first load
+        setIsAuthOpen(true);
+
         // Fallback for guest mode (local storage)
         const local = localStorage.getItem("sentio_watchlist");
         const symbols = local ? JSON.parse(local) : ["TSLA", "AAPL", "NVDA", "GOLD", "USOIL"];
