@@ -142,6 +142,9 @@ export default function Dashboard() {
         const u = JSON.parse(storedUser);
         setUser(u);
 
+        // Reset symbols to avoid leakage from previous guest session
+        setWatchlistSymbols([]);
+
         // Fetch user's custom watchlist from database
         const dbWatchlists = await api.getWatchlist(u.id);
         if (dbWatchlists && dbWatchlists.length > 0 && dbWatchlists[0].items?.length > 0) {
@@ -274,7 +277,7 @@ export default function Dashboard() {
     }
   }, []);
 
-  const { isConnected } = useWebSocket(handleWsMessage);
+  const { isConnected } = useWebSocket(user?.id || null, handleWsMessage);
 
   // Simulate Event — call backend POST /api/simulate
   async function handleSimulateEvent() {

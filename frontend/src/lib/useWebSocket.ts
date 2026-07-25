@@ -15,32 +15,19 @@ type WSEvent =
   | { event: "cluster:updated"; data: NewsCluster }
   | { event: "alert:triggered"; data: { payload: AlertPayload } };
 
-export function useWebSocket(onMessage: (event: WSEvent) => void) {
+export function useWebSocket(userId: string | null, onMessage: (event: WSEvent) => void) {
   const wsRef = useRef<WebSocket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
 
-  const getUserId = () => {
-    if (typeof window === "undefined") return "demo-user";
-    const storedUser = localStorage.getItem("sentio_user");
-    if (storedUser) {
-      try {
-        return JSON.parse(storedUser).id || "demo-user";
-      } catch {
-        return "demo-user";
-      }
-    }
-    return "demo-user";
-  };
-
   const connect = useCallback(() => {
     try {
-      const userId = getUserId();
-      const ws = new WebSocket(`${WS_URL}?userId=${userId}`);
+      const finalUserId = userId || "demo-user";
+      const ws = new WebSocket(`${WS_URL}?userId=${finalUserId}`);
       wsRef.current = ws;
 
       ws.onopen = () => {
         setIsConnected(true);
-        console.log(`[WS] Connected to Sentio Trade backend for user: ${userId}`);
+        console.log(`[WS] Connected to Sentio Trade backend for user: ${finalUserId}`);
       };
 
       ws.onmessage = (event) => {
@@ -63,12 +50,15 @@ export function useWebSocket(onMessage: (event: WSEvent) => void) {
     } catch {
       setTimeout(connect, 3000);
     }
-  }, [onMessage]);
+  }, [userId, onMessage]);
 
   useEffect(() => {
     connect();
     return () => {
-      wsRef.current?.close();
+      if (wsRef.current) {
+        wsRef.current.onclose = null; // Prevent reconnect on cleanup
+        wsRef.current.close();
+      }
     };
   }, [connect]);
 

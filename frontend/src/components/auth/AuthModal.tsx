@@ -14,9 +14,11 @@ interface AuthModalProps {
 
 export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
   const [tab, setTab] = useState<"login" | "register" | "profile">("login");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [registerEmail, setRegisterEmail] = useState("");
+  const [registerPassword, setRegisterPassword] = useState("");
+  const [registerFullName, setRegisterFullName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<any>(null);
@@ -45,7 +47,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
       const res = await fetch(`${API_BASE}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
       });
 
       const body = await res.json();
@@ -73,7 +75,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
       const res = await fetch(`${API_BASE}/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, fullName }),
+        body: JSON.stringify({ email: registerEmail, password: registerPassword, fullName: registerFullName }),
       });
 
       const body = await res.json();
@@ -95,8 +97,8 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
   function handleDemoBypass() {
     const mockUser = {
       id: "demo-user",
-      email: email || "demo@sentiotrade.io",
-      fullName: fullName || "Demo Trader",
+      email: loginEmail || "demo@sentiotrade.io",
+      fullName: registerFullName || "Demo Trader",
       tier: "PRO",
     };
     localStorage.setItem("sentio_token", "demo-token");
@@ -120,14 +122,14 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
         {/* Header */}
         <div className="mb-6 flex items-center justify-between border-b border-white/[0.07] pb-3">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            🔑 {tab === "profile" ? "Trader Account" : "Access Sentio Engine"}
+            {tab === "profile" ? "Trader Account" : "Access Sentio Engine"}
           </h2>
-          <button onClick={onClose} className="text-xl text-white hover:text-rose-400">✕</button>
+          <button onClick={onClose} className="text-xl text-white hover:text-rose-400">X</button>
         </div>
 
         {error && (
           <div className="mb-4 rounded-lg bg-rose-500/10 border border-rose-500/30 p-3 text-xs text-rose-400 font-semibold space-y-2">
-            <div>⚠️ {error}</div>
+            <div>{error}</div>
             <div className="pt-1.5 border-t border-rose-500/20 text-right">
               <button
                 type="button"
@@ -155,7 +157,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
               <div>
                 <span className="text-slate-500 text-xs font-bold block uppercase">Membership Tier</span>
                 <span className="inline-block mt-1 rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-0.5 text-xs font-extrabold uppercase text-cyan-400 tracking-wider">
-                  ⚡ {user.tier} PLAN
+                  {user.tier} PLAN
                 </span>
               </div>
             </div>
@@ -197,8 +199,8 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
                   <input
                     type="text"
                     required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    value={registerFullName}
+                    onChange={(e) => setRegisterFullName(e.target.value)}
                     className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500 text-sm"
                     placeholder="John Doe"
                   />
@@ -210,8 +212,8 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
                 <input
                   type="email"
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  value={tab === "login" ? loginEmail : registerEmail}
+                  onChange={(e) => tab === "login" ? setLoginEmail(e.target.value) : setRegisterEmail(e.target.value)}
                   className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500 text-sm font-mono"
                   placeholder="name@domain.com"
                 />
@@ -222,8 +224,8 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
                 <input
                   type="password"
                   required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  value={tab === "login" ? loginPassword : registerPassword}
+                  onChange={(e) => tab === "login" ? setLoginPassword(e.target.value) : setRegisterPassword(e.target.value)}
                   className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500 text-sm"
                   placeholder="••••••••"
                 />
