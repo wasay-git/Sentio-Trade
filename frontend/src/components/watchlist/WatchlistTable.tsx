@@ -9,7 +9,6 @@ import { useState } from "react";
 
 interface WatchlistTableProps {
   assets: LiveAssetState[];
-  onCreateRule: (symbol: string) => void;
 }
 
 const FILTERS: { label: string; value: string }[] = [
@@ -20,7 +19,7 @@ const FILTERS: { label: string; value: string }[] = [
   { label: "Commodities", value: "COMMODITY" },
 ];
 
-export function WatchlistTable({ assets, onCreateRule }: WatchlistTableProps) {
+export function WatchlistTable({ assets }: WatchlistTableProps) {
   const [filter, setFilter] = useState("ALL");
 
   const filtered = filter === "ALL" ? assets : assets.filter((a) => a.assetClass === filter);
@@ -62,7 +61,7 @@ export function WatchlistTable({ assets, onCreateRule }: WatchlistTableProps) {
           <table className="w-full border-collapse">
             <thead>
               <tr className="border-b border-white/[0.07]">
-                {["Asset / Symbol", "Price", "24h Change", "Volume Surge", "RSI (14)", "News Sentiment", "Key Zone", "Confluence Score", "Action"].map(
+                {["Asset / Symbol", "Price", "24h Change", "Volume Surge", "RSI (14)", "News Sentiment", "Key Zone", "Confluence Score"].map(
                   (h) => (
                     <th key={h} className="px-3 py-2.5 text-left text-[0.72rem] font-bold uppercase text-slate-500">
                       {h}
@@ -157,16 +156,6 @@ export function WatchlistTable({ assets, onCreateRule }: WatchlistTableProps) {
                       {a.confluenceScore}
                     </span>
                   </div>
-                </td>
-
-                {/* Action */}
-                <td className="px-3 py-3">
-                  <button
-                    onClick={() => onCreateRule(a.symbol)}
-                    className="rounded-lg bg-gradient-to-r from-indigo-500 to-violet-500 px-3 py-1 text-xs font-bold text-white transition hover:-translate-y-0.5"
-                  >
-                    + Rule
-                  </button>
                 </td>
               </tr>
             ))}

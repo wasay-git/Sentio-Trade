@@ -307,13 +307,13 @@ export default function Dashboard() {
     channels: ChannelType[];
     urgencyFilter: Urgency[];
     cooldownMinutes: number;
+    confluenceOperator: "AND" | "OR";
   }) {
     if (user) {
       try {
         const payload = {
           ...ruleData,
           userId: user.id,
-          confluenceOperator: "AND",
         };
         const dbRule = await api.createRule(payload);
         const formatted: AlertRule = {
@@ -336,7 +336,6 @@ export default function Dashboard() {
         id: `r-${Date.now()}`,
         ...ruleData,
         isEnabled: true,
-        confluenceOperator: "AND",
       };
       setRules((prev) => [newRule, ...prev]);
     }
@@ -411,11 +410,6 @@ export default function Dashboard() {
       <Header
         isConnected={isConnected}
         activeSignals={rules.filter((r) => r.isEnabled).length}
-        onSimulateEvent={handleSimulateEvent}
-        onCreateRule={() => {
-          setRuleDefaultSymbol(undefined);
-          setIsRuleModalOpen(true);
-        }}
         user={user}
         onAuthClick={() => setIsAuthOpen(true)}
       />
@@ -451,7 +445,7 @@ export default function Dashboard() {
                   Manage Watchlist
                 </button>
               </div>
-              <WatchlistTable assets={filteredAssets} onCreateRule={handleCreateRuleFromWatchlist} />
+              <WatchlistTable assets={filteredAssets} />
             </div>
           )}
 
@@ -483,6 +477,8 @@ export default function Dashboard() {
         onClose={() => setIsRuleModalOpen(false)}
         onSave={handleSaveRule}
         defaultSymbol={ruleDefaultSymbol}
+        watchlistSymbols={watchlistSymbols}
+        existingRuleSymbols={rules.map((r) => r.assetSymbol)}
       />
 
       {/* Auth Modal */}

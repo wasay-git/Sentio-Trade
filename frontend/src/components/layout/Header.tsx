@@ -7,8 +7,6 @@
 interface HeaderProps {
   isConnected: boolean;
   activeSignals: number;
-  onSimulateEvent: () => void;
-  onCreateRule: () => void;
   user: any;
   onAuthClick: () => void;
 }
@@ -16,8 +14,6 @@ interface HeaderProps {
 export function Header({
   isConnected,
   activeSignals,
-  onSimulateEvent,
-  onCreateRule,
   user,
   onAuthClick,
 }: HeaderProps) {
@@ -58,20 +54,6 @@ export function Header({
             Active Rules:{" "}
             <strong className="text-amber-400">{activeSignals}</strong>
           </div>
-
-          <button
-            onClick={onSimulateEvent}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-[0_0_15px_rgba(16,185,129,0.3)] transition hover:-translate-y-0.5 hover:shadow-[0_0_25px_rgba(16,185,129,0.5)]"
-          >
-            Simulate Event
-          </button>
-
-          <button
-            onClick={onCreateRule}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 px-4 py-2 text-sm font-bold text-white shadow-[var(--glow-indigo)] transition hover:-translate-y-0.5 hover:brightness-110"
-          >
-            + Create Rule
-          </button>
 
           <button
             onClick={onAuthClick}
