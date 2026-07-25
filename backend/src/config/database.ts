@@ -6,6 +6,9 @@ const poolConfig: PoolConfig = {
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
+  ssl: config.database.host !== 'localhost' && config.database.host !== '127.0.0.1'
+    ? { rejectUnauthorized: false }
+    : false,
 };
 
 export const pool = new Pool(poolConfig);
