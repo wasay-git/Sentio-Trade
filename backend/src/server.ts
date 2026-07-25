@@ -18,6 +18,7 @@ import { ClusteringEngine } from './services/clusteringEngine.js';
 import { ConfluenceEvaluator } from './services/confluenceEvaluator.js';
 import { NotificationRouter } from './services/notificationRouter.js';
 import { NewsIngestionService } from './services/newsIngestion.js';
+import { eventBus } from './services/eventBus.js';
 
 // Routes
 import assetRoutes from './routes/assets.js';
@@ -211,30 +212,11 @@ function broadcastToClients(event: string, data: any): void {
   });
 }
 
-// ── Core Service Pipeline ──────────────────────────────────────────────────
+// ── Core Service Pipeline (Configured for Cloud Redis Pub/Sub Routing) ──────
 
-// PIPELINE: MarketData ticks → ConfluenceEvaluator + WebSocket broadcast
-marketDataService.on('tick', (tick: MarketTick) => {
-  confluenceEvaluator.onTick(tick);
-  broadcastToClients('tick', tick);
-});
-
-// PIPELINE: ClusteringEngine events → ConfluenceEvaluator + WebSocket broadcast
-clusteringEngine.on('cluster:created', (cluster) => {
-  confluenceEvaluator.onClusterEvent(cluster);
-  broadcastToClients('cluster:created', cluster);
-  console.log(`[Cluster] 📰 NEW: "${cluster.masterHeadline}" [${cluster.urgency}] → ${cluster.affectedAssets.join(', ')}`);
-});
-
-clusteringEngine.on('cluster:updated', (cluster) => {
-  confluenceEvaluator.onClusterEvent(cluster);
-  broadcastToClients('cluster:updated', cluster);
-  console.log(`[Cluster] 🔗 MERGED: "${cluster.masterHeadline}" (${cluster.articleCount} sources)`);
-});
-
-// PIPELINE: Confluence triggers → NotificationRouter + WebSocket broadcast
-confluenceEvaluator.on('confluence:triggered', async ({ rule, evaluation, payload }) => {
-  console.log(`[Confluence] ⚡ TRIGGERED: ${payload.title} (Score: ${evaluation.score})`);
+// Helper function to encapsulate local alert processing
+async function handleAlertTrigger({ rule, evaluation, payload }: any) {
+  console.log(`[Confluence] TRIGGERED: ${payload.title} (Score: ${evaluation.score})`);
   broadcastToClients('alert:triggered', { rule, evaluation, payload });
 
   try {
@@ -316,6 +298,70 @@ confluenceEvaluator.on('confluence:triggered', async ({ rule, evaluation, payloa
   } catch (err: any) {
     console.warn('[Confluence] Failed to fully process notification routing or persistence:', err.message);
   }
+}
+
+// 1. Ingestion publishers (Ingest events locally -> publish to Redis if active)
+marketDataService.on('tick', (tick: MarketTick) => {
+  if (eventBus.isActive()) {
+    eventBus.publish('sentio:ticks', tick);
+  } else {
+    // Local fallback when running without Redis
+    confluenceEvaluator.onTick(tick);
+    broadcastToClients('tick', tick);
+  }
+});
+
+clusteringEngine.on('cluster:created', (cluster) => {
+  if (eventBus.isActive()) {
+    eventBus.publish('sentio:clusters:created', cluster);
+  } else {
+    // Local fallback
+    confluenceEvaluator.onClusterEvent(cluster);
+    broadcastToClients('cluster:created', cluster);
+    console.log(`[Cluster] NEW (Local): "${cluster.masterHeadline}" → ${cluster.affectedAssets.join(', ')}`);
+  }
+});
+
+clusteringEngine.on('cluster:updated', (cluster) => {
+  if (eventBus.isActive()) {
+    eventBus.publish('sentio:clusters:updated', cluster);
+  } else {
+    // Local fallback
+    confluenceEvaluator.onClusterEvent(cluster);
+    broadcastToClients('cluster:updated', cluster);
+    console.log(`[Cluster] MERGED (Local): "${cluster.masterHeadline}" (${cluster.articleCount} sources)`);
+  }
+});
+
+confluenceEvaluator.on('confluence:triggered', async ({ rule, evaluation, payload }) => {
+  if (eventBus.isActive()) {
+    eventBus.publish('sentio:alerts:triggered', { rule, evaluation, payload });
+  } else {
+    // Local fallback
+    await handleAlertTrigger({ rule, evaluation, payload });
+  }
+});
+
+// 2. Redis subscribers (Listen to Redis events -> evaluate and route to local WebSocket clients)
+eventBus.on('redis:tick', (tick: MarketTick) => {
+  confluenceEvaluator.onTick(tick);
+  broadcastToClients('tick', tick);
+});
+
+eventBus.on('redis:cluster:created', (cluster) => {
+  confluenceEvaluator.onClusterEvent(cluster);
+  broadcastToClients('cluster:created', cluster);
+  console.log(`[Cluster] NEW (Cloud): "${cluster.masterHeadline}" → ${cluster.affectedAssets.join(', ')}`);
+});
+
+eventBus.on('redis:cluster:updated', (cluster) => {
+  confluenceEvaluator.onClusterEvent(cluster);
+  broadcastToClients('cluster:updated', cluster);
+  console.log(`[Cluster] MERGED (Cloud): "${cluster.masterHeadline}" (${cluster.articleCount} sources)`);
+});
+
+eventBus.on('redis:confluence:triggered', async ({ rule, evaluation, payload }) => {
+  await handleAlertTrigger({ rule, evaluation, payload });
 });
 
 // ── Boot Sequence ──────────────────────────────────────────────────────────
@@ -331,6 +377,9 @@ async function boot(): Promise<void> {
   if (!dbReady) {
     console.log('[Boot] Running in demo mode (no database)');
   }
+
+  // Connect to Redis Pub/Sub Event Bus
+  await eventBus.connect();
 
   // Default symbols to monitor
   const symbols = [
