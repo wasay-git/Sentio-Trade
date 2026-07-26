@@ -100,14 +100,6 @@ export function RuleList({ rules, onToggle, onDelete, onCreateNew }: RuleListPro
                   {u}
                 </span>
               ))}
-              {r.channels.map((ch) => (
-                <span
-                  key={ch}
-                  className="rounded border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 text-[0.7rem] font-bold text-slate-400"
-                >
-                  {ch}
-                </span>
-              ))}
             </div>
           </div>
         ))}

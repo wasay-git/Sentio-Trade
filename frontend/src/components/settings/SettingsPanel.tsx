@@ -4,14 +4,15 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { Urgency } from "@/lib/types";
 
 interface SettingsProps {
+  initialPreferences?: any;
   onSave: (prefs: any) => void;
 }
 
-export function SettingsPanel({ onSave }: SettingsProps) {
+export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
   const [telegramEnabled, setTelegramEnabled] = useState(false);
   const [telegramChatId, setTelegramChatId] = useState("");
   const [whatsappEnabled, setWhatsappEnabled] = useState(false);
@@ -24,6 +25,22 @@ export function SettingsPanel({ onSave }: SettingsProps) {
   const [urgencyFilter, setUrgencyFilter] = useState<Urgency[]>(["BREAKING", "WATCH"]);
   const [alertStrictness, setAlertStrictness] = useState(70);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (initialPreferences) {
+      setTelegramEnabled(initialPreferences.telegramEnabled ?? false);
+      setTelegramChatId(initialPreferences.telegramChatId ?? "");
+      setWhatsappEnabled(initialPreferences.whatsappEnabled ?? false);
+      setWhatsappNumber(initialPreferences.whatsappNumber ?? "");
+      setEmailEnabled(initialPreferences.emailEnabled ?? true);
+      setEmailAddress(initialPreferences.emailAddress ?? "");
+      setDiscordEnabled(initialPreferences.discordEnabled ?? false);
+      setDiscordWebhook(initialPreferences.discordWebhook ?? "");
+      setPushEnabled(initialPreferences.pushEnabled ?? true);
+      setUrgencyFilter(initialPreferences.urgencyFilter ?? ["BREAKING", "WATCH"]);
+      setAlertStrictness(initialPreferences.alertStrictness ?? 70);
+    }
+  }, [initialPreferences]);
 
   function toggleUrgency(u: Urgency) {
     setUrgencyFilter((prev) =>

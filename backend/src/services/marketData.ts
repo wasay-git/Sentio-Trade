@@ -60,7 +60,9 @@ export class MarketDataService extends EventEmitter {
       try {
         const messages = JSON.parse(raw.toString());
         for (const msg of messages) {
-          if (msg.ev === 'T') {
+          if (msg.ev === 'status') {
+            console.log(`[MarketData] Polygon WebSocket status: ${msg.status} - ${msg.message}`);
+          } else if (msg.ev === 'T') {
             this.processTick(msg.sym, msg.p, msg.s || 0);
           }
         }

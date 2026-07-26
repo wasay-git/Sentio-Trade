@@ -134,6 +134,7 @@ export default function Dashboard() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [watchlistSymbols, setWatchlistSymbols] = useState<string[]>([]);
   const [isWatchlistModalOpen, setIsWatchlistModalOpen] = useState(false);
+  const [preferences, setPreferences] = useState<any>(null);
 
   const loadUserData = useCallback(async () => {
     try {
@@ -190,10 +191,43 @@ export default function Dashboard() {
           }));
           setAlerts(formattedAlerts);
         }
+
+        // Fetch notification preferences from database
+        try {
+          const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+          const res = await fetch(`${API_BASE}/preferences`, {
+            headers: {
+              "Authorization": `Bearer ${localStorage.getItem("sentio_token")}`,
+            }
+          });
+          if (res.ok) {
+            const body = await res.json();
+            if (body.data) {
+              const data = body.data;
+              const mapped = {
+                telegramEnabled: data.telegram_enabled ?? data.telegramEnabled ?? false,
+                telegramChatId: data.telegram_chat_id ?? data.telegramChatId ?? "",
+                whatsappEnabled: data.whatsapp_enabled ?? data.whatsappEnabled ?? false,
+                whatsappNumber: data.whatsapp_number ?? data.whatsappNumber ?? "",
+                emailEnabled: data.email_enabled ?? data.emailEnabled ?? true,
+                emailAddress: data.email_address ?? data.emailAddress ?? "",
+                discordEnabled: data.discord_enabled ?? data.discordEnabled ?? false,
+                discordWebhook: data.discord_webhook_url ?? data.discordWebhookUrl ?? "",
+                pushEnabled: data.push_enabled ?? data.pushEnabled ?? true,
+                urgencyFilter: data.urgency_filter ?? data.urgencyFilter ?? ["BREAKING", "WATCH"],
+                alertStrictness: data.alert_strictness ?? data.alertStrictness ?? 70,
+              };
+              setPreferences(mapped);
+            }
+          }
+        } catch (prefsErr) {
+          console.error("[Preferences] Load failed:", prefsErr);
+        }
       } else {
         setUser(null);
         setRules(DEFAULT_RULES);
         setAlerts(DEFAULT_ALERTS);
+        setPreferences(null);
 
         // Automatically prompt for Sign In / Sign Up on first load
         setIsAuthOpen(true);
@@ -366,6 +400,7 @@ export default function Dashboard() {
 
   async function handleSavePreferences(prefs: any) {
     console.log("[Settings] Preferences saved:", prefs);
+    setPreferences(prefs);
     if (user) {
       try {
         const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
@@ -467,7 +502,9 @@ export default function Dashboard() {
 
           {activeTab === "backtest" && <BacktestPanel />}
 
-          {activeTab === "settings" && <SettingsPanel onSave={handleSavePreferences} />}
+          {activeTab === "settings" && (
+            <SettingsPanel initialPreferences={preferences} onSave={handleSavePreferences} />
+          )}
         </div>
       </main>
 
