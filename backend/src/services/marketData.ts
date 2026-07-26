@@ -34,6 +34,8 @@ export class MarketDataService extends EventEmitter {
 
     if (provider === 'polygon' && config.marketData.polygon.apiKey) {
       this.connectPolygon();
+    } else if (provider === 'alpaca' && config.marketData.alpaca.apiKey && config.marketData.alpaca.secretKey) {
+      this.connectAlpaca();
     } else if (provider === 'binance' && config.marketData.binance.apiKey) {
       this.connectBinance(Array.from(this.subscribedSymbols));
     } else {
@@ -100,6 +102,47 @@ export class MarketDataService extends EventEmitter {
     this.ws.on('close', () => this.scheduleReconnect());
   }
 
+  private connectAlpaca(): void {
+    const url = `${config.marketData.alpaca.wsUrl}/iex`;
+    this.ws = new WebSocket(url);
+
+    this.ws.on('open', () => {
+      console.log('[MarketData] Connected to Alpaca WebSocket');
+      this.ws?.send(JSON.stringify({
+        action: 'auth',
+        key: config.marketData.alpaca.apiKey,
+        secret: config.marketData.alpaca.secretKey
+      }));
+    });
+
+    this.ws.on('message', (raw: Buffer) => {
+      try {
+        const messages = JSON.parse(raw.toString());
+        for (const msg of messages) {
+          if (msg.T === 'success' && msg.msg === 'authenticated') {
+            console.log('[MarketData] Alpaca authenticated successfully');
+            const symbols = Array.from(this.subscribedSymbols);
+            if (symbols.length > 0) {
+              this.ws?.send(JSON.stringify({
+                action: 'subscribe',
+                trades: symbols
+              }));
+            }
+          } else if (msg.T === 't') {
+            this.processTick(msg.S, msg.p, msg.s || 0);
+          } else if (msg.T === 'error') {
+            console.warn(`[MarketData] Alpaca WebSocket error message: ${msg.msg} (Code: ${msg.code})`);
+          }
+        }
+      } catch { /* skip */ }
+    });
+
+    this.ws.on('close', () => this.scheduleReconnect());
+    this.ws.on('error', (err) => {
+      console.error('[MarketData] Alpaca WebSocket error:', err.message);
+    });
+  }
+
   /**
    * Sync active subscriptions on the fly based on watchlists union updates.
    */
@@ -124,6 +167,17 @@ export class MarketDataService extends EventEmitter {
         }
       } catch (err: any) {
         console.error('[MarketData] Failed to update socket subscriptions:', err.message);
+      }
+    } else if (provider === 'alpaca' && config.marketData.alpaca.apiKey && this.ws?.readyState === WebSocket.OPEN) {
+      try {
+        if (toAdd.length > 0) {
+          this.ws.send(JSON.stringify({ action: 'subscribe', trades: toAdd }));
+        }
+        if (toRemove.length > 0) {
+          this.ws.send(JSON.stringify({ action: 'unsubscribe', trades: toRemove }));
+        }
+      } catch (err: any) {
+        console.error('[MarketData] Failed to update Alpaca socket subscriptions:', err.message);
       }
     }
 
