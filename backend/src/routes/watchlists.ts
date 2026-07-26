@@ -157,13 +157,15 @@ router.put('/', async (req: Request, res: Response) => {
         const polygonKey = config.marketData.polygon.apiKey;
         if (polygonKey && assetClass === 'EQUITY') {
           try {
-            const url = `https://api.polygon.io/v3/reference/tickers/${symbol}?apiKey=${polygonKey}`;
+            const url = `https://api.polygon.io/v3/reference/tickers?ticker=${symbol}&apiKey=${polygonKey}`;
             const res = await fetch(url);
             if (res.ok) {
               const body = await res.json() as any;
-              if (body.results && body.results.name) {
-                name = body.results.name;
-                exchange = body.results.primary_exchange || 'NASDAQ';
+              if (body.results && body.results.length > 0) {
+                name = body.results[0].name || name;
+                exchange = body.results[0].primary_exchange || 'NASDAQ';
+              } else {
+                isPk = true;
               }
             } else {
               isPk = true;
