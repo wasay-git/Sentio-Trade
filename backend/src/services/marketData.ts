@@ -2,6 +2,7 @@
 // SENTIO TRADE — MARKET DATA INGESTION SERVICE
 // Connects to WebSocket feeds (Polygon, Binance, Alpaca) and publishes
 // normalized ticks to the internal event bus.
+// Supports dynamic subscribe/unsubscribe on active watchdog loops.
 // ============================================================================
 
 import WebSocket from 'ws';
@@ -15,6 +16,7 @@ export class MarketDataService extends EventEmitter {
   private reconnectTimer: NodeJS.Timeout | null = null;
   private priceHistory: Map<string, number[]> = new Map();
   private volumeHistory: Map<string, number[]> = new Map();
+  private subscribedSymbols: Set<string> = new Set();
 
   constructor() {
     super();
@@ -27,24 +29,31 @@ export class MarketDataService extends EventEmitter {
   async start(symbols: string[]): Promise<void> {
     const provider = config.marketData.provider;
 
+    // Load initial list into subscription set
+    symbols.forEach(s => this.subscribedSymbols.add(s.toUpperCase()));
+
     if (provider === 'polygon' && config.marketData.polygon.apiKey) {
-      this.connectPolygon(symbols);
+      this.connectPolygon();
     } else if (provider === 'binance' && config.marketData.binance.apiKey) {
-      this.connectBinance(symbols);
+      this.connectBinance(Array.from(this.subscribedSymbols));
     } else {
       console.log('[MarketData] No API key configured — running simulated tick engine');
-      this.startSimulatedEngine(symbols);
+      this.startSimulatedEngine();
     }
   }
 
-  private connectPolygon(symbols: string[]): void {
+  private connectPolygon(): void {
     const url = `${config.marketData.polygon.wsUrl}/stocks`;
     this.ws = new WebSocket(url);
 
     this.ws.on('open', () => {
       console.log('[MarketData] Connected to Polygon.io WebSocket');
       this.ws?.send(JSON.stringify({ action: 'auth', params: config.marketData.polygon.apiKey }));
-      this.ws?.send(JSON.stringify({ action: 'subscribe', params: symbols.map(s => `T.${s}`) }));
+      
+      const symbols = Array.from(this.subscribedSymbols);
+      if (symbols.length > 0) {
+        this.ws?.send(JSON.stringify({ action: 'subscribe', params: symbols.map(s => `T.${s}`).join(',') }));
+      }
     });
 
     this.ws.on('message', (raw: Buffer) => {
@@ -58,7 +67,7 @@ export class MarketDataService extends EventEmitter {
       } catch { /* skip malformed */ }
     });
 
-    this.ws.on('close', () => this.scheduleReconnect(symbols));
+    this.ws.on('close', () => this.scheduleReconnect());
     this.ws.on('error', (err) => {
       console.error('[MarketData] WebSocket error:', err.message);
     });
@@ -86,27 +95,63 @@ export class MarketDataService extends EventEmitter {
       } catch { /* skip */ }
     });
 
-    this.ws.on('close', () => this.scheduleReconnect(symbols));
+    this.ws.on('close', () => this.scheduleReconnect());
+  }
+
+  /**
+   * Sync active subscriptions on the fly based on watchlists union updates.
+   */
+  syncSubscriptions(symbols: string[]): void {
+    const target = symbols.map(s => s.toUpperCase());
+    
+    const toAdd = target.filter(s => !this.subscribedSymbols.has(s));
+    const toRemove = Array.from(this.subscribedSymbols).filter(s => !target.includes(s));
+
+    if (toAdd.length === 0 && toRemove.length === 0) return;
+
+    console.log(`[MarketData] Syncing subscriptions. Adding: ${toAdd.join(', ')}, Removing: ${toRemove.join(', ')}`);
+
+    const provider = config.marketData.provider;
+    if (provider === 'polygon' && config.marketData.polygon.apiKey && this.ws?.readyState === WebSocket.OPEN) {
+      try {
+        if (toAdd.length > 0) {
+          this.ws.send(JSON.stringify({ action: 'subscribe', params: toAdd.map(s => `T.${s}`).join(',') }));
+        }
+        if (toRemove.length > 0) {
+          this.ws.send(JSON.stringify({ action: 'unsubscribe', params: toRemove.map(s => `T.${s}`).join(',') }));
+        }
+      } catch (err: any) {
+        console.error('[MarketData] Failed to update socket subscriptions:', err.message);
+      }
+    }
+
+    // Update internal active registry
+    toAdd.forEach(s => this.subscribedSymbols.add(s));
+    toRemove.forEach(s => this.subscribedSymbols.delete(s));
   }
 
   /**
    * Simulated tick engine for development / demo mode.
-   * Generates realistic price walks with occasional volume spikes.
+   * Generates realistic price walks dynamically matching our subscriptions array.
    */
-  private startSimulatedEngine(symbols: string[]): void {
+  private startSimulatedEngine(): void {
     const basePrices: Record<string, number> = {
       'TSLA': 220.45, 'NVDA': 122.10, 'AAPL': 224.50, 'MSFT': 420.30,
       'AMZN': 185.70, 'GOOGL': 175.20, 'META': 510.40,
       'BTC-USD': 64250, 'ETH-USD': 3480, 'SOL-USD': 148.50,
       'EUR/USD': 1.0885, 'GBP/JPY': 202.40,
-      'GOLD': 2415.80, 'OIL': 78.30,
+      'GOLD': 2415.80, 'SILVER': 28.50, 'USOIL': 78.30, 'UKOIL': 82.50,
+      'SYS': 388.90, 'FFC': 218.40, 'ENGRO': 335.50, 'HUBC': 118.20, 'LUCK': 612.00
     };
 
     const currentPrices = new Map<string, number>();
-    symbols.forEach(s => currentPrices.set(s, basePrices[s] || 100));
 
     setInterval(() => {
-      for (const symbol of symbols) {
+      const activeSymbols = Array.from(this.subscribedSymbols);
+      for (const symbol of activeSymbols) {
+        if (!currentPrices.has(symbol)) {
+          currentPrices.set(symbol, basePrices[symbol] || 100);
+        }
         const current = currentPrices.get(symbol) || 100;
         const volatility = symbol.includes('BTC') ? 0.003 : 0.001;
         const delta = current * volatility * (Math.random() * 2 - 1);
@@ -128,7 +173,6 @@ export class MarketDataService extends EventEmitter {
    * then emits to downstream listeners (confluence evaluator, WebSocket clients).
    */
   private processTick(symbol: string, price: number, volume: number): void {
-    // Maintain rolling price/volume windows
     if (!this.priceHistory.has(symbol)) this.priceHistory.set(symbol, []);
     if (!this.volumeHistory.has(symbol)) this.volumeHistory.set(symbol, []);
 
@@ -138,11 +182,9 @@ export class MarketDataService extends EventEmitter {
     prices.push(price);
     volumes.push(volume);
 
-    // Keep last 200 data points
     if (prices.length > 200) prices.shift();
     if (volumes.length > 200) volumes.shift();
 
-    // Calculate indicators
     const rsi14 = prices.length >= 15 ? calculateRSI(prices, 14) : null;
     const ema20 = prices.length >= 21 ? calculateEMA(prices, 20) : null;
     const ema50 = prices.length >= 51 ? calculateEMA(prices, 50) : null;
@@ -166,9 +208,12 @@ export class MarketDataService extends EventEmitter {
     this.emit('tick', tick);
   }
 
-  private scheduleReconnect(symbols: string[]): void {
+  private scheduleReconnect(): void {
     console.log('[MarketData] Connection lost. Reconnecting in 5s...');
-    this.reconnectTimer = setTimeout(() => this.start(symbols), 5000);
+    this.reconnectTimer = setTimeout(() => {
+      const activeSymbols = Array.from(this.subscribedSymbols);
+      this.start(activeSymbols);
+    }, 5000);
   }
 
   stop(): void {

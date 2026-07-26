@@ -5,6 +5,7 @@
 import { Router, type Request, type Response } from 'express';
 import { query, queryOne } from '../config/database.js';
 import { v4 as uuid } from 'uuid';
+import { config } from '../config/index.js';
 
 const router = Router();
 
@@ -131,12 +132,76 @@ router.put('/', async (req: Request, res: Response) => {
     // 3. Insert new items if symbols array is not empty
     if (symbols.length > 0) {
       const upperSymbols = symbols.map(s => s.toUpperCase());
-      const assets = await query(
+
+      // Find symbols that are already registered
+      const existingAssets = await query<any>(
+        'SELECT symbol FROM assets WHERE symbol = ANY($1)',
+        [upperSymbols]
+      );
+      const existingSymbols = existingAssets.map((a: any) => a.symbol);
+      const missingSymbols = upperSymbols.filter(s => !existingSymbols.includes(s));
+
+      // Resolve and seed any missing symbols
+      for (const symbol of missingSymbols) {
+        let name = `${symbol} Stock`;
+        let assetClass = 'EQUITY';
+        let country = 'US';
+        let exchange = 'NASDAQ';
+        let isPk = false;
+
+        // Auto-detect Commodities based on known default list
+        if (['GOLD', 'SILVER', 'USOIL', 'UKOIL'].includes(symbol)) {
+          assetClass = 'COMMODITY';
+        }
+
+        const polygonKey = config.marketData.polygon.apiKey;
+        if (polygonKey && assetClass === 'EQUITY') {
+          try {
+            const url = `https://api.polygon.io/v3/reference/tickers/${symbol}?apiKey=${polygonKey}`;
+            const res = await fetch(url);
+            if (res.ok) {
+              const body = await res.json() as any;
+              if (body.results && body.results.name) {
+                name = body.results.name;
+                exchange = body.results.primary_exchange || 'NASDAQ';
+              }
+            } else {
+              isPk = true;
+            }
+          } catch {
+            isPk = true;
+          }
+        } else if (assetClass === 'EQUITY') {
+          // If no API key or other error, treat as PK stock fallback
+          isPk = true;
+        }
+
+        if (isPk) {
+          name = `${symbol} PSX Equity`;
+          country = 'PK';
+          exchange = 'PSX';
+        }
+
+        try {
+          await query(
+            `INSERT INTO assets (id, symbol, name, asset_class, country, exchange, is_active)
+             VALUES ($1, $2, $3, $4, $5, $6, true)
+             ON CONFLICT (symbol) DO NOTHING`,
+            [uuid(), symbol, name, assetClass, country, exchange]
+          );
+          console.log(`[Watchlist Route] Auto-seeded new asset: ${symbol} (${name})`);
+        } catch (dbErr: any) {
+          console.error(`[Watchlist Route] Failed to auto-insert symbol ${symbol}:`, dbErr.message);
+        }
+      }
+
+      // Query database again including any newly inserted assets
+      const allAssets = await query<any>(
         'SELECT id, symbol FROM assets WHERE symbol = ANY($1)',
         [upperSymbols]
       );
 
-      for (const asset of assets) {
+      for (const asset of allAssets) {
         await query(
           'INSERT INTO watchlist_items (id, watchlist_id, asset_id) VALUES ($1, $2, $3)',
           [uuid(), watchlistId, asset.id]

@@ -136,6 +136,14 @@ function filterClustersForUser(clusters: any[], watchlist: string[]): any[] {
   });
 }
 
+function syncGlobalSubscriptions(): void {
+  const globalSymbols = new Set<string>();
+  wsClients.forEach((client) => {
+    client.watchlistSymbols.forEach(sym => globalSymbols.add(sym.toUpperCase()));
+  });
+  marketDataService.syncSubscriptions(Array.from(globalSymbols));
+}
+
 wss.on('connection', async (ws, req) => {
   const url = await import('url');
   const reqUrl = url.parse(req.url || '', true);
@@ -144,6 +152,7 @@ wss.on('connection', async (ws, req) => {
   const watchlistSymbols = await getUserWatchlistSymbols(userId);
   wsClients.set(ws, { userId, watchlistSymbols });
   console.log(`[WS] Client connected: ${userId} (${wsClients.size} total)`);
+  syncGlobalSubscriptions();
 
   const allClusters = clusteringEngine.getActiveClusters();
   const filteredClusters = filterClustersForUser(allClusters, watchlistSymbols);
@@ -159,6 +168,7 @@ wss.on('connection', async (ws, req) => {
   ws.on('close', () => {
     wsClients.delete(ws);
     console.log(`[WS] Client disconnected: ${userId} (${wsClients.size} total)`);
+    syncGlobalSubscriptions();
   });
 });
 
@@ -169,6 +179,7 @@ export function updateClientWatchlistCache(userId: string, symbols: string[]): v
       console.log(`[WS] Dynamically updated socket watchlist for user: ${userId} (${symbols.join(', ')})`);
     }
   });
+  syncGlobalSubscriptions();
 }
 
 function broadcastToClients(event: string, data: any): void {
