@@ -128,7 +128,7 @@ export function BacktestPanel() {
       {/* Main Stats & Chart Area */}
       <div className="glass-panel">
         <div className="mb-4 border-b border-white/[0.07] pb-3">
-          <h2 className="text-lg font-bold text-white">📜 Confluence Setup Historical Backtest</h2>
+          <h2 className="text-lg font-bold text-white">Confluence Setup Historical Backtest</h2>
         </div>
 
         {/* KPI Cards */}
@@ -140,7 +140,7 @@ export function BacktestPanel() {
 
         {/* Interactive TradingView Chart */}
         <div className="mb-3 text-sm font-bold text-white flex justify-between items-center">
-          <span>📈 Cumulative Strategy Returns — Confluence vs Buy &amp; Hold</span>
+          <span>Cumulative Strategy Returns — Confluence vs Buy &amp; Hold</span>
           <div className="flex gap-4 text-xs font-semibold">
             <span className="flex items-center gap-1.5 text-cyan-400">
               <span className="inline-block w-3 h-1.5 bg-cyan-400 rounded-sm" /> Confluence Strategy
@@ -159,7 +159,7 @@ export function BacktestPanel() {
       {/* Historical Event Log */}
       <div className="glass-panel">
         <div className="mb-4 border-b border-white/[0.07] pb-3">
-          <h2 className="text-lg font-bold text-white">📊 Historical Setup Log</h2>
+          <h2 className="text-lg font-bold text-white">Historical Setup Log</h2>
         </div>
 
         <div className="space-y-0 max-h-[350px] overflow-y-auto pr-1">

@@ -72,7 +72,7 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
       {/* Header */}
       <div className="glass-panel">
         <h2 className="mb-2 text-xl font-bold text-white">
-          ⚙️ Notification Channel Configuration
+          Notification Channel Configuration
         </h2>
         <p className="text-sm text-slate-400">
           Configure where your confluence alerts get delivered. Enable one or more channels below
@@ -84,7 +84,6 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
       <div className="glass-panel">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="text-2xl">📱</span>
             <div>
               <h3 className="font-bold text-white">Telegram Bot</h3>
               <p className="text-xs text-slate-500">Instant alerts via @SentioTradeBot</p>
@@ -123,7 +122,6 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
       <div className="glass-panel">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="text-2xl">💬</span>
             <div>
               <h3 className="font-bold text-white">WhatsApp (Twilio)</h3>
               <p className="text-xs text-slate-500">Direct messages via Twilio Business API</p>
@@ -159,7 +157,6 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
       <div className="glass-panel">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="text-2xl">📩</span>
             <div>
               <h3 className="font-bold text-white">Email / Gmail</h3>
               <p className="text-xs text-slate-500">HTML-formatted alert emails</p>
@@ -195,7 +192,6 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
       <div className="glass-panel">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="text-2xl">🎮</span>
             <div>
               <h3 className="font-bold text-white">Discord Webhook</h3>
               <p className="text-xs text-slate-500">Rich embed alerts to your server</p>
@@ -229,7 +225,7 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
 
       {/* Alert Preferences */}
       <div className="glass-panel">
-        <h3 className="mb-4 font-bold text-white">🎛️ Alert Preferences</h3>
+        <h3 className="mb-4 font-bold text-white">Alert Preferences</h3>
 
         {/* Urgency Filter */}
         <div className="mb-5">
@@ -251,7 +247,7 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
                     : "border-white/[0.07] text-slate-600"
                 }`}
               >
-                {u === "BREAKING" ? "🚨" : u === "WATCH" ? "⚡" : "ℹ️"} {u}
+                {u}
               </button>
             ))}
           </div>
@@ -289,7 +285,7 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
             className="accent-cyan-500"
           />
           <span className="text-sm text-slate-400">
-            🔔 Enable in-app push notifications (browser / WebSocket)
+            Enable in-app push notifications (browser / WebSocket)
           </span>
         </label>
       </div>
@@ -304,7 +300,7 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
               : "bg-gradient-to-r from-indigo-500 to-violet-500 shadow-[var(--glow-indigo)]"
           }`}
         >
-          {saved ? "✓ Preferences Saved" : "Save Preferences"}
+          {saved ? "Preferences Saved" : "Save Preferences"}
         </button>
       </div>
     </div>

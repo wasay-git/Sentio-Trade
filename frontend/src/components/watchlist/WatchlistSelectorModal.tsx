@@ -14,29 +14,6 @@ interface WatchlistSelectorModalProps {
   forceSelection?: boolean;
 }
 
-const AVAILABLE_ASSETS = {
-  US_EQUITIES: [
-    { symbol: "TSLA", name: "Tesla Inc (EV & Energy)" },
-    { symbol: "NVDA", name: "Nvidia Corp (AI & Chips)" },
-    { symbol: "AAPL", name: "Apple Inc (Consumer Tech)" },
-    { symbol: "MSFT", name: "Microsoft Corp (Cloud & AI)" },
-    { symbol: "AMZN", name: "Amazon.com Inc (Retail & AWS)" },
-  ],
-  PK_EQUITIES: [
-    { symbol: "FFC", name: "Fauji Fertilizer Co (Agriculture)" },
-    { symbol: "ENGRO", name: "Engro Corporation (Conglomerate)" },
-    { symbol: "SYS", name: "Systems Limited (IT Services)" },
-    { symbol: "HUBC", name: "Hub Power Company (Energy)" },
-    { symbol: "LUCK", name: "Lucky Cement (Industrial)" },
-  ],
-  COMMODITIES: [
-    { symbol: "USOIL", name: "Crude Oil WTI" },
-    { symbol: "UKOIL", name: "Crude Oil Brent" },
-    { symbol: "GOLD", name: "Gold Spot" },
-    { symbol: "SILVER", name: "Silver Spot" },
-  ],
-};
-
 export function WatchlistSelectorModal({
   isOpen,
   onClose,
@@ -56,25 +33,21 @@ export function WatchlistSelectorModal({
     if (isOpen) {
       setSelected(currentSymbols);
 
-      // Extract custom symbols that are not in default lists
-      const defaults = [
-        ...AVAILABLE_ASSETS.US_EQUITIES.map((a) => a.symbol),
-        ...AVAILABLE_ASSETS.PK_EQUITIES.map((a) => a.symbol),
-        ...AVAILABLE_ASSETS.COMMODITIES.map((a) => a.symbol),
-      ];
+      const seededAssets = currentSymbols.map((sym) => {
+        const isPk = ["FFC", "ENGRO", "SYS", "HUBC", "LUCK", "OGDC", "PPL", "PSO", "MCB", "KEL", "HBL"].includes(sym) || sym.length > 4;
+        const isCommodity = ["USOIL", "UKOIL", "GOLD", "SILVER"].includes(sym);
+        let categoryName = "US Stock";
+        if (isPk) categoryName = "PSX Stock";
+        else if (isCommodity) categoryName = "Commodity";
 
-      const customOnes = currentSymbols.filter((sym) => !defaults.includes(sym));
-      const seededCustom = customOnes.map((sym) => {
-        // Known Pakistani bank / stock codes or fallback
-        const isPk = ["OGDC", "PPL", "PSO", "MCB", "KEL", "HBL"].includes(sym) || sym.length > 4;
         return {
           symbol: sym,
-          name: `${isPk ? "PSX Stock" : "US Stock"} (${sym})`,
+          name: `${categoryName} (${sym})`,
           region: (isPk ? "PK" : "US") as "US" | "PK",
         };
       });
 
-      setCustomAssets(seededCustom);
+      setCustomAssets(seededAssets);
     }
   }, [isOpen, currentSymbols]);
 
@@ -90,14 +63,9 @@ export function WatchlistSelectorModal({
     const symbol = customInput.trim().toUpperCase();
     if (!symbol) return;
 
-    const isDefault =
-      AVAILABLE_ASSETS.US_EQUITIES.some((a) => a.symbol === symbol) ||
-      AVAILABLE_ASSETS.PK_EQUITIES.some((a) => a.symbol === symbol) ||
-      AVAILABLE_ASSETS.COMMODITIES.some((a) => a.symbol === symbol);
-
     const isCustom = customAssets.some((a) => a.symbol === symbol);
 
-    if (isDefault || isCustom) {
+    if (isCustom) {
       if (!selected.includes(symbol)) {
         setSelected((prev) => [...prev, symbol]);
       }
@@ -105,12 +73,24 @@ export function WatchlistSelectorModal({
       return;
     }
 
-    const name = `${customRegion === "US" ? "US Stock" : "PSX Stock"} (${symbol})`;
+    const isPk = ["FFC", "ENGRO", "SYS", "HUBC", "LUCK", "OGDC", "PPL", "PSO", "MCB", "KEL", "HBL"].includes(symbol) || symbol.length > 4;
+    const isCommodity = ["USOIL", "UKOIL", "GOLD", "SILVER"].includes(symbol);
+    let categoryName = "US Stock";
+    if (isPk) categoryName = "PSX Stock";
+    else if (isCommodity) categoryName = "Commodity";
+
+    const name = `${categoryName} (${symbol})`;
     const newAsset = { symbol, name, region: customRegion };
 
     setCustomAssets((prev) => [...prev, newAsset]);
     setSelected((prev) => [...prev, symbol]);
     setCustomInput("");
+  };
+
+  const handleRemoveAsset = (sym: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCustomAssets((prev) => prev.filter((a) => a.symbol !== sym));
+    setSelected((prev) => prev.filter((s) => s !== sym));
   };
 
   const handleSave = async () => {
@@ -138,19 +118,19 @@ export function WatchlistSelectorModal({
             Configure Your Intelligence Watchlist
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            Select the stocks and commodities you track. Sentio will filter all news, ticks, and confluences custom-matched to your selection.
+            Search and select any stock or commodity ticker (e.g., TSLA, NVDA, GOLD, HUBC). Sentio will load, track, and route all confluences dynamically.
           </p>
         </div>
 
         {/* Custom Ticker Search Input */}
         <div className="mb-5 border-b border-white/[0.07] pb-4">
           <label className="mb-1.5 block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-            Add Custom Stock / Asset
+            Search & Add Ticker Symbol
           </label>
           <div className="flex gap-2.5">
             <input
               type="text"
-              placeholder="Enter ticker (e.g. META, OGDC)"
+              placeholder="Enter ticker (e.g. AAPL, TSLA, GOLD, HUBC)"
               value={customInput}
               onChange={(e) => setCustomInput(e.target.value)}
               className="flex-1 rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2 text-white outline-none focus:border-indigo-500 text-sm font-semibold placeholder-slate-600"
@@ -174,12 +154,14 @@ export function WatchlistSelectorModal({
         </div>
 
         <div className="max-h-[250px] overflow-y-auto pr-1">
-          {/* Custom Added Assets */}
-          {customAssets.length > 0 && (
-            <div className="mb-5">
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-400">
-                Custom Added Assets
-              </h3>
+          {/* Watchlist Tickers List */}
+          <div>
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-400">
+              Watchlist Assets
+            </h3>
+            {customAssets.length === 0 ? (
+              <p className="text-xs text-slate-500 py-2">Your watchlist is empty. Add a symbol using the search bar above.</p>
+            ) : (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {customAssets.map((asset) => {
                   const isChecked = selected.includes(asset.symbol);
@@ -193,135 +175,34 @@ export function WatchlistSelectorModal({
                           : "border-white/[0.05] bg-white/[0.02] text-slate-400 hover:border-white/10 hover:bg-white/[0.04]"
                       }`}
                     >
-                      <div>
-                        <div className="text-sm font-bold">{asset.symbol}</div>
-                        <div className="text-[0.68rem] text-slate-500">{asset.name}</div>
+                      <div className="flex-1 min-w-0 pr-2">
+                        <div className="text-sm font-bold truncate">{asset.symbol}</div>
+                        <div className="text-[0.68rem] text-slate-500 truncate">{asset.name}</div>
                       </div>
-                      <div
-                        className={`h-4 w-4 rounded border flex items-center justify-center text-[0.65rem] ${
-                          isChecked
-                            ? "border-indigo-500 bg-indigo-500 text-black font-bold"
-                            : "border-slate-600"
-                        }`}
-                      >
-                        {isChecked && "✓"}
+                      <div className="flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={(e) => handleRemoveAsset(asset.symbol, e)}
+                          className="text-xs text-slate-600 hover:text-rose-400 transition"
+                          title="Remove ticker"
+                        >
+                          ✕
+                        </button>
+                        <div
+                          className={`h-4 w-4 rounded border flex items-center justify-center text-[0.65rem] ${
+                            isChecked
+                              ? "border-indigo-500 bg-indigo-500 text-black font-bold"
+                              : "border-slate-600"
+                          }`}
+                        >
+                          {isChecked && "✓"}
+                        </div>
                       </div>
                     </button>
                   );
                 })}
               </div>
-            </div>
-          )}
-
-          {/* US Equities */}
-          <div className="mb-5">
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-cyan-400">
-              US Equities (Nasdaq)
-            </h3>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {AVAILABLE_ASSETS.US_EQUITIES.map((asset) => {
-                const isChecked = selected.includes(asset.symbol);
-                return (
-                  <button
-                    key={asset.symbol}
-                    onClick={() => toggleSymbol(asset.symbol)}
-                    className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-left transition ${
-                      isChecked
-                        ? "border-cyan-500/40 bg-cyan-500/[0.06] text-white"
-                        : "border-white/[0.05] bg-white/[0.02] text-slate-400 hover:border-white/10 hover:bg-white/[0.04]"
-                    }`}
-                  >
-                    <div>
-                      <div className="text-sm font-bold">{asset.symbol}</div>
-                      <div className="text-[0.68rem] text-slate-500">{asset.name}</div>
-                    </div>
-                    <div
-                      className={`h-4 w-4 rounded border flex items-center justify-center text-[0.65rem] ${
-                        isChecked
-                          ? "border-cyan-500 bg-cyan-500 text-black font-bold"
-                          : "border-slate-600"
-                      }`}
-                    >
-                      {isChecked && "✓"}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Pakistan Equities */}
-          <div className="mb-5">
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-emerald-400">
-              Pakistan Equities (PSX)
-            </h3>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {AVAILABLE_ASSETS.PK_EQUITIES.map((asset) => {
-                const isChecked = selected.includes(asset.symbol);
-                return (
-                  <button
-                    key={asset.symbol}
-                    onClick={() => toggleSymbol(asset.symbol)}
-                    className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-left transition ${
-                      isChecked
-                        ? "border-emerald-500/40 bg-emerald-500/[0.06] text-white"
-                        : "border-white/[0.05] bg-white/[0.02] text-slate-400 hover:border-white/10 hover:bg-white/[0.04]"
-                    }`}
-                  >
-                    <div>
-                      <div className="text-sm font-bold">{asset.symbol}</div>
-                      <div className="text-[0.68rem] text-slate-500">{asset.name}</div>
-                    </div>
-                    <div
-                      className={`h-4 w-4 rounded border flex items-center justify-center text-[0.65rem] ${
-                        isChecked
-                          ? "border-emerald-500 bg-emerald-500 text-black font-bold"
-                          : "border-slate-600"
-                      }`}
-                    >
-                      {isChecked && "✓"}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Commodities */}
-          <div className="mb-4">
-            <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-amber-400">
-              Commodities & Metals
-            </h3>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {AVAILABLE_ASSETS.COMMODITIES.map((asset) => {
-                const isChecked = selected.includes(asset.symbol);
-                return (
-                  <button
-                    key={asset.symbol}
-                    onClick={() => toggleSymbol(asset.symbol)}
-                    className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-left transition ${
-                      isChecked
-                        ? "border-amber-500/40 bg-amber-500/[0.06] text-white"
-                        : "border-white/[0.05] bg-white/[0.02] text-slate-400 hover:border-white/10 hover:bg-white/[0.04]"
-                    }`}
-                  >
-                    <div>
-                      <div className="text-sm font-bold">{asset.symbol}</div>
-                      <div className="text-[0.68rem] text-slate-500">{asset.name}</div>
-                    </div>
-                    <div
-                      className={`h-4 w-4 rounded border flex items-center justify-center text-[0.65rem] ${
-                        isChecked
-                          ? "border-amber-500 bg-amber-500 text-black font-bold"
-                          : "border-slate-600"
-                      }`}
-                    >
-                      {isChecked && "✓"}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+            )}
           </div>
         </div>
 

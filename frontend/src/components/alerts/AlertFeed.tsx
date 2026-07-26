@@ -13,10 +13,10 @@ interface AlertFeedProps {
 
 type Channel = "telegram" | "whatsapp" | "gmail";
 
-const CHANNELS: { id: Channel; label: string; icon: string; color: string }[] = [
-  { id: "telegram", label: "Telegram Bot", icon: "📱", color: "bg-[#229ed9]" },
-  { id: "whatsapp", label: "WhatsApp Direct", icon: "💬", color: "bg-[#25d366]" },
-  { id: "gmail", label: "Gmail / Email", icon: "📩", color: "bg-[#ea4335]" },
+const CHANNELS: { id: Channel; label: string; color: string }[] = [
+  { id: "telegram", label: "Telegram Bot", color: "bg-[#229ed9]" },
+  { id: "whatsapp", label: "WhatsApp Direct", color: "bg-[#25d366]" },
+  { id: "gmail", label: "Gmail / Email", color: "bg-[#ea4335]" },
 ];
 
 export function AlertFeed({ alerts }: AlertFeedProps) {
@@ -35,7 +35,7 @@ export function AlertFeed({ alerts }: AlertFeedProps) {
     <div className="glass-panel">
       <div className="mb-4 border-b border-white/[0.07] pb-3">
         <h2 className="mb-3 text-lg font-bold text-white">
-          📲 Personalized Multi-Channel Notification Router
+          Personalized Multi-Channel Notification Router
         </h2>
 
         {/* Channel Selector */}
@@ -48,7 +48,7 @@ export function AlertFeed({ alerts }: AlertFeedProps) {
                 activeChannel === ch.id ? `${ch.color} text-white` : "text-slate-500 hover:text-white"
               }`}
             >
-              {ch.icon} {ch.label}
+              {ch.label}
             </button>
           ))}
         </div>
@@ -68,26 +68,26 @@ function TelegramPreview({ alert }: { alert: AlertPayload }) {
   return (
     <div className="rounded-xl border border-[#229ed9] bg-[var(--bg-panel)] p-5 shadow-[0_8px_24px_rgba(34,158,217,0.2)]">
       <div className="mb-2 font-mono text-xs font-bold text-[#229ed9]">
-        📱 TELEGRAM BOT — @SentioTradeBot
+        TELEGRAM BOT — @SentioTradeBot
       </div>
 
-      <div className="mb-3 text-lg font-extrabold text-white">🚨 {alert.title}</div>
+      <div className="mb-3 text-lg font-extrabold text-white">{alert.title}</div>
 
-      <Section title="📍 Event Summary" content={alert.newsContext || "No news"} />
-      <Section title="📊 Confluence Metrics">
+      <Section title="Event Summary" content={alert.newsContext || "No news"} />
+      <Section title="Confluence Metrics">
         <div className="font-mono text-sm">
           <div>• Price: <strong>{alert.priceState}</strong></div>
           <div>• Volume: <strong>{alert.volumeState}</strong></div>
           <div>• Technical: <strong>{alert.technicalState}</strong></div>
         </div>
       </Section>
-      <Section title="💡 Why It Matters" content={alert.whyItMatters} />
+      <Section title="Why It Matters" content={alert.whyItMatters} />
       {alert.historicalPrecedent && (
-        <Section title="📜 Historical Precedent">
+        <Section title="Historical Precedent">
           <p className="font-bold text-emerald-400">{alert.historicalPrecedent}</p>
         </Section>
       )}
-      <Section title="🎯 Watch Next" content={alert.watchNext} />
+      <Section title="Watch Next" content={alert.watchNext} />
     </div>
   );
 }
@@ -96,7 +96,7 @@ function WhatsAppPreview({ alert }: { alert: AlertPayload }) {
   return (
     <div className="mx-auto max-w-md rounded-[28px] border-8 border-[#1f2c34] bg-[#0b141a] p-4 shadow-[0_20px_40px_rgba(0,0,0,0.6)]">
       <div className="rounded-lg border-l-4 border-[#25d366] bg-[#111b21] p-3 text-sm text-[#e9edef]">
-        <div className="mb-2 font-bold text-[#25d366]">⚡ SENTIO TRADE CONFLUENCE ALERT</div>
+        <div className="mb-2 font-bold text-[#25d366]">SENTIO TRADE CONFLUENCE ALERT</div>
         <div>*Asset:* ${alert.symbol}</div>
         <div>*Urgency:* {alert.urgency}</div>
         <br />
@@ -124,7 +124,7 @@ function WhatsAppPreview({ alert }: { alert: AlertPayload }) {
 function GmailPreview({ alert }: { alert: AlertPayload }) {
   return (
     <div className="rounded-xl border border-[#ea4335] bg-[#0e131f] p-5 shadow-[0_8px_24px_rgba(234,67,53,0.15)]">
-      <div className="mb-2 text-xs font-bold text-[#ea4335]">📩 GMAIL HTML EMAIL PREVIEW</div>
+      <div className="mb-2 text-xs font-bold text-[#ea4335]">GMAIL HTML EMAIL PREVIEW</div>
 
       <div className="mb-4 border-b border-white/[0.07] pb-3 text-sm">
         <div><strong>From:</strong> Sentio Trade Intelligence &lt;alerts@sentiotrade.io&gt;</div>
