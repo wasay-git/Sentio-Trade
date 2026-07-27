@@ -39,6 +39,10 @@ export const config = {
       apiKey: process.env.BINANCE_API_KEY || '',
       wsUrl: 'wss://stream.binance.com:9443/ws',
     },
+    finnhub: {
+      apiKey: process.env.FINNHUB_API_KEY || '',
+      wsUrl: 'wss://ws.finnhub.io',
+    },
   },
 
   // News & NLP Providers

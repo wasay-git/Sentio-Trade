@@ -36,6 +36,8 @@ export class MarketDataService extends EventEmitter {
       this.connectPolygon();
     } else if (provider === 'alpaca' && config.marketData.alpaca.apiKey && config.marketData.alpaca.secretKey) {
       this.connectAlpaca();
+    } else if (provider === 'finnhub' && config.marketData.finnhub.apiKey) {
+      this.connectFinnhub();
     } else if (provider === 'binance' && config.marketData.binance.apiKey) {
       this.connectBinance(Array.from(this.subscribedSymbols));
     } else {
@@ -143,6 +145,35 @@ export class MarketDataService extends EventEmitter {
     });
   }
 
+  private connectFinnhub(): void {
+    const url = `${config.marketData.finnhub.wsUrl}?token=${config.marketData.finnhub.apiKey}`;
+    this.ws = new WebSocket(url);
+
+    this.ws.on('open', () => {
+      console.log('[MarketData] Connected to Finnhub WebSocket');
+      const symbols = Array.from(this.subscribedSymbols);
+      for (const symbol of symbols) {
+        this.ws?.send(JSON.stringify({ type: 'subscribe', symbol }));
+      }
+    });
+
+    this.ws.on('message', (raw: Buffer) => {
+      try {
+        const msg = JSON.parse(raw.toString());
+        if (msg.type === 'trade' && Array.isArray(msg.data)) {
+          for (const trade of msg.data) {
+            this.processTick(trade.s, trade.p, trade.v || 0);
+          }
+        }
+      } catch { /* skip */ }
+    });
+
+    this.ws.on('close', () => this.scheduleReconnect());
+    this.ws.on('error', (err) => {
+      console.error('[MarketData] Finnhub WebSocket error:', err.message);
+    });
+  }
+
   /**
    * Sync active subscriptions on the fly based on watchlists union updates.
    */
@@ -178,6 +209,21 @@ export class MarketDataService extends EventEmitter {
         }
       } catch (err: any) {
         console.error('[MarketData] Failed to update Alpaca socket subscriptions:', err.message);
+      }
+    } else if (provider === 'finnhub' && config.marketData.finnhub.apiKey && this.ws?.readyState === WebSocket.OPEN) {
+      try {
+        if (toAdd.length > 0) {
+          for (const s of toAdd) {
+            this.ws.send(JSON.stringify({ type: 'subscribe', symbol: s }));
+          }
+        }
+        if (toRemove.length > 0) {
+          for (const s of toRemove) {
+            this.ws.send(JSON.stringify({ type: 'unsubscribe', symbol: s }));
+          }
+        }
+      } catch (err: any) {
+        console.error('[MarketData] Failed to update Finnhub socket subscriptions:', err.message);
       }
     }
 
