@@ -154,8 +154,30 @@ router.put('/', async (req: Request, res: Response) => {
           assetClass = 'COMMODITY';
         }
 
+        const provider = config.marketData.provider;
         const polygonKey = config.marketData.polygon.apiKey;
-        if (polygonKey && assetClass === 'EQUITY') {
+        const marketstackKey = config.marketData.marketstack.apiKey;
+
+        if (provider === 'marketstack' && marketstackKey && assetClass === 'EQUITY') {
+          try {
+            const url = `https://api.marketstack.com/v2/tickers?access_key=${marketstackKey}&search=${symbol}`;
+            const res = await fetch(url);
+            if (res.ok) {
+              const body = await res.json() as any;
+              if (body.data && body.data.length > 0) {
+                const match = body.data.find((d: any) => d.symbol.toUpperCase() === symbol) || body.data[0];
+                name = match.name || name;
+                exchange = match.stock_exchange?.acronym || 'NASDAQ';
+              } else {
+                isPk = true;
+              }
+            } else {
+              isPk = true;
+            }
+          } catch {
+            isPk = true;
+          }
+        } else if (polygonKey && assetClass === 'EQUITY') {
           try {
             const url = `https://api.polygon.io/v3/reference/tickers?ticker=${symbol}&apiKey=${polygonKey}`;
             const res = await fetch(url);
@@ -174,7 +196,6 @@ router.put('/', async (req: Request, res: Response) => {
             isPk = true;
           }
         } else if (assetClass === 'EQUITY') {
-          // If no API key or other error, treat as PK stock fallback
           isPk = true;
         }
 

@@ -25,7 +25,7 @@ export const config = {
 
   // Market Data API Providers
   marketData: {
-    provider: process.env.MARKET_DATA_PROVIDER || 'polygon',
+    provider: process.env.MARKET_DATA_PROVIDER || 'marketstack',
     polygon: {
       apiKey: process.env.POLYGON_API_KEY || '',
       wsUrl: 'wss://socket.polygon.io',
@@ -42,6 +42,10 @@ export const config = {
     finnhub: {
       apiKey: process.env.FINNHUB_API_KEY || '',
       wsUrl: 'wss://ws.finnhub.io',
+    },
+    marketstack: {
+      apiKey: process.env.MARKETSTACK_API_KEY || '',
+      baseUrl: 'https://api.marketstack.com/v2',
     },
   },
 

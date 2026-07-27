@@ -14,6 +14,7 @@ import { calculateRSI, calculateEMA } from '../utils/technicals.js';
 export class MarketDataService extends EventEmitter {
   private ws: WebSocket | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
+  private pollTimer: NodeJS.Timeout | null = null;
   private priceHistory: Map<string, number[]> = new Map();
   private volumeHistory: Map<string, number[]> = new Map();
   private subscribedSymbols: Set<string> = new Set();
@@ -38,6 +39,8 @@ export class MarketDataService extends EventEmitter {
       this.connectAlpaca();
     } else if (provider === 'finnhub' && config.marketData.finnhub.apiKey) {
       this.connectFinnhub();
+    } else if (provider === 'marketstack' && config.marketData.marketstack.apiKey) {
+      this.startMarketstackPolling();
     } else if (provider === 'binance' && config.marketData.binance.apiKey) {
       this.connectBinance(Array.from(this.subscribedSymbols));
     } else {
@@ -174,6 +177,54 @@ export class MarketDataService extends EventEmitter {
     });
   }
 
+  private startMarketstackPolling(): void {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+
+    const poll = async () => {
+      try {
+        const symbols = Array.from(this.subscribedSymbols);
+        if (symbols.length === 0) return;
+
+        const symbolsString = symbols.join(',');
+        const apiKey = config.marketData.marketstack.apiKey;
+        const baseUrl = config.marketData.marketstack.baseUrl;
+
+        if (!apiKey) {
+          console.warn('[MarketData] Marketstack API key missing');
+          return;
+        }
+
+        const url = `${baseUrl}/intraday/latest?access_key=${apiKey}&symbols=${symbolsString}`;
+        const res = await fetch(url);
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error((errBody as any).error?.message || `HTTP error ${res.status}`);
+        }
+
+        const body = await res.json() as any;
+        if (body && Array.isArray(body.data)) {
+          for (const item of body.data) {
+            const symbol = item.symbol;
+            const price = item.last !== null && item.last !== undefined ? item.last : (item.close || item.open || 0);
+            const volume = item.volume || 0;
+            if (symbol && price > 0) {
+              this.processTick(symbol, price, volume);
+            }
+          }
+        }
+      } catch (err: any) {
+        console.error('[MarketData] Marketstack polling failed:', err.message);
+      }
+    };
+
+    // Execute immediately on start
+    poll();
+
+    // Poll every 30 seconds
+    this.pollTimer = setInterval(poll, 30000);
+    console.log('[MarketData] Marketstack REST polling started (30s interval)');
+  }
+
   /**
    * Sync active subscriptions on the fly based on watchlists union updates.
    */
@@ -225,6 +276,15 @@ export class MarketDataService extends EventEmitter {
       } catch (err: any) {
         console.error('[MarketData] Failed to update Finnhub socket subscriptions:', err.message);
       }
+    } else if (provider === 'marketstack') {
+      toAdd.forEach(s => this.subscribedSymbols.add(s));
+      toRemove.forEach(s => this.subscribedSymbols.delete(s));
+      setTimeout(() => {
+        if (config.marketData.marketstack.apiKey) {
+          this.startMarketstackPolling();
+        }
+      }, 0);
+      return;
     }
 
     // Update internal active registry
@@ -321,5 +381,6 @@ export class MarketDataService extends EventEmitter {
   stop(): void {
     this.ws?.close();
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    if (this.pollTimer) clearInterval(this.pollTimer);
   }
 }
