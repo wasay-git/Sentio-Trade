@@ -220,9 +220,10 @@ export class MarketDataService extends EventEmitter {
     // Execute immediately on start
     poll();
 
-    // Poll every 30 seconds
-    this.pollTimer = setInterval(poll, 30000);
-    console.log('[MarketData] Marketstack REST polling started (30s interval)');
+    // Poll dynamically based on config
+    const interval = config.marketData.marketstack.pollInterval;
+    this.pollTimer = setInterval(poll, interval);
+    console.log(`[MarketData] Marketstack REST polling started (${interval / 1000}s interval)`);
   }
 
   /**

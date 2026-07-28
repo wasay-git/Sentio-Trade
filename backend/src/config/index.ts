@@ -46,6 +46,7 @@ export const config = {
     marketstack: {
       apiKey: process.env.MARKETSTACK_API_KEY || '',
       baseUrl: 'https://api.marketstack.com/v2',
+      pollInterval: parseInt(process.env.MARKETSTACK_POLL_INTERVAL || '60', 10) * 1000,
     },
   },
 
