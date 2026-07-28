@@ -15,8 +15,9 @@ export class MarketDataService extends EventEmitter {
   private ws: WebSocket | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
   private pollTimer: NodeJS.Timeout | null = null;
-  private priceHistory: Map<string, number[]> = new Map();
-  private volumeHistory: Map<string, number[]> = new Map();
+  private activeCandles: Map<string, { open: number; high: number; low: number; close: number; volume: number; timestamp: number }> = new Map();
+  private candlePriceHistory: Map<string, number[]> = new Map();
+  private candleVolumeHistory: Map<string, number[]> = new Map();
   private subscribedSymbols: Set<string> = new Set();
 
   constructor() {
@@ -358,35 +359,58 @@ export class MarketDataService extends EventEmitter {
   }
 
   /**
-   * Normalizes and enriches each tick with RSI / EMA indicators,
-   * then emits to downstream listeners (confluence evaluator, WebSocket clients).
+   * Normalizes and enriches each tick with RSI / EMA indicators based on 
+   * 1-minute aggregated candles, then emits to downstream listeners.
    */
   private processTick(symbol: string, price: number, volume: number): void {
-    if (!this.priceHistory.has(symbol)) this.priceHistory.set(symbol, []);
-    if (!this.volumeHistory.has(symbol)) this.volumeHistory.set(symbol, []);
+    if (!this.candlePriceHistory.has(symbol)) this.candlePriceHistory.set(symbol, []);
+    if (!this.candleVolumeHistory.has(symbol)) this.candleVolumeHistory.set(symbol, []);
 
-    const prices = this.priceHistory.get(symbol)!;
-    const volumes = this.volumeHistory.get(symbol)!;
+    const now = Date.now();
+    const minuteStart = Math.floor(now / 60000) * 60000;
 
-    prices.push(price);
-    volumes.push(volume);
+    let active = this.activeCandles.get(symbol);
+    const priceHist = this.candlePriceHistory.get(symbol)!;
+    const volumeHist = this.candleVolumeHistory.get(symbol)!;
 
-    if (prices.length > 200) prices.shift();
-    if (volumes.length > 200) volumes.shift();
+    if (!active) {
+      active = { open: price, high: price, low: price, close: price, volume, timestamp: minuteStart };
+      this.activeCandles.set(symbol, active);
+    } else if (minuteStart > active.timestamp) {
+      // Close active candle and push to history
+      priceHist.push(active.close);
+      volumeHist.push(active.volume);
 
-    const rsi14 = prices.length >= 15 ? calculateRSI(prices, 14) : null;
-    const ema20 = prices.length >= 21 ? calculateEMA(prices, 20) : null;
-    const ema50 = prices.length >= 51 ? calculateEMA(prices, 50) : null;
-    const smaVolume20 = volumes.length >= 20
-      ? volumes.slice(-20).reduce((a, b) => a + b, 0) / 20
+      if (priceHist.length > 200) priceHist.shift();
+      if (volumeHist.length > 200) volumeHist.shift();
+
+      // Start new candle
+      active = { open: price, high: price, low: price, close: price, volume, timestamp: minuteStart };
+      this.activeCandles.set(symbol, active);
+    } else {
+      // Update active candle values
+      active.high = Math.max(active.high, price);
+      active.low = Math.min(active.low, price);
+      active.close = price;
+      active.volume += volume;
+    }
+
+    const candlePrices = [...priceHist, active.close];
+    const candleVolumes = [...volumeHist, active.volume];
+
+    const rsi14 = candlePrices.length >= 15 ? calculateRSI(candlePrices, 14) : null;
+    const ema20 = candlePrices.length >= 21 ? calculateEMA(candlePrices, 20) : null;
+    const ema50 = candlePrices.length >= 51 ? calculateEMA(candlePrices, 50) : null;
+    const smaVolume20 = candleVolumes.length >= 20
+      ? candleVolumes.slice(-20).reduce((a, b) => a + b, 0) / 20
       : null;
 
     const tick: MarketTick = {
       assetId: symbol,
       price,
-      volume,
-      high: Math.max(...prices.slice(-20)),
-      low: Math.min(...prices.slice(-20)),
+      volume: active.volume,
+      high: active.high,
+      low: active.low,
       rsi14,
       ema20,
       ema50,

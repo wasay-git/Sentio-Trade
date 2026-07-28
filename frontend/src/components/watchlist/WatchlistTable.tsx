@@ -34,7 +34,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-white/[0.07]">
-              {["Asset / Symbol", "Price", "24h Change", "Volume Surge", "RSI (14)", "News Sentiment", "Key Zone", "Confluence Score"].map(
+              {["Asset / Symbol", "Price", "Volume Surge", "RSI (14)", "News Sentiment", "Key Zone", "Confluence Score"].map(
                 (h) => (
                   <th key={h} className="px-3 py-2.5 text-left text-[0.72rem] font-bold uppercase text-slate-500">
                     {h}
@@ -63,13 +63,8 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                 </td>
 
                 {/* Price */}
-                <td className={`px-3 py-3 font-mono font-bold ${a.change >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                <td className="px-3 py-3 font-mono font-bold text-white">
                   ${a.price.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                </td>
-
-                {/* Change */}
-                <td className={`px-3 py-3 font-mono font-bold ${a.change >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
-                  {a.change >= 0 ? "+" : ""}{a.change}%
                 </td>
 
                 {/* Volume */}

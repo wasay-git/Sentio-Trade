@@ -189,7 +189,7 @@ export function RuleBuilderModal({
                 <input
                   type="range"
                   min="0.5"
-                  max="10.0"
+                  max="20.0"
                   step="0.1"
                   value={volumeMultiplier}
                   onChange={(e) => setVolumeMultiplier(e.target.value)}
@@ -209,11 +209,14 @@ export function RuleBuilderModal({
                 {parseFloat(volumeMultiplier) > 1.2 && parseFloat(volumeMultiplier) < 2.5 && (
                   <span className="text-cyan-400/80">Elevated Volume (Rising trader interest)</span>
                 )}
-                {parseFloat(volumeMultiplier) >= 2.5 && parseFloat(volumeMultiplier) < 4.0 && (
+                {parseFloat(volumeMultiplier) >= 2.5 && parseFloat(volumeMultiplier) < 6.0 && (
                   <span className="text-emerald-400">High Volume (Potential breakout or trend reversal)</span>
                 )}
-                {parseFloat(volumeMultiplier) >= 4.0 && (
-                  <span className="text-indigo-400 font-bold animate-pulse">Institutional Spike (Extreme block trade / panic volume)</span>
+                {parseFloat(volumeMultiplier) >= 6.0 && parseFloat(volumeMultiplier) < 12.0 && (
+                  <span className="text-indigo-400 font-bold">Institutional Spike (Large block trade volume)</span>
+                )}
+                {parseFloat(volumeMultiplier) >= 12.0 && (
+                  <span className="text-purple-400 font-bold animate-pulse">Extreme Crypto Volatility Spike (Panic accumulation / selloff)</span>
                 )}
               </div>
             </div>

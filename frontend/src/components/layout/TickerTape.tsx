@@ -17,9 +17,6 @@ export function TickerTape({ assets }: TickerTapeProps) {
       <span className="font-bold text-white">
         ${a.price.toLocaleString(undefined, { minimumFractionDigits: a.assetClass === "FOREX" ? 4 : 2 })}
       </span>
-      <span className={a.change >= 0 ? "text-emerald-400" : "text-rose-400"}>
-        {a.change >= 0 ? "▲" : "▼"} {Math.abs(a.change).toFixed(2)}%
-      </span>
     </div>
   ));
 
