@@ -158,7 +158,7 @@ router.put('/', async (req: Request, res: Response) => {
         const polygonKey = config.marketData.polygon.apiKey;
         const marketstackKey = config.marketData.marketstack.apiKey;
 
-        if (provider === 'binance' && assetClass === 'EQUITY') {
+        if (provider === 'binance') {
           try {
             const url = `https://api.binance.com/api/v3/exchangeInfo?symbol=${symbol}`;
             const res = await fetch(url);
@@ -171,13 +171,16 @@ router.put('/', async (req: Request, res: Response) => {
                 country = 'GLOBAL';
                 exchange = 'BINANCE';
               } else {
-                isPk = true;
+                console.warn(`[Watchlist Route] Symbol ${symbol} not found on Binance`);
+                continue;
               }
             } else {
-              isPk = true;
+              console.warn(`[Watchlist Route] Symbol ${symbol} not found on Binance (status ${res.status})`);
+              continue;
             }
-          } catch {
-            isPk = true;
+          } catch (err: any) {
+            console.error(`[Watchlist Route] Binance symbol lookup error for ${symbol}:`, err.message);
+            continue;
           }
         } else if (provider === 'marketstack' && marketstackKey && assetClass === 'EQUITY') {
           try {

@@ -5,6 +5,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { api } from "@/lib/api";
 
 interface WatchlistSelectorModalProps {
   isOpen: boolean;
@@ -24,30 +25,36 @@ export function WatchlistSelectorModal({
   const [selected, setSelected] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
 
-  // States for custom ticker addition
-  const [customInput, setCustomInput] = useState("");
-  const [customRegion, setCustomRegion] = useState<"US" | "PK">("US");
-  const [customAssets, setCustomAssets] = useState<{ symbol: string; name: string; region: "US" | "PK" }[]>([]);
+  // Autocomplete and Suggestions states
+  const [availableSymbols, setAvailableSymbols] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [isLoadingSymbols, setIsLoadingSymbols] = useState(false);
+
+  const [customAssets, setCustomAssets] = useState<{ symbol: string; name: string }[]>([]);
 
   useEffect(() => {
     if (isOpen) {
       setSelected(currentSymbols);
 
-      const seededAssets = currentSymbols.map((sym) => {
-        const isPk = ["FFC", "ENGRO", "SYS", "HUBC", "LUCK", "OGDC", "PPL", "PSO", "MCB", "KEL", "HBL"].includes(sym) || sym.length > 4;
-        const isCommodity = ["USOIL", "UKOIL", "GOLD", "SILVER"].includes(sym);
-        let categoryName = "US Stock";
-        if (isPk) categoryName = "PSX Stock";
-        else if (isCommodity) categoryName = "Commodity";
-
-        return {
-          symbol: sym,
-          name: `${categoryName} (${sym})`,
-          region: (isPk ? "PK" : "US") as "US" | "PK",
-        };
-      });
-
+      const seededAssets = currentSymbols.map((sym) => ({
+        symbol: sym,
+        name: `Spot Crypto (${sym})`
+      }));
       setCustomAssets(seededAssets);
+
+      // Load valid trading pairs on open
+      setIsLoadingSymbols(true);
+      api.getCryptoSymbols()
+        .then((symbols) => {
+          setAvailableSymbols(symbols);
+        })
+        .catch((err) => {
+          console.error("Failed to load crypto symbols:", err);
+        })
+        .finally(() => {
+          setIsLoadingSymbols(false);
+        });
     }
   }, [isOpen, currentSymbols]);
 
@@ -59,32 +66,35 @@ export function WatchlistSelectorModal({
     );
   };
 
-  const handleAddCustomSymbol = () => {
-    const symbol = customInput.trim().toUpperCase();
-    if (!symbol) return;
-
+  const handleAddSymbol = (symbol: string) => {
     const isCustom = customAssets.some((a) => a.symbol === symbol);
 
     if (isCustom) {
       if (!selected.includes(symbol)) {
         setSelected((prev) => [...prev, symbol]);
       }
-      setCustomInput("");
       return;
     }
 
-    const isPk = ["FFC", "ENGRO", "SYS", "HUBC", "LUCK", "OGDC", "PPL", "PSO", "MCB", "KEL", "HBL"].includes(symbol) || symbol.length > 4;
-    const isCommodity = ["USOIL", "UKOIL", "GOLD", "SILVER"].includes(symbol);
-    let categoryName = "US Stock";
-    if (isPk) categoryName = "PSX Stock";
-    else if (isCommodity) categoryName = "Commodity";
-
-    const name = `${categoryName} (${symbol})`;
-    const newAsset = { symbol, name, region: customRegion };
-
+    const newAsset = { symbol, name: `Spot Crypto (${symbol})` };
     setCustomAssets((prev) => [...prev, newAsset]);
     setSelected((prev) => [...prev, symbol]);
-    setCustomInput("");
+  };
+
+  const handleAddCustomSymbol = () => {
+    const symbol = searchQuery.trim().toUpperCase();
+    if (!symbol) return;
+
+    // Validate symbol exists in the Binance list
+    const validSymbol = availableSymbols.find((s) => s.toUpperCase() === symbol);
+    if (!validSymbol) {
+      alert(`Symbol "${symbol}" is not a valid Binance USDT trading pair.`);
+      return;
+    }
+
+    handleAddSymbol(validSymbol);
+    setSearchQuery("");
+    setShowSuggestions(false);
   };
 
   const handleRemoveAsset = (sym: string, e: React.MouseEvent) => {
@@ -95,7 +105,7 @@ export function WatchlistSelectorModal({
 
   const handleSave = async () => {
     if (selected.length === 0) {
-      alert("Please select at least 1 asset to follow!");
+      alert("Please select at least 1 crypto coin to follow!");
       return;
     }
     setIsSaving(true);
@@ -109,36 +119,72 @@ export function WatchlistSelectorModal({
     }
   };
 
+  // Filter top 10 matches for suggestions dropdown
+  const filteredSuggestions = searchQuery.trim()
+    ? availableSymbols
+        .filter((sym) => sym.toLowerCase().includes(searchQuery.toLowerCase()))
+        .slice(0, 10)
+    : [];
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="glass-panel w-full max-w-xl border border-white/[0.08] p-6 shadow-2xl animate-scale-in">
         {/* Title */}
         <div className="mb-4">
           <h2 className="text-xl font-bold text-white">
-            Configure Your Intelligence Watchlist
+            Configure Your Crypto Intelligence Watchlist
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            Search and select any stock or commodity ticker (e.g., TSLA, NVDA, GOLD, HUBC). Sentio will load, track, and route all confluences dynamically.
+            Search and select any Binance crypto spot pair (e.g. BTCUSDT, ETHUSDT, SOLUSDT). Sentio will ingest, cluster, and route triggers dynamically.
           </p>
         </div>
 
         {/* Custom Ticker Search Input */}
         <div className="mb-5 border-b border-white/[0.07] pb-4">
           <label className="mb-1.5 block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-            Search & Add Ticker Symbol
+            Search & Add Crypto Symbol
           </label>
-          <div className="flex gap-2.5">
-            <input
-              type="text"
-              placeholder="Enter ticker (e.g. BTCUSDT, ETHUSDT, SOLUSDT)"
-              value={customInput}
-              onChange={(e) => setCustomInput(e.target.value)}
-              className="flex-1 rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2 text-white outline-none focus:border-indigo-500 text-sm font-semibold placeholder-slate-600"
-            />
+          <div className="relative flex gap-2.5">
+            <div className="relative flex-1">
+              <input
+                type="text"
+                placeholder={isLoadingSymbols ? "Loading symbols list..." : "Search symbol (e.g. BTCUSDT, SOLUSDT)"}
+                disabled={isLoadingSymbols}
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setShowSuggestions(true);
+                }}
+                onFocus={() => setShowSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowSuggestions(false), 250)}
+                className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500 text-sm font-semibold placeholder-slate-600 disabled:opacity-50"
+              />
+              
+              {/* Autocomplete Suggestions Box */}
+              {showSuggestions && filteredSuggestions.length > 0 && (
+                <div className="absolute left-0 right-0 z-50 mt-1 max-h-[200px] overflow-y-auto rounded-xl border border-white/[0.08] bg-[#0d1220]/95 backdrop-blur-md p-1.5 shadow-[0_8px_30px_rgb(0,0,0,0.7)]">
+                  {filteredSuggestions.map((sym) => (
+                    <button
+                      key={sym}
+                      type="button"
+                      onClick={() => {
+                        handleAddSymbol(sym);
+                        setSearchQuery("");
+                        setShowSuggestions(false);
+                      }}
+                      className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-300 hover:bg-indigo-500/20 hover:text-white transition"
+                    >
+                      {sym}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            
             <button
               type="button"
               onClick={handleAddCustomSymbol}
-              className="rounded-xl bg-cyan-500/[0.08] border border-cyan-400/30 px-4 py-2 text-xs font-bold text-cyan-400 hover:bg-cyan-500/20 transition hover:scale-[1.02]"
+              className="rounded-xl bg-cyan-500/[0.08] border border-cyan-400/30 px-5 py-2.5 text-xs font-bold text-cyan-400 hover:bg-cyan-500/20 transition hover:scale-[1.02]"
             >
               Add Ticker
             </button>
@@ -149,7 +195,7 @@ export function WatchlistSelectorModal({
           {/* Watchlist Tickers List */}
           <div>
             <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-400">
-              Watchlist Assets
+              Active Watchlist
             </h3>
             {customAssets.length === 0 ? (
               <p className="text-xs text-slate-500 py-2">Your watchlist is empty. Add a symbol using the search bar above.</p>
@@ -168,7 +214,7 @@ export function WatchlistSelectorModal({
                       }`}
                     >
                       <div className="flex-1 min-w-0 pr-2">
-                        <div className="text-sm font-bold truncate">{asset.symbol}</div>
+                        <div className="text-sm font-bold truncate text-white">{asset.symbol}</div>
                         <div className="text-[0.68rem] text-slate-500 truncate">{asset.name}</div>
                       </div>
                       <div className="flex items-center gap-2.5">

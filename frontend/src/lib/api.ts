@@ -82,6 +82,8 @@ export const api = {
   syncWatchlist: (symbols: string[], userId: string = 'demo-user') =>
     request<any>('/watchlists', { method: 'PUT', body: JSON.stringify({ symbols, userId }) }),
 
+  getCryptoSymbols: () => request<string[]>('/assets/crypto-symbols'),
+
   // Health
   health: () => request<any>('/health'),
 };
