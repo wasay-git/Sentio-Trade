@@ -104,10 +104,6 @@ export function WatchlistSelectorModal({
   };
 
   const handleSave = async () => {
-    if (selected.length === 0) {
-      alert("Please select at least 1 crypto coin to follow!");
-      return;
-    }
     setIsSaving(true);
     try {
       await onSave(selected);
@@ -257,7 +253,7 @@ export function WatchlistSelectorModal({
           )}
           <button
             onClick={handleSave}
-            disabled={isSaving || selected.length === 0}
+            disabled={isSaving}
             className="rounded-lg bg-gradient-to-r from-cyan-500 to-emerald-500 px-6 py-2 text-xs font-bold text-black transition hover:scale-[1.02] disabled:opacity-50"
           >
             {isSaving ? "Saving Watchlist..." : "Save Selection"}

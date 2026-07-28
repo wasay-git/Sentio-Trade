@@ -151,6 +151,28 @@ export default function Dashboard() {
         if (dbWatchlists && dbWatchlists.length > 0 && dbWatchlists[0].items?.length > 0) {
           const symbols = dbWatchlists[0].items.map((i: any) => i.symbol);
           setWatchlistSymbols(symbols);
+          
+          setAssets((prev) => {
+            const currentSymbols = prev.map((a) => a.symbol);
+            const missing = symbols.filter((sym: string) => !currentSymbols.includes(sym));
+            if (missing.length === 0) return prev;
+            
+            const newPlaceholders = missing.map((sym: string, index: number) => ({
+              id: `w-${Date.now()}-${index}`,
+              symbol: sym,
+              name: `Spot Crypto (${sym})`,
+              assetClass: "CRYPTO" as any,
+              country: "GLOBAL",
+              price: 0,
+              change: 0,
+              volume: "1.0x",
+              rsi: 50.0,
+              sentiment: 0.50,
+              confluenceScore: 50,
+              zone: "Analyzing Support/Resistance...",
+            }));
+            return [...prev, ...newPlaceholders];
+          });
         } else {
           // Trigger first-time watchlist onboarding selector
           setIsWatchlistModalOpen(true);
@@ -234,8 +256,30 @@ export default function Dashboard() {
 
         // Fallback for guest mode (local storage)
         const local = localStorage.getItem("sentio_watchlist");
-        const symbols = local ? JSON.parse(local) : ["TSLA", "AAPL", "NVDA", "GOLD", "USOIL"];
+        const symbols = local ? JSON.parse(local) : ["BTCUSDT", "ETHUSDT", "SOLUSDT"];
         setWatchlistSymbols(symbols);
+        
+        setAssets((prev) => {
+          const currentSymbols = prev.map((a) => a.symbol);
+          const missing = symbols.filter((sym: string) => !currentSymbols.includes(sym));
+          if (missing.length === 0) return prev;
+          
+          const newPlaceholders = missing.map((sym: string, index: number) => ({
+            id: `w-${Date.now()}-${index}`,
+            symbol: sym,
+            name: `Spot Crypto (${sym})`,
+            assetClass: "CRYPTO" as any,
+            country: "GLOBAL",
+            price: 0,
+            change: 0,
+            volume: "1.0x",
+            rsi: 50.0,
+            sentiment: 0.5,
+            confluenceScore: 50,
+            zone: "Analyzing Support/Resistance...",
+          }));
+          return [...prev, ...newPlaceholders];
+        });
       }
     } catch (err) {
       console.error("[Auth] Failed to sync data:", err);
@@ -424,6 +468,29 @@ export default function Dashboard() {
   const handleSaveWatchlist = async (symbols: string[]) => {
     setWatchlistSymbols(symbols);
     localStorage.setItem("sentio_watchlist", JSON.stringify(symbols));
+
+    setAssets((prev) => {
+      const currentSymbols = prev.map((a) => a.symbol);
+      const missing = symbols.filter((sym: string) => !currentSymbols.includes(sym));
+      
+      const newPlaceholders = missing.map((sym: string, index: number) => ({
+        id: `w-${Date.now()}-${index}`,
+        symbol: sym,
+        name: `Spot Crypto (${sym})`,
+        assetClass: "CRYPTO" as any,
+        country: "GLOBAL",
+        price: 0,
+        change: 0,
+        volume: "1.0x",
+        rsi: 50.0,
+        sentiment: 0.5,
+        confluenceScore: 50,
+        zone: "Analyzing Support/Resistance...",
+      }));
+      
+      const kept = prev.filter((a) => symbols.includes(a.symbol));
+      return [...kept, ...newPlaceholders];
+    });
 
     if (user) {
       try {
