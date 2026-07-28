@@ -182,36 +182,76 @@ export function RuleBuilderModal({
 
             {/* Volume */}
             <div className="mb-5">
-              <label className="mb-1.5 block text-sm font-bold text-slate-400">2. Volume Surge Multiplier</label>
-              <select
-                value={volumeMultiplier}
-                onChange={(e) => setVolumeMultiplier(e.target.value)}
-                className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500"
-              >
-                <option value="1.5">&gt; 1.5x 20-period volume</option>
-                <option value="2.5">&gt; 2.5x 20-period volume</option>
-                <option value="4.0">&gt; 4.0x Institutional spike</option>
-              </select>
+              <label className="mb-1 block text-sm font-bold text-slate-400">
+                2. Volume Surge Multiplier
+              </label>
+              <div className="flex items-center gap-4">
+                <input
+                  type="range"
+                  min="0.5"
+                  max="10.0"
+                  step="0.1"
+                  value={volumeMultiplier}
+                  onChange={(e) => setVolumeMultiplier(e.target.value)}
+                  className="flex-1 accent-cyan-400 cursor-pointer h-1.5 rounded-lg bg-white/[0.08]"
+                />
+                <span className="font-mono text-sm font-bold text-cyan-400 w-16 text-right">
+                  {parseFloat(volumeMultiplier).toFixed(1)}x
+                </span>
+              </div>
+              <div className="mt-1.5 text-xs font-semibold text-slate-500">
+                {parseFloat(volumeMultiplier) < 1.0 && (
+                  <span className="text-rose-400/80">Low Volume (Less than average trading activity)</span>
+                )}
+                {parseFloat(volumeMultiplier) >= 1.0 && parseFloat(volumeMultiplier) <= 1.2 && (
+                  <span className="text-slate-400/80">Neutral Average (Normal retail trade activity)</span>
+                )}
+                {parseFloat(volumeMultiplier) > 1.2 && parseFloat(volumeMultiplier) < 2.5 && (
+                  <span className="text-cyan-400/80">Elevated Volume (Rising trader interest)</span>
+                )}
+                {parseFloat(volumeMultiplier) >= 2.5 && parseFloat(volumeMultiplier) < 4.0 && (
+                  <span className="text-emerald-400">High Volume (Potential breakout or trend reversal)</span>
+                )}
+                {parseFloat(volumeMultiplier) >= 4.0 && (
+                  <span className="text-indigo-400 font-bold animate-pulse">Institutional Spike (Extreme block trade / panic volume)</span>
+                )}
+              </div>
             </div>
 
             {/* RSI */}
             <div className="mb-5">
-              <label className="mb-1.5 block text-sm font-bold text-slate-400">3. RSI(14) Threshold</label>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="text-sm font-bold text-slate-400">3. RSI(14) Threshold</label>
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Lookback Periods: 14 (Standard)</span>
+              </div>
               <div className="flex gap-3">
                 <select
                   value={rsiOperator}
                   onChange={(e) => setRsiOperator(e.target.value)}
-                  className="w-24 rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-3 py-2.5 text-white outline-none focus:border-indigo-500"
+                  className="w-24 rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-3 py-2.5 text-white outline-none focus:border-indigo-500 text-sm font-semibold"
                 >
-                  <option value="<=">&lt;=</option>
-                  <option value=">=">&gt;=</option>
+                  <option value="&lt;=">&lt;= (Less than)</option>
+                  <option value="&gt;=">&gt;= (Greater than)</option>
                 </select>
                 <input
                   type="number"
+                  min="0"
+                  max="100"
                   value={rsiThreshold}
                   onChange={(e) => setRsiThreshold(e.target.value)}
-                  className="flex-1 rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500"
+                  className="flex-1 rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500 text-sm font-semibold font-mono"
                 />
+              </div>
+              <div className="mt-2 rounded-xl bg-white/[0.02] border border-white/[0.04] p-3 text-xs text-slate-500 space-y-1.5">
+                <p>
+                  💡 <strong className="text-slate-300">RSI &lt;= 35 (Oversold):</strong> Price is oversold/undervalued. This signals a high potential for a bullish rebound or support bounce.
+                </p>
+                <p>
+                  💡 <strong className="text-slate-300">RSI &gt;= 65 (Overbought):</strong> Price is overbought/overvalued. This signals a high potential for a bearish pullback or resistance drop.
+                </p>
+                <p className="text-[10px] text-slate-600 leading-normal pt-1 border-t border-white/[0.04]">
+                  * The parenthesis digit "14" represents the lookback window. The system uses the last 14 trade ticks to calculate the average gains/losses ratio.
+                </p>
               </div>
             </div>
 
