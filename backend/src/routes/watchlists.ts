@@ -158,7 +158,28 @@ router.put('/', async (req: Request, res: Response) => {
         const polygonKey = config.marketData.polygon.apiKey;
         const marketstackKey = config.marketData.marketstack.apiKey;
 
-        if (provider === 'marketstack' && marketstackKey && assetClass === 'EQUITY') {
+        if (provider === 'binance' && assetClass === 'EQUITY') {
+          try {
+            const url = `https://api.binance.com/api/v3/exchangeInfo?symbol=${symbol}`;
+            const res = await fetch(url);
+            if (res.ok) {
+              const body = await res.json() as any;
+              if (body.symbols && body.symbols.length > 0) {
+                const match = body.symbols[0];
+                name = `${match.baseAsset}/${match.quoteAsset} Spot Crypto`;
+                assetClass = 'CRYPTO';
+                country = 'GLOBAL';
+                exchange = 'BINANCE';
+              } else {
+                isPk = true;
+              }
+            } else {
+              isPk = true;
+            }
+          } catch {
+            isPk = true;
+          }
+        } else if (provider === 'marketstack' && marketstackKey && assetClass === 'EQUITY') {
           try {
             const url = `https://api.marketstack.com/v2/tickers?access_key=${marketstackKey}&search=${symbol}`;
             const res = await fetch(url);

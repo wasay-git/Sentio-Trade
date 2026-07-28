@@ -41,7 +41,7 @@ export class MarketDataService extends EventEmitter {
       this.connectFinnhub();
     } else if (provider === 'marketstack' && config.marketData.marketstack.apiKey) {
       this.startMarketstackPolling();
-    } else if (provider === 'binance' && config.marketData.binance.apiKey) {
+    } else if (provider === 'binance') {
       this.connectBinance(Array.from(this.subscribedSymbols));
     } else {
       console.log('[MarketData] No API key configured — running simulated tick engine');
@@ -83,12 +83,21 @@ export class MarketDataService extends EventEmitter {
   }
 
   private connectBinance(symbols: string[]): void {
-    const streams = symbols
-      .filter(s => !s.includes('/'))
-      .map(s => `${s.toLowerCase().replace('-', '')}@trade`)
-      .join('/');
+    if (symbols.length === 0) {
+      // Connect to a dummy stream or wait
+      console.log('[MarketData] Binance: No symbols subscribed yet.');
+    }
 
-    const url = `${config.marketData.binance.wsUrl}/${streams}`;
+    // For combined streams, the base URL format is wss://stream.binance.com:9443/stream?streams=btcusdt@trade/ethusdt@trade
+    const streamsList = symbols
+      .map(s => `${s.toLowerCase().replace('-', '').replace('/', '')}@trade`);
+    
+    // Fallback default stream if list is empty, just to keep the connection alive
+    const streamsParam = streamsList.length > 0 ? streamsList.join('/') : 'btcusdt@trade';
+    const baseUrl = config.marketData.binance.wsUrl.replace('/ws', '/stream');
+    const url = `${baseUrl}?streams=${streamsParam}`;
+
+    console.log(`[MarketData] Connecting to Binance WebSocket: ${url}`);
     this.ws = new WebSocket(url);
 
     this.ws.on('open', () => {
@@ -98,13 +107,18 @@ export class MarketDataService extends EventEmitter {
     this.ws.on('message', (raw: Buffer) => {
       try {
         const msg = JSON.parse(raw.toString());
-        if (msg.e === 'trade') {
-          this.processTick(msg.s, parseFloat(msg.p), parseFloat(msg.q));
+        // Handle combined stream wrapper: { stream: 'btcusdt@trade', data: { ... } }
+        const data = msg.data || msg;
+        if (data.e === 'trade') {
+          this.processTick(data.s.toUpperCase(), parseFloat(data.p), parseFloat(data.q));
         }
       } catch { /* skip */ }
     });
 
     this.ws.on('close', () => this.scheduleReconnect());
+    this.ws.on('error', (err) => {
+      console.error('[MarketData] Binance WebSocket error:', err.message);
+    });
   }
 
   private connectAlpaca(): void {
@@ -277,6 +291,18 @@ export class MarketDataService extends EventEmitter {
       } catch (err: any) {
         console.error('[MarketData] Failed to update Finnhub socket subscriptions:', err.message);
       }
+    } else if (provider === 'binance') {
+      // For Binance, we update the symbols register first
+      toAdd.forEach(s => this.subscribedSymbols.add(s));
+      toRemove.forEach(s => this.subscribedSymbols.delete(s));
+      
+      // Close the previous socket and open a new one with the updated streams list
+      if (this.ws) {
+        this.ws.removeAllListeners('close'); // Prevent triggering reconnect scheduling
+        this.ws.close();
+      }
+      this.connectBinance(Array.from(this.subscribedSymbols));
+      return;
     } else if (provider === 'marketstack') {
       toAdd.forEach(s => this.subscribedSymbols.add(s));
       toRemove.forEach(s => this.subscribedSymbols.delete(s));
