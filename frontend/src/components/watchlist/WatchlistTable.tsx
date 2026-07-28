@@ -20,58 +20,31 @@ const FILTERS: { label: string; value: string }[] = [
 ];
 
 export function WatchlistTable({ assets }: WatchlistTableProps) {
-  const [filter, setFilter] = useState("ALL");
-
-  const filtered = filter === "ALL" ? assets : assets.filter((a) => a.assetClass === filter);
-
   return (
     <div className="glass-panel">
       {/* Header */}
       <div className="mb-4 flex items-center justify-between border-b border-white/[0.07] pb-3">
         <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-          Market Radar
+          Market Radar (Crypto Spot)
         </h2>
-        <div className="flex gap-1.5">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              onClick={() => setFilter(f.value)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                filter === f.value
-                  ? "bg-cyan-500/20 text-cyan-400"
-                  : "text-slate-500 hover:bg-white/[0.03] hover:text-white"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
       </div>
 
-      {filter === "CRYPTO" || filter === "FOREX" ? (
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <h3 className="text-lg font-bold text-white mb-1">Coming Soon</h3>
-          <p className="text-sm text-slate-400 max-w-sm">
-            {filter === "CRYPTO" ? "Cryptocurrency" : "Foreign Exchange"} analytics and alert triggers are currently in development. Check out the Equities and Commodities markets.
-          </p>
-        </div>
-      ) : (
-        /* Table */
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="border-b border-white/[0.07]">
-                {["Asset / Symbol", "Price", "24h Change", "Volume Surge", "RSI (14)", "News Sentiment", "Key Zone", "Confluence Score"].map(
-                  (h) => (
-                    <th key={h} className="px-3 py-2.5 text-left text-[0.72rem] font-bold uppercase text-slate-500">
-                      {h}
-                    </th>
-                  )
-                )}
-              </tr>
-            </thead>
-            <tbody>
-            {filtered.map((a) => (
+      {/* Table */}
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="border-b border-white/[0.07]">
+              {["Asset / Symbol", "Price", "24h Change", "Volume Surge", "RSI (14)", "News Sentiment", "Key Zone", "Confluence Score"].map(
+                (h) => (
+                  <th key={h} className="px-3 py-2.5 text-left text-[0.72rem] font-bold uppercase text-slate-500">
+                    {h}
+                  </th>
+                )
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {assets.map((a) => (
               <tr
                 key={a.symbol}
                 className="border-b border-white/[0.02] transition hover:bg-[rgba(20,27,41,0.95)]"
@@ -91,7 +64,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
 
                 {/* Price */}
                 <td className={`px-3 py-3 font-mono font-bold ${a.change >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
-                  ${a.price.toLocaleString(undefined, { minimumFractionDigits: a.assetClass === "FOREX" ? 4 : 2 })}
+                  ${a.price.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </td>
 
                 {/* Change */}
@@ -162,7 +135,6 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
           </tbody>
         </table>
       </div>
-      )}
     </div>
   );
 }

@@ -130,19 +130,11 @@ export function WatchlistSelectorModal({
           <div className="flex gap-2.5">
             <input
               type="text"
-              placeholder="Enter ticker (e.g. AAPL, TSLA, GOLD, HUBC)"
+              placeholder="Enter ticker (e.g. BTCUSDT, ETHUSDT, SOLUSDT)"
               value={customInput}
               onChange={(e) => setCustomInput(e.target.value)}
               className="flex-1 rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2 text-white outline-none focus:border-indigo-500 text-sm font-semibold placeholder-slate-600"
             />
-            <select
-              value={customRegion}
-              onChange={(e) => setCustomRegion(e.target.value as "US" | "PK")}
-              className="rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-3 py-2 text-white outline-none text-xs font-bold"
-            >
-              <option value="US">US Market</option>
-              <option value="PK">PSX Market</option>
-            </select>
             <button
               type="button"
               onClick={handleAddCustomSymbol}
@@ -166,10 +158,10 @@ export function WatchlistSelectorModal({
                 {customAssets.map((asset) => {
                   const isChecked = selected.includes(asset.symbol);
                   return (
-                    <button
+                    <div
                       key={asset.symbol}
                       onClick={() => toggleSymbol(asset.symbol)}
-                      className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-left transition ${
+                      className={`flex items-center justify-between rounded-lg border px-3 py-2.5 text-left cursor-pointer transition ${
                         isChecked
                           ? "border-indigo-500/40 bg-indigo-500/[0.06] text-white"
                           : "border-white/[0.05] bg-white/[0.02] text-slate-400 hover:border-white/10 hover:bg-white/[0.04]"
@@ -198,7 +190,7 @@ export function WatchlistSelectorModal({
                           {isChecked && "✓"}
                         </div>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>

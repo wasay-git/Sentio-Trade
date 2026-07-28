@@ -11,6 +11,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { config } from './config/index.js';
 import { testConnection, query, queryOne } from './config/database.js';
 import { authMiddleware } from './middleware/auth.js';
+import { v4 as uuid } from 'uuid';
 
 // Services
 import { MarketDataService } from './services/marketData.js';
@@ -387,16 +388,62 @@ async function boot(): Promise<void> {
   const dbReady = await testConnection();
   if (!dbReady) {
     console.log('[Boot] Running in demo mode (no database)');
+  } else {
+    try {
+      console.log('[Boot] Performing Crypto transition database cleanup...');
+      
+      // 1. Delete from watchlist_items for non-crypto assets
+      await query(
+        `DELETE FROM watchlist_items 
+         WHERE asset_id IN (
+           SELECT id FROM assets WHERE asset_class IS NULL OR asset_class != 'CRYPTO'
+         )`
+      );
+      
+      // 2. Delete from alert_rules for symbols that are not registered as crypto assets
+      await query(
+        `DELETE FROM alert_rules 
+         WHERE asset_symbol NOT IN (
+           SELECT symbol FROM assets WHERE asset_class = 'CRYPTO'
+         ) AND asset_symbol NOT IN ('BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'ADAUSDT')`
+      );
+
+      // 3. Delete non-crypto assets from the assets list
+      await query(
+        `DELETE FROM assets 
+         WHERE asset_class IS NULL OR asset_class != 'CRYPTO'`
+      );
+
+      // 4. Seed default crypto assets
+      const defaultCrypto = [
+        { symbol: 'BTCUSDT', name: 'Bitcoin / Tether Spot Crypto' },
+        { symbol: 'ETHUSDT', name: 'Ethereum / Tether Spot Crypto' },
+        { symbol: 'SOLUSDT', name: 'Solana / Tether Spot Crypto' },
+        { symbol: 'BNBUSDT', name: 'BNB / Tether Spot Crypto' },
+        { symbol: 'ADAUSDT', name: 'Cardano / Tether Spot Crypto' }
+      ];
+
+      for (const crypto of defaultCrypto) {
+        await query(
+          `INSERT INTO assets (id, symbol, name, asset_class, country, exchange, is_active)
+           VALUES ($1, $2, $3, 'CRYPTO', 'GLOBAL', 'BINANCE', true)
+           ON CONFLICT (symbol) DO NOTHING`,
+          [uuid(), crypto.symbol, crypto.name]
+        );
+      }
+
+      console.log('[Boot] Database cleanup and crypto seeding complete.');
+    } catch (cleanupErr: any) {
+      console.warn('[Boot] Database cleanup warning:', cleanupErr.message);
+    }
   }
 
   // Connect to Redis Pub/Sub Event Bus
   await eventBus.connect();
 
-  // Default symbols to monitor
+  // Default symbols to monitor (Crypto Only)
   const symbols = [
-    'TSLA', 'NVDA', 'AAPL', 'MSFT', 'AMZN',
-    'FFC', 'ENGRO', 'SYS', 'HUBC', 'LUCK',
-    'USOIL', 'UKOIL', 'GOLD', 'SILVER',
+    'BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'ADAUSDT'
   ];
 
   // Start market data ingestion
@@ -409,7 +456,7 @@ async function boot(): Promise<void> {
   httpServer.listen(config.port, () => {
     console.log(`[Server] REST API listening on http://localhost:${config.port}`);
     console.log(`[Server] WebSocket stream on ws://localhost:${config.port}/ws`);
-    console.log(`[Server] Monitoring ${symbols.length} assets across 4 asset classes`);
+    console.log(`[Server] Monitoring ${symbols.length} crypto spot assets`);
     console.log('[Server] News ingestion pipeline active');
     console.log('');
   });
