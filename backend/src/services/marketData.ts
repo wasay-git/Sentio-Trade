@@ -83,10 +83,45 @@ export class MarketDataService extends EventEmitter {
     });
   }
 
+  private async seedHistoryFromBinance(symbol: string): Promise<void> {
+    try {
+      const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1m&limit=100`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        throw new Error(`Failed to fetch Binance klines: ${res.status}`);
+      }
+      const data = await res.json() as any[];
+      
+      const prices: number[] = [];
+      const volumes: number[] = [];
+      
+      for (const kline of data) {
+        const closePrice = parseFloat(kline[4]);
+        const volume = parseFloat(kline[5]);
+        if (!isNaN(closePrice)) prices.push(closePrice);
+        if (!isNaN(volume)) volumes.push(volume);
+      }
+
+      this.candlePriceHistory.set(symbol, prices);
+      this.candleVolumeHistory.set(symbol, volumes);
+      console.log(`[MarketData] Successfully pre-seeded history for ${symbol} with ${prices.length} candles from Binance REST`);
+    } catch (err: any) {
+      console.warn(`[MarketData] Warning: Failed to pre-seed history for ${symbol}:`, err.message);
+    }
+  }
+
   private connectBinance(symbols: string[]): void {
     if (symbols.length === 0) {
       // Connect to a dummy stream or wait
       console.log('[MarketData] Binance: No symbols subscribed yet.');
+    }
+
+    // Pre-seed Binance candle history in the background so calculations work instantly
+    for (const s of symbols) {
+      const upper = s.toUpperCase();
+      if (!this.candlePriceHistory.has(upper) || this.candlePriceHistory.get(upper)!.length === 0) {
+        this.seedHistoryFromBinance(upper);
+      }
     }
 
     // For combined streams, the base URL format is wss://stream.binance.com:9443/stream?streams=btcusdt@trade/ethusdt@trade
@@ -335,6 +370,22 @@ export class MarketDataService extends EventEmitter {
     };
 
     const currentPrices = new Map<string, number>();
+
+    // Pre-seed mock history for active symbols
+    const activeSymbolsList = Array.from(this.subscribedSymbols);
+    for (const symbol of activeSymbolsList) {
+      if (!this.candlePriceHistory.has(symbol) || this.candlePriceHistory.get(symbol)!.length === 0) {
+        const base = basePrices[symbol] || 100;
+        const prices: number[] = [];
+        const volumes: number[] = [];
+        for (let i = 0; i < 50; i++) {
+          prices.push(base + (Math.random() * 2 - 1) * base * 0.01);
+          volumes.push(50000 + Math.random() * 100000);
+        }
+        this.candlePriceHistory.set(symbol, prices);
+        this.candleVolumeHistory.set(symbol, volumes);
+      }
+    }
 
     setInterval(() => {
       const activeSymbols = Array.from(this.subscribedSymbols);
