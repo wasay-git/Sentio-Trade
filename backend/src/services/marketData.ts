@@ -449,9 +449,9 @@ export class MarketDataService extends EventEmitter {
     const candlePrices = [...priceHist, active.close];
     const candleVolumes = [...volumeHist, active.volume];
 
-    const rsi14 = candlePrices.length >= 15 ? calculateRSI(candlePrices, 14) : null;
-    const ema20 = candlePrices.length >= 21 ? calculateEMA(candlePrices, 20) : null;
-    const ema50 = candlePrices.length >= 51 ? calculateEMA(candlePrices, 50) : null;
+    const rsi14 = candlePrices.length >= 14 ? calculateRSI(candlePrices, 14) : null;
+    const ema20 = candlePrices.length >= 20 ? calculateEMA(candlePrices, 20) : null;
+    const ema50 = candlePrices.length >= 50 ? calculateEMA(candlePrices, 50) : null;
     const smaVolume20 = candleVolumes.length >= 20
       ? candleVolumes.slice(-20).reduce((a, b) => a + b, 0) / 20
       : null;

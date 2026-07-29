@@ -7,20 +7,23 @@
  * Calculate Relative Strength Index (RSI) over N periods.
  */
 export function calculateRSI(prices: number[], period: number = 14): number {
-  if (prices.length < period + 1) return 50; // neutral fallback
+  if (prices.length < period) return 50; // neutral fallback
+
+  const actualPeriod = Math.min(period, prices.length - 1);
+  if (actualPeriod <= 0) return 50;
 
   let gains = 0;
   let losses = 0;
 
   // Initial average gain/loss
-  for (let i = 1; i <= period; i++) {
-    const change = prices[prices.length - period - 1 + i] - prices[prices.length - period - 1 + i - 1];
+  for (let i = 1; i <= actualPeriod; i++) {
+    const change = prices[prices.length - actualPeriod - 1 + i] - prices[prices.length - actualPeriod - 1 + i - 1];
     if (change >= 0) gains += change;
     else losses += Math.abs(change);
   }
 
-  let avgGain = gains / period;
-  let avgLoss = losses / period;
+  let avgGain = gains / actualPeriod;
+  let avgLoss = losses / actualPeriod;
 
   if (avgLoss === 0) return 100;
 
