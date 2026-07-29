@@ -18,6 +18,8 @@ export class MarketDataService extends EventEmitter {
   private activeCandles: Map<string, { open: number; high: number; low: number; close: number; volume: number; buyVolume: number; sellVolume: number; timestamp: number }> = new Map();
   private candlePriceHistory: Map<string, number[]> = new Map();
   private candleVolumeHistory: Map<string, number[]> = new Map();
+  private candleBuyVolumeHistory: Map<string, number[]> = new Map();
+  private candleSellVolumeHistory: Map<string, number[]> = new Map();
   private subscribedSymbols: Set<string> = new Set();
 
   constructor() {
@@ -83,9 +85,9 @@ export class MarketDataService extends EventEmitter {
     });
   }
 
-  private async seedHistoryFromBinance(symbol: string): Promise<void> {
+  private async seedHistoryFromBinance(symbol: string, timeframe: string): Promise<void> {
     try {
-      const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1m&limit=100`;
+      const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${timeframe}&limit=100`;
       const res = await fetch(url);
       if (!res.ok) {
         throw new Error(`Failed to fetch Binance klines: ${res.status}`);
@@ -94,33 +96,48 @@ export class MarketDataService extends EventEmitter {
       
       const prices: number[] = [];
       const volumes: number[] = [];
+      const buyVolumes: number[] = [];
+      const sellVolumes: number[] = [];
       
       for (const kline of data) {
         const closePrice = parseFloat(kline[4]);
         const volume = parseFloat(kline[5]);
+        const takerBuyVolume = parseFloat(kline[9]); // Taker buy base asset volume
+        const takerSellVolume = volume - takerBuyVolume;
+
         if (!isNaN(closePrice)) prices.push(closePrice);
-        if (!isNaN(volume)) volumes.push(volume);
+        if (!isNaN(volume)) {
+          volumes.push(volume);
+          buyVolumes.push(takerBuyVolume);
+          sellVolumes.push(takerSellVolume);
+        }
       }
 
-      this.candlePriceHistory.set(symbol, prices);
-      this.candleVolumeHistory.set(symbol, volumes);
-      console.log(`[MarketData] Successfully pre-seeded history for ${symbol} with ${prices.length} candles from Binance REST`);
+      const key = `${symbol}_${timeframe}`;
+      this.candlePriceHistory.set(key, prices);
+      this.candleVolumeHistory.set(key, volumes);
+      this.candleBuyVolumeHistory.set(key, buyVolumes);
+      this.candleSellVolumeHistory.set(key, sellVolumes);
+      console.log(`[MarketData] Successfully pre-seeded history for ${key} with ${prices.length} candles from Binance REST`);
     } catch (err: any) {
-      console.warn(`[MarketData] Warning: Failed to pre-seed history for ${symbol}:`, err.message);
+      console.warn(`[MarketData] Warning: Failed to pre-seed history for ${symbol} (${timeframe}):`, err.message);
     }
   }
 
   private connectBinance(symbols: string[]): void {
     if (symbols.length === 0) {
-      // Connect to a dummy stream or wait
       console.log('[MarketData] Binance: No symbols subscribed yet.');
     }
 
-    // Pre-seed Binance candle history in the background so calculations work instantly
+    // Pre-seed Binance candle history for all active timeframes concurrently
+    const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'];
     for (const s of symbols) {
       const upper = s.toUpperCase();
-      if (!this.candlePriceHistory.has(upper) || this.candlePriceHistory.get(upper)!.length === 0) {
-        this.seedHistoryFromBinance(upper);
+      for (const tf of timeframes) {
+        const key = `${upper}_${tf}`;
+        if (!this.candlePriceHistory.has(key) || this.candlePriceHistory.get(key)!.length === 0) {
+          this.seedHistoryFromBinance(upper, tf);
+        }
       }
     }
 
@@ -371,19 +388,33 @@ export class MarketDataService extends EventEmitter {
 
     const currentPrices = new Map<string, number>();
 
-    // Pre-seed mock history for active symbols
+    // Pre-seed mock history for active symbols across all timeframes
     const activeSymbolsList = Array.from(this.subscribedSymbols);
+    const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'];
     for (const symbol of activeSymbolsList) {
-      if (!this.candlePriceHistory.has(symbol) || this.candlePriceHistory.get(symbol)!.length === 0) {
-        const base = basePrices[symbol] || 100;
-        const prices: number[] = [];
-        const volumes: number[] = [];
-        for (let i = 0; i < 50; i++) {
-          prices.push(base + (Math.random() * 2 - 1) * base * 0.01);
-          volumes.push(50000 + Math.random() * 100000);
+      const base = basePrices[symbol] || 100;
+      for (const tf of timeframes) {
+        const key = `${symbol}_${tf}`;
+        if (!this.candlePriceHistory.has(key) || this.candlePriceHistory.get(key)!.length === 0) {
+          const prices: number[] = [];
+          const volumes: number[] = [];
+          const buyVolumes: number[] = [];
+          const sellVolumes: number[] = [];
+          for (let i = 0; i < 50; i++) {
+            const p = base + (Math.random() * 2 - 1) * base * 0.01;
+            const v = 50000 + Math.random() * 100000;
+            const bv = v * (0.4 + Math.random() * 0.2); // 50/50 buy/sell split approx
+            const sv = v - bv;
+            prices.push(p);
+            volumes.push(v);
+            buyVolumes.push(bv);
+            sellVolumes.push(sv);
+          }
+          this.candlePriceHistory.set(key, prices);
+          this.candleVolumeHistory.set(key, volumes);
+          this.candleBuyVolumeHistory.set(key, buyVolumes);
+          this.candleSellVolumeHistory.set(key, sellVolumes);
         }
-        this.candlePriceHistory.set(symbol, prices);
-        this.candleVolumeHistory.set(symbol, volumes);
       }
     }
 
@@ -392,6 +423,16 @@ export class MarketDataService extends EventEmitter {
       for (const symbol of activeSymbols) {
         if (!currentPrices.has(symbol)) {
           currentPrices.set(symbol, basePrices[symbol] || 100);
+          for (const tf of timeframes) {
+            const key = `${symbol}_${tf}`;
+            if (!this.candlePriceHistory.has(key)) {
+              const base = basePrices[symbol] || 100;
+              this.candlePriceHistory.set(key, Array(50).fill(base));
+              this.candleVolumeHistory.set(key, Array(50).fill(75000));
+              this.candleBuyVolumeHistory.set(key, Array(50).fill(37500));
+              this.candleSellVolumeHistory.set(key, Array(50).fill(37500));
+            }
+          }
         }
         const current = currentPrices.get(symbol) || 100;
         const volatility = symbol.includes('BTC') ? 0.003 : 0.001;
@@ -414,89 +455,122 @@ export class MarketDataService extends EventEmitter {
    * 1-minute aggregated candles, then emits to downstream listeners.
    */
   private processTick(symbol: string, price: number, volume: number, isBuyerMaker: boolean = false): void {
-    if (!this.candlePriceHistory.has(symbol)) this.candlePriceHistory.set(symbol, []);
-    if (!this.candleVolumeHistory.has(symbol)) this.candleVolumeHistory.set(symbol, []);
-
     const now = Date.now();
-    const minuteStart = Math.floor(now / 60000) * 60000;
+    const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'];
+    const tfData: Record<string, any> = {};
 
-    let active = this.activeCandles.get(symbol);
-    const priceHist = this.candlePriceHistory.get(symbol)!;
-    const volumeHist = this.candleVolumeHistory.get(symbol)!;
+    for (const tf of timeframes) {
+      const key = `${symbol}_${tf}`;
+      if (!this.candlePriceHistory.has(key)) this.candlePriceHistory.set(key, []);
+      if (!this.candleVolumeHistory.has(key)) this.candleVolumeHistory.set(key, []);
+      if (!this.candleBuyVolumeHistory.has(key)) this.candleBuyVolumeHistory.set(key, []);
+      if (!this.candleSellVolumeHistory.has(key)) this.candleSellVolumeHistory.set(key, []);
 
-    const buyAdd = !isBuyerMaker ? volume : 0;
-    const sellAdd = isBuyerMaker ? volume : 0;
+      let duration = 60000;
+      if (tf === '5m') duration = 300000;
+      else if (tf === '15m') duration = 900000;
+      else if (tf === '1h') duration = 3600000;
+      else if (tf === '4h') duration = 14400000;
+      else if (tf === '1d') duration = 86400000;
 
-    if (!active) {
-      active = { 
-        open: price, 
-        high: price, 
-        low: price, 
-        close: price, 
-        volume, 
-        buyVolume: buyAdd, 
-        sellVolume: sellAdd, 
-        timestamp: minuteStart 
+      const candleStart = Math.floor(now / duration) * duration;
+
+      let active = this.activeCandles.get(key);
+      const priceHist = this.candlePriceHistory.get(key)!;
+      const volumeHist = this.candleVolumeHistory.get(key)!;
+      const buyHist = this.candleBuyVolumeHistory.get(key)!;
+      const sellHist = this.candleSellVolumeHistory.get(key)!;
+
+      const buyAdd = !isBuyerMaker ? volume : 0;
+      const sellAdd = isBuyerMaker ? volume : 0;
+
+      if (!active) {
+        active = { 
+          open: price, 
+          high: price, 
+          low: price, 
+          close: price, 
+          volume, 
+          buyVolume: buyAdd, 
+          sellVolume: sellAdd, 
+          timestamp: candleStart 
+        };
+        this.activeCandles.set(key, active);
+      } else if (candleStart > active.timestamp) {
+        // Close active candle and push to history
+        priceHist.push(active.close);
+        volumeHist.push(active.volume);
+        buyHist.push(active.buyVolume);
+        sellHist.push(active.sellVolume);
+
+        if (priceHist.length > 200) priceHist.shift();
+        if (volumeHist.length > 200) volumeHist.shift();
+        if (buyHist.length > 200) buyHist.shift();
+        if (sellHist.length > 200) sellHist.shift();
+
+        // Start new candle
+        active = { 
+          open: price, 
+          high: price, 
+          low: price, 
+          close: price, 
+          volume, 
+          buyVolume: buyAdd, 
+          sellVolume: sellAdd, 
+          timestamp: candleStart 
+        };
+        this.activeCandles.set(key, active);
+      } else {
+        // Update active candle values
+        active.high = Math.max(active.high, price);
+        active.low = Math.min(active.low, price);
+        active.close = price;
+        active.volume += volume;
+        active.buyVolume += buyAdd;
+        active.sellVolume += sellAdd;
+      }
+
+      const candlePrices = [...priceHist, active.close];
+      const candleVolumes = [...volumeHist, active.volume];
+
+      const rsi14 = candlePrices.length >= 14 ? calculateRSI(candlePrices, 14) : null;
+      const ema20 = candlePrices.length >= 20 ? calculateEMA(candlePrices, 20) : null;
+      const ema50 = candlePrices.length >= 50 ? calculateEMA(candlePrices, 50) : null;
+      const smaVolume20 = candleVolumes.length >= 20
+        ? candleVolumes.slice(-20).reduce((a, b) => a + b, 0) / 20
+        : null;
+
+      let buyerSellerControl: 'BUYERS' | 'SELLERS' | 'NEUTRAL' = 'NEUTRAL';
+      if (active.buyVolume > active.sellVolume) {
+        buyerSellerControl = 'BUYERS';
+      } else if (active.sellVolume > active.buyVolume) {
+        buyerSellerControl = 'SELLERS';
+      }
+
+      const surgeRatio = smaVolume20 && smaVolume20 > 0 ? active.volume / smaVolume20 : 1;
+
+      tfData[tf] = {
+        rsi14,
+        ema20,
+        ema50,
+        smaVolume20,
+        volume: `${surgeRatio.toFixed(1)}x`,
+        buyerSellerControl
       };
-      this.activeCandles.set(symbol, active);
-    } else if (minuteStart > active.timestamp) {
-      // Close active candle and push to history
-      priceHist.push(active.close);
-      volumeHist.push(active.volume);
-
-      if (priceHist.length > 200) priceHist.shift();
-      if (volumeHist.length > 200) volumeHist.shift();
-
-      // Start new candle
-      active = { 
-        open: price, 
-        high: price, 
-        low: price, 
-        close: price, 
-        volume, 
-        buyVolume: buyAdd, 
-        sellVolume: sellAdd, 
-        timestamp: minuteStart 
-      };
-      this.activeCandles.set(symbol, active);
-    } else {
-      // Update active candle values
-      active.high = Math.max(active.high, price);
-      active.low = Math.min(active.low, price);
-      active.close = price;
-      active.volume += volume;
-      active.buyVolume += buyAdd;
-      active.sellVolume += sellAdd;
-    }
-
-    const candlePrices = [...priceHist, active.close];
-    const candleVolumes = [...volumeHist, active.volume];
-
-    const rsi14 = candlePrices.length >= 14 ? calculateRSI(candlePrices, 14) : null;
-    const ema20 = candlePrices.length >= 20 ? calculateEMA(candlePrices, 20) : null;
-    const ema50 = candlePrices.length >= 50 ? calculateEMA(candlePrices, 50) : null;
-    const smaVolume20 = candleVolumes.length >= 20
-      ? candleVolumes.slice(-20).reduce((a, b) => a + b, 0) / 20
-      : null;
-
-    let buyerSellerControl: 'BUYERS' | 'SELLERS' | 'NEUTRAL' = 'NEUTRAL';
-    if (active.buyVolume > active.sellVolume) {
-      buyerSellerControl = 'BUYERS';
-    } else if (active.sellVolume > active.buyVolume) {
-      buyerSellerControl = 'SELLERS';
     }
 
     const tick: MarketTick = {
       assetId: symbol,
       price,
-      volume: active.volume,
-      high: active.high,
-      low: active.low,
-      rsi14,
-      ema20,
-      ema50,
-      smaVolume20,
-      buyerSellerControl,
+      volume: tfData['1m'].volume ? volume : 0, // baseline legacy volume placeholder
+      high: price,
+      low: price,
+      rsi14: tfData['1m'].rsi14,
+      ema20: tfData['1m'].ema20,
+      ema50: tfData['1m'].ema50,
+      smaVolume20: tfData['1m'].smaVolume20,
+      buyerSellerControl: tfData['1m'].buyerSellerControl,
+      timeframes: tfData,
       timestamp: new Date(),
     };
 

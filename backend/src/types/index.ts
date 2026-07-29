@@ -66,6 +66,14 @@ export interface MarketTick {
   ema50: number | null;
   smaVolume20: number | null;
   buyerSellerControl?: 'BUYERS' | 'SELLERS' | 'NEUTRAL';
+  timeframes?: Record<string, {
+    rsi14: number | null;
+    ema20: number | null;
+    ema50: number | null;
+    smaVolume20: number | null;
+    volume: string;
+    buyerSellerControl: 'BUYERS' | 'SELLERS' | 'NEUTRAL';
+  }>;
   timestamp: Date;
 }
 

@@ -27,6 +27,14 @@ export interface LiveAssetState extends Asset {
   confluenceScore: number;
   zone: string;
   buyerSellerControl?: 'BUYERS' | 'SELLERS' | 'NEUTRAL';
+  timeframes?: Record<string, {
+    rsi14: number | null;
+    ema20: number | null;
+    ema50: number | null;
+    smaVolume20: number | null;
+    volume: string;
+    buyerSellerControl: 'BUYERS' | 'SELLERS' | 'NEUTRAL';
+  }>;
 }
 
 export interface NewsCluster {

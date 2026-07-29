@@ -325,6 +325,7 @@ export default function Dashboard() {
             rsi: newRsi,
             confluenceScore: newConfluence,
             buyerSellerControl: tick.buyerSellerControl,
+            timeframes: tick.timeframes,
           };
         })
       );
