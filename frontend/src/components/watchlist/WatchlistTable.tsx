@@ -69,15 +69,34 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
 
                 {/* Volume */}
                 <td className="px-3 py-3">
-                  <span
-                    className={`rounded px-2 py-1 text-[0.7rem] font-bold uppercase ${
-                      parseFloat(a.volume) > 2.0
-                        ? "bg-gradient-to-r from-red-500 to-red-700 text-white shadow-[0_0_12px_rgba(239,68,68,0.4)]"
-                        : "bg-white/[0.05] text-slate-400"
-                    }`}
-                  >
-                    {a.volume}
-                  </span>
+                  <div className="flex flex-col gap-1.5">
+                    <span
+                      className={`w-max rounded px-2 py-1 text-[0.7rem] font-bold uppercase ${
+                        parseFloat(a.volume) > 2.0
+                          ? "bg-gradient-to-r from-indigo-500 to-indigo-700 text-white shadow-[0_0_12px_rgba(99,102,241,0.4)]"
+                          : "bg-white/[0.05] text-slate-400"
+                      }`}
+                    >
+                      {a.volume}
+                    </span>
+                    {a.buyerSellerControl && (
+                      <span
+                        className={`text-[0.68rem] font-bold ${
+                          a.buyerSellerControl === "BUYERS"
+                            ? "text-emerald-400"
+                            : a.buyerSellerControl === "SELLERS"
+                            ? "text-rose-400"
+                            : "text-slate-500"
+                        }`}
+                      >
+                        {a.buyerSellerControl === "BUYERS"
+                          ? "Buyers in Control"
+                          : a.buyerSellerControl === "SELLERS"
+                          ? "Sellers in Control"
+                          : "Neutral Flow"}
+                      </span>
+                    )}
+                  </div>
                 </td>
 
                 {/* RSI */}

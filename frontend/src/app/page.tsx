@@ -324,6 +324,7 @@ export default function Dashboard() {
             volume: `${surge.toFixed(1)}x`,
             rsi: newRsi,
             confluenceScore: newConfluence,
+            buyerSellerControl: tick.buyerSellerControl,
           };
         })
       );

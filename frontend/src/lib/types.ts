@@ -26,6 +26,7 @@ export interface LiveAssetState extends Asset {
   sentiment: number;
   confluenceScore: number;
   zone: string;
+  buyerSellerControl?: 'BUYERS' | 'SELLERS' | 'NEUTRAL';
 }
 
 export interface NewsCluster {

@@ -15,7 +15,7 @@ export class MarketDataService extends EventEmitter {
   private ws: WebSocket | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
   private pollTimer: NodeJS.Timeout | null = null;
-  private activeCandles: Map<string, { open: number; high: number; low: number; close: number; volume: number; timestamp: number }> = new Map();
+  private activeCandles: Map<string, { open: number; high: number; low: number; close: number; volume: number; buyVolume: number; sellVolume: number; timestamp: number }> = new Map();
   private candlePriceHistory: Map<string, number[]> = new Map();
   private candleVolumeHistory: Map<string, number[]> = new Map();
   private subscribedSymbols: Set<string> = new Set();
@@ -146,7 +146,7 @@ export class MarketDataService extends EventEmitter {
         // Handle combined stream wrapper: { stream: 'btcusdt@trade', data: { ... } }
         const data = msg.data || msg;
         if (data.e === 'trade') {
-          this.processTick(data.s.toUpperCase(), parseFloat(data.p), parseFloat(data.q));
+          this.processTick(data.s.toUpperCase(), parseFloat(data.p), parseFloat(data.q), data.m);
         }
       } catch { /* skip */ }
     });
@@ -404,7 +404,7 @@ export class MarketDataService extends EventEmitter {
         const volumeMultiplier = Math.random() < 0.05 ? (2 + Math.random() * 3) : 1;
         const volume = baseVolume * volumeMultiplier;
 
-        this.processTick(symbol, newPrice, volume);
+        this.processTick(symbol, newPrice, volume, Math.random() < 0.5);
       }
     }, 2000);
   }
@@ -413,7 +413,7 @@ export class MarketDataService extends EventEmitter {
    * Normalizes and enriches each tick with RSI / EMA indicators based on 
    * 1-minute aggregated candles, then emits to downstream listeners.
    */
-  private processTick(symbol: string, price: number, volume: number): void {
+  private processTick(symbol: string, price: number, volume: number, isBuyerMaker: boolean = false): void {
     if (!this.candlePriceHistory.has(symbol)) this.candlePriceHistory.set(symbol, []);
     if (!this.candleVolumeHistory.has(symbol)) this.candleVolumeHistory.set(symbol, []);
 
@@ -424,8 +424,20 @@ export class MarketDataService extends EventEmitter {
     const priceHist = this.candlePriceHistory.get(symbol)!;
     const volumeHist = this.candleVolumeHistory.get(symbol)!;
 
+    const buyAdd = !isBuyerMaker ? volume : 0;
+    const sellAdd = isBuyerMaker ? volume : 0;
+
     if (!active) {
-      active = { open: price, high: price, low: price, close: price, volume, timestamp: minuteStart };
+      active = { 
+        open: price, 
+        high: price, 
+        low: price, 
+        close: price, 
+        volume, 
+        buyVolume: buyAdd, 
+        sellVolume: sellAdd, 
+        timestamp: minuteStart 
+      };
       this.activeCandles.set(symbol, active);
     } else if (minuteStart > active.timestamp) {
       // Close active candle and push to history
@@ -436,7 +448,16 @@ export class MarketDataService extends EventEmitter {
       if (volumeHist.length > 200) volumeHist.shift();
 
       // Start new candle
-      active = { open: price, high: price, low: price, close: price, volume, timestamp: minuteStart };
+      active = { 
+        open: price, 
+        high: price, 
+        low: price, 
+        close: price, 
+        volume, 
+        buyVolume: buyAdd, 
+        sellVolume: sellAdd, 
+        timestamp: minuteStart 
+      };
       this.activeCandles.set(symbol, active);
     } else {
       // Update active candle values
@@ -444,6 +465,8 @@ export class MarketDataService extends EventEmitter {
       active.low = Math.min(active.low, price);
       active.close = price;
       active.volume += volume;
+      active.buyVolume += buyAdd;
+      active.sellVolume += sellAdd;
     }
 
     const candlePrices = [...priceHist, active.close];
@@ -456,6 +479,13 @@ export class MarketDataService extends EventEmitter {
       ? candleVolumes.slice(-20).reduce((a, b) => a + b, 0) / 20
       : null;
 
+    let buyerSellerControl: 'BUYERS' | 'SELLERS' | 'NEUTRAL' = 'NEUTRAL';
+    if (active.buyVolume > active.sellVolume) {
+      buyerSellerControl = 'BUYERS';
+    } else if (active.sellVolume > active.buyVolume) {
+      buyerSellerControl = 'SELLERS';
+    }
+
     const tick: MarketTick = {
       assetId: symbol,
       price,
@@ -466,6 +496,7 @@ export class MarketDataService extends EventEmitter {
       ema20,
       ema50,
       smaVolume20,
+      buyerSellerControl,
       timestamp: new Date(),
     };
 
