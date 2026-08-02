@@ -15,17 +15,22 @@ interface RuleListProps {
 
 function formatConditionInEnglish(condition: any): string {
   const { type, params } = condition;
+  const tfSuffix = params.timeframe ? ` (${params.timeframe})` : '';
   switch (type) {
     case 'PRICE_ZONE':
       return `Price is between $${params.min} and $${params.max}`;
     case 'VOLUME_SPIKE':
-      return `Volume surge is greater than ${params.multiplier}x`;
+      return `Volume surge is greater than ${params.multiplier}x${tfSuffix}`;
     case 'RSI_THRESHOLD':
-      return `RSI (14) is ${params.operator || '<='} ${params.value}`;
+      return `RSI (14) is ${params.operator || '<='} ${params.value}${tfSuffix}`;
     case 'PRICE_ABOVE':
       return `Price is above $${params.value}`;
     case 'PRICE_BELOW':
       return `Price is below $${params.value}`;
+    case 'EMA_CROSSOVER':
+      return `EMA crossover: EMA20 ${params.operator === '>' ? 'crossed above' : 'crossed below'} EMA50${tfSuffix}`;
+    case 'NEWS_SENTIMENT':
+      return `News sentiment is >= ${(params.minScore * 100).toFixed(0)}%`;
     default:
       return type;
   }

@@ -36,13 +36,38 @@ export function RuleBuilderModal({
   const symbols = watchlistSymbols.filter((sym) => !existingRuleSymbols.includes(sym));
 
   const [symbol, setSymbol] = useState("");
+  
+  // Price Condition State
+  const [priceEnabled, setPriceEnabled] = useState(true);
+  const [priceType, setPriceType] = useState<"ABOVE" | "BELOW" | "ZONE">("ZONE");
   const [priceMin, setPriceMin] = useState("218");
   const [priceMax, setPriceMax] = useState("222");
+  const [priceValue, setPriceValue] = useState("220");
+
+  // Volume Condition State
+  const [volumeEnabled, setVolumeEnabled] = useState(true);
   const [volumeMultiplier, setVolumeMultiplier] = useState("2.5");
+  const [volumeTimeframe, setVolumeTimeframe] = useState("1m");
+
+  // RSI Condition State
+  const [rsiEnabled, setRsiEnabled] = useState(true);
   const [rsiThreshold, setRsiThreshold] = useState("35");
   const [rsiOperator, setRsiOperator] = useState("<=");
+  const [rsiTimeframe, setRsiTimeframe] = useState("1m");
+
+  // EMA Crossover State
+  const [emaEnabled, setEmaEnabled] = useState(false);
+  const [emaOperator, setEmaOperator] = useState(">");
+  const [emaTimeframe, setEmaTimeframe] = useState("1m");
+
+  // News Sentiment State
+  const [newsEnabled, setNewsEnabled] = useState(false);
+  const [newsMinScore, setNewsMinScore] = useState("0.7");
+  const [newsUrgencyLevels, setNewsUrgencyLevels] = useState<Urgency[]>(["BREAKING", "WATCH"]);
+
   const [cooldown, setCooldown] = useState("60");
   const [operator, setOperator] = useState<"AND" | "OR">("AND");
+  const [errorMsg, setErrorMsg] = useState("");
 
   // Keep target symbol select in sync with available and default symbol selection
   useEffect(() => {
@@ -54,6 +79,7 @@ export function RuleBuilderModal({
       } else {
         setSymbol("");
       }
+      setErrorMsg("");
     }
   }, [isOpen, defaultSymbol, watchlistSymbols, existingRuleSymbols]);
 
@@ -63,11 +89,74 @@ export function RuleBuilderModal({
     e.preventDefault();
     if (!symbol) return;
 
-    const conditions: RuleCondition[] = [
-      { type: "PRICE_ZONE", params: { min: parseFloat(priceMin), max: parseFloat(priceMax) } },
-      { type: "VOLUME_SPIKE", params: { multiplier: parseFloat(volumeMultiplier) } },
-      { type: "RSI_THRESHOLD", params: { value: parseFloat(rsiThreshold), operator: rsiOperator } },
-    ];
+    setErrorMsg("");
+    const conditions: RuleCondition[] = [];
+
+    if (priceEnabled) {
+      if (priceType === "ZONE") {
+        const minVal = parseFloat(priceMin);
+        const maxVal = parseFloat(priceMax);
+        if (isNaN(minVal) || isNaN(maxVal)) {
+          setErrorMsg("Please enter valid minimum and maximum prices.");
+          return;
+        }
+        conditions.push({ type: "PRICE_ZONE", params: { min: minVal, max: maxVal } });
+      } else if (priceType === "ABOVE") {
+        const val = parseFloat(priceValue);
+        if (isNaN(val)) {
+          setErrorMsg("Please enter a valid price threshold.");
+          return;
+        }
+        conditions.push({ type: "PRICE_ABOVE", params: { value: val } });
+      } else if (priceType === "BELOW") {
+        const val = parseFloat(priceValue);
+        if (isNaN(val)) {
+          setErrorMsg("Please enter a valid price threshold.");
+          return;
+        }
+        conditions.push({ type: "PRICE_BELOW", params: { value: val } });
+      }
+    }
+
+    if (volumeEnabled) {
+      const mult = parseFloat(volumeMultiplier);
+      if (isNaN(mult)) {
+        setErrorMsg("Please enter a valid volume surge multiplier.");
+        return;
+      }
+      conditions.push({ type: "VOLUME_SPIKE", params: { multiplier: mult, timeframe: volumeTimeframe } });
+    }
+
+    if (rsiEnabled) {
+      const rsiVal = parseFloat(rsiThreshold);
+      if (isNaN(rsiVal) || rsiVal < 0 || rsiVal > 100) {
+        setErrorMsg("Please enter a valid RSI threshold (0-100).");
+        return;
+      }
+      conditions.push({ type: "RSI_THRESHOLD", params: { value: rsiVal, operator: rsiOperator, timeframe: rsiTimeframe } });
+    }
+
+    if (emaEnabled) {
+      conditions.push({ type: "EMA_CROSSOVER", params: { operator: emaOperator, timeframe: emaTimeframe } });
+    }
+
+    if (newsEnabled) {
+      const minScore = parseFloat(newsMinScore);
+      if (isNaN(minScore) || minScore < 0 || minScore > 1) {
+        setErrorMsg("Please enter a valid news sentiment score between 0.0 and 1.0.");
+        return;
+      }
+      if (newsUrgencyLevels.length === 0) {
+        setErrorMsg("Please select at least one breaking news urgency level.");
+        return;
+      }
+      conditions.push({ type: "NEWS_SENTIMENT", params: { minScore, urgencyLevels: newsUrgencyLevels } });
+    }
+
+    if (conditions.length === 0) {
+      setErrorMsg("Please enable at least one indicator condition.");
+      return;
+    }
 
     // Notification dispatch channels are globally controlled via user Settings.
     // We store all channels on creation to keep them compatible, settings router does the routing.
@@ -110,14 +199,20 @@ export function RuleBuilderModal({
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {errorMsg && (
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs font-bold text-rose-400">
+                ⚠️ {errorMsg}
+              </div>
+            )}
+
             {/* Symbol */}
-            <div className="mb-5">
+            <div>
               <label className="mb-1.5 block text-sm font-bold text-slate-400">Target Symbol</label>
               <select
                 value={symbol}
                 onChange={(e) => setSymbol(e.target.value)}
-                className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-sm font-semibold"
               >
                 {symbols.map((s) => (
                   <option key={s} value={s}>{s}</option>
@@ -126,151 +221,326 @@ export function RuleBuilderModal({
             </div>
 
             {/* Trigger Condition Operator (AND or OR) */}
-            <div className="mb-5">
+            <div>
               <label className="mb-1.5 block text-sm font-bold text-slate-400">Trigger Alert When</label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setOperator("AND")}
-                  className={`rounded-xl border p-3.5 text-center transition flex flex-col items-center justify-center gap-1 outline-none ${
+                  className={`rounded-xl border p-3 text-center transition flex flex-col items-center justify-center gap-1 outline-none ${
                     operator === "AND"
                       ? "border-cyan-500 bg-cyan-500/[0.08] text-white"
                       : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/10"
                   }`}
                 >
-                  <span className="text-sm font-bold">All conditions hit (AND)</span>
-                  <span className="text-[0.68rem] text-slate-500">Triggers only when every setting aligns</span>
+                  <span className="text-xs font-bold">All conditions hit (AND)</span>
+                  <span className="text-[0.62rem] text-slate-500 font-medium">Triggers only when every setting aligns</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setOperator("OR")}
-                  className={`rounded-xl border p-3.5 text-center transition flex flex-col items-center justify-center gap-1 outline-none ${
+                  className={`rounded-xl border p-3 text-center transition flex flex-col items-center justify-center gap-1 outline-none ${
                     operator === "OR"
                       ? "border-cyan-500 bg-cyan-500/[0.08] text-white"
                       : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/10"
                   }`}
                 >
-                  <span className="text-sm font-bold">Only 1 condition hits (OR)</span>
-                  <span className="text-[0.68rem] text-slate-500">Triggers as soon as any setting is met</span>
+                  <span className="text-xs font-bold">Only 1 condition hits (OR)</span>
+                  <span className="text-[0.62rem] text-slate-500 font-medium">Triggers as soon as any setting is met</span>
                 </button>
               </div>
             </div>
 
-            {/* Price Zone */}
-            <div className="mb-5">
-              <label className="mb-1.5 block text-sm font-bold text-slate-400">1. Price Zone (Support / Resistance)</label>
-              <div className="flex gap-3">
-                <input
-                  type="number"
-                  step="0.01"
-                  value={priceMin}
-                  onChange={(e) => setPriceMin(e.target.value)}
-                  className="flex-1 rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500"
-                  placeholder="Min price"
-                />
-                <span className="self-center text-slate-500">—</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={priceMax}
-                  onChange={(e) => setPriceMax(e.target.value)}
-                  className="flex-1 rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500"
-                  placeholder="Max price"
-                />
-              </div>
-            </div>
+            {/* Indicator List */}
+            <div className="space-y-4">
+              <label className="block text-sm font-bold text-slate-400">Confluence Indicators</label>
 
-            {/* Volume */}
-            <div className="mb-5">
-              <label className="mb-1 block text-sm font-bold text-slate-400">
-                2. Volume Surge Multiplier
-              </label>
-              <div className="flex items-center gap-4">
-                <input
-                  type="range"
-                  min="0.5"
-                  max="20.0"
-                  step="0.1"
-                  value={volumeMultiplier}
-                  onChange={(e) => setVolumeMultiplier(e.target.value)}
-                  className="flex-1 accent-cyan-400 cursor-pointer h-1.5 rounded-lg bg-white/[0.08]"
-                />
-                <span className="font-mono text-sm font-bold text-cyan-400 w-16 text-right">
-                  {parseFloat(volumeMultiplier).toFixed(1)}x
-                </span>
+              {/* Price Constraint card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${priceEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={priceEnabled}
+                      onChange={(e) => setPriceEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">1. Price Thresholds</span>
+                  </label>
+                  {priceEnabled && (
+                    <select
+                      value={priceType}
+                      onChange={(e) => setPriceType(e.target.value as any)}
+                      className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-1 text-[11px] text-white outline-none font-bold"
+                    >
+                      <option value="ZONE">Price Zone (Min/Max)</option>
+                      <option value="ABOVE">Price Above</option>
+                      <option value="BELOW">Price Below</option>
+                    </select>
+                  )}
+                </div>
+                {priceEnabled && (
+                  <div className="pt-2">
+                    {priceType === "ZONE" ? (
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={priceMin}
+                          onChange={(e) => setPriceMin(e.target.value)}
+                          className="flex-1 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-3 py-1.5 text-xs text-white outline-none focus:border-indigo-500 font-semibold"
+                          placeholder="Min price"
+                        />
+                        <span className="text-slate-500 text-xs">—</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={priceMax}
+                          onChange={(e) => setPriceMax(e.target.value)}
+                          className="flex-1 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-3 py-1.5 text-xs text-white outline-none focus:border-indigo-500 font-semibold"
+                          placeholder="Max price"
+                        />
+                      </div>
+                    ) : (
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={priceValue}
+                        onChange={(e) => setPriceValue(e.target.value)}
+                        className="w-full rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-3 py-1.5 text-xs text-white outline-none focus:border-indigo-500 font-semibold"
+                        placeholder="Enter target price threshold"
+                      />
+                    )}
+                  </div>
+                )}
               </div>
-              <div className="mt-1.5 text-xs font-semibold text-slate-500">
-                {parseFloat(volumeMultiplier) < 1.0 && (
-                  <span className="text-rose-400/80">Low Volume (Less than average trading activity)</span>
-                )}
-                {parseFloat(volumeMultiplier) >= 1.0 && parseFloat(volumeMultiplier) <= 1.2 && (
-                  <span className="text-slate-400/80">Neutral Average (Normal retail trade activity)</span>
-                )}
-                {parseFloat(volumeMultiplier) > 1.2 && parseFloat(volumeMultiplier) < 2.5 && (
-                  <span className="text-cyan-400/80">Elevated Volume (Rising trader interest)</span>
-                )}
-                {parseFloat(volumeMultiplier) >= 2.5 && parseFloat(volumeMultiplier) < 6.0 && (
-                  <span className="text-emerald-400">High Volume (Potential breakout or trend reversal)</span>
-                )}
-                {parseFloat(volumeMultiplier) >= 6.0 && parseFloat(volumeMultiplier) < 12.0 && (
-                  <span className="text-indigo-400 font-bold">Institutional Spike (Large block trade volume)</span>
-                )}
-                {parseFloat(volumeMultiplier) >= 12.0 && (
-                  <span className="text-purple-400 font-bold animate-pulse">Extreme Crypto Volatility Spike (Panic accumulation / selloff)</span>
-                )}
-              </div>
-            </div>
 
-            {/* RSI */}
-            <div className="mb-5">
-              <div className="mb-1 flex items-center justify-between">
-                <label className="text-sm font-bold text-slate-400">3. RSI(14) Threshold</label>
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Lookback Periods: 14 (Standard)</span>
+              {/* Volume Surge card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${volumeEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={volumeEnabled}
+                      onChange={(e) => setVolumeEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">2. Volume Surge Multiplier</span>
+                  </label>
+                  {volumeEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">Timeframe:</span>
+                      <select
+                        value={volumeTimeframe}
+                        onChange={(e) => setVolumeTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {volumeEnabled && (
+                  <div className="space-y-2 pt-2">
+                    <div className="flex items-center gap-4">
+                      <input
+                        type="range"
+                        min="0.5"
+                        max="20.0"
+                        step="0.1"
+                        value={volumeMultiplier}
+                        onChange={(e) => setVolumeMultiplier(e.target.value)}
+                        className="flex-1 accent-cyan-400 cursor-pointer h-1 rounded-lg bg-white/[0.08]"
+                      />
+                      <span className="font-mono text-xs font-bold text-cyan-400 w-12 text-right">
+                        {parseFloat(volumeMultiplier).toFixed(1)}x
+                      </span>
+                    </div>
+                    <div className="text-[10px] font-semibold text-slate-500">
+                      Evaluates relative to the 20-period SMA volume candle on the {volumeTimeframe} timeframe.
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="flex gap-3">
-                <select
-                  value={rsiOperator}
-                  onChange={(e) => setRsiOperator(e.target.value)}
-                  className="w-24 rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-3 py-2.5 text-white outline-none focus:border-indigo-500 text-sm font-semibold"
-                >
-                  <option value="&lt;=">&lt;= (Less than)</option>
-                  <option value="&gt;=">&gt;= (Greater than)</option>
-                </select>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={rsiThreshold}
-                  onChange={(e) => setRsiThreshold(e.target.value)}
-                  className="flex-1 rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500 text-sm font-semibold font-mono"
-                />
+
+              {/* RSI card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${rsiEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={rsiEnabled}
+                      onChange={(e) => setRsiEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">3. RSI (14) Threshold</span>
+                  </label>
+                  {rsiEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">Timeframe:</span>
+                      <select
+                        value={rsiTimeframe}
+                        onChange={(e) => setRsiTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {rsiEnabled && (
+                  <div className="flex gap-3 pt-2">
+                    <select
+                      value={rsiOperator}
+                      onChange={(e) => setRsiOperator(e.target.value)}
+                      className="w-28 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&lt;=">&lt;= Less/Equal</option>
+                      <option value="&gt;=">&gt;= Greater/Equal</option>
+                    </select>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={rsiThreshold}
+                      onChange={(e) => setRsiThreshold(e.target.value)}
+                      className="flex-1 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-3 py-1.5 text-xs text-white outline-none font-semibold font-mono"
+                    />
+                  </div>
+                )}
               </div>
-              <div className="mt-2 rounded-xl bg-white/[0.02] border border-white/[0.04] p-3 text-xs text-slate-500 space-y-1.5">
-                <p>
-                  💡 <strong className="text-slate-300">RSI &lt;= 35 (Oversold):</strong> Price is oversold/undervalued. This signals a high potential for a bullish rebound or support bounce.
-                </p>
-                <p>
-                  💡 <strong className="text-slate-300">RSI &gt;= 65 (Overbought):</strong> Price is overbought/overvalued. This signals a high potential for a bearish pullback or resistance drop.
-                </p>
-                <p className="text-[10px] text-slate-600 leading-normal pt-1 border-t border-white/[0.04]">
-                  * The parenthesis digit "14" represents the lookback window. The system uses the last 14 trade ticks to calculate the average gains/losses ratio.
-                </p>
+
+              {/* EMA Crossover card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${emaEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={emaEnabled}
+                      onChange={(e) => setEmaEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">4. EMA 20 / 50 Crossover</span>
+                  </label>
+                  {emaEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">Timeframe:</span>
+                      <select
+                        value={emaTimeframe}
+                        onChange={(e) => setEmaTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {emaEnabled && (
+                  <div className="pt-2">
+                    <select
+                      value={emaOperator}
+                      onChange={(e) => setEmaOperator(e.target.value)}
+                      className="w-full rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&gt;">Bullish: EMA 20 &gt;= EMA 50 (Golden Cross potential)</option>
+                      <option value="&lt;">Bearish: EMA 20 &lt;= EMA 50 (Death Cross potential)</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* News Sentiment card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${newsEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={newsEnabled}
+                      onChange={(e) => setNewsEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">5. Breaking News Sentiment</span>
+                  </label>
+                </div>
+                {newsEnabled && (
+                  <div className="space-y-3 pt-2">
+                    <div className="flex items-center gap-4">
+                      <span className="text-xs text-slate-400 font-semibold">Min Score:</span>
+                      <input
+                        type="range"
+                        min="0.0"
+                        max="1.0"
+                        step="0.05"
+                        value={newsMinScore}
+                        onChange={(e) => setNewsMinScore(e.target.value)}
+                        className="flex-1 accent-cyan-400 cursor-pointer h-1 rounded-lg bg-white/[0.08]"
+                      />
+                      <span className="font-mono text-xs font-bold text-cyan-400 w-12 text-right">
+                        {(parseFloat(newsMinScore) * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                    
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-slate-400 font-semibold">Urgencies:</span>
+                      <div className="flex gap-2">
+                        {["BREAKING", "WATCH", "LOW"].map((level) => {
+                          const active = newsUrgencyLevels.includes(level as any);
+                          return (
+                            <button
+                              type="button"
+                              key={level}
+                              onClick={() => {
+                                if (active) {
+                                  setNewsUrgencyLevels(newsUrgencyLevels.filter(u => u !== level));
+                                } else {
+                                  setNewsUrgencyLevels([...newsUrgencyLevels, level as any]);
+                                }
+                              }}
+                              className={`rounded px-2.5 py-1 text-[10px] font-bold transition ${
+                                active
+                                  ? "bg-indigo-500/20 border border-indigo-500/40 text-indigo-300"
+                                  : "bg-white/[0.02] border border-white/[0.05] text-slate-500 hover:text-slate-400"
+                              }`}
+                            >
+                              {level}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Cooldown */}
-            <div className="mb-6">
-              <label className="mb-1.5 block text-sm font-bold text-slate-400">4. Alert Cooldown (minutes)</label>
+            <div>
+              <label className="mb-1.5 block text-sm font-bold text-slate-400">Alert Cooldown (minutes)</label>
               <input
                 type="number"
                 value={cooldown}
                 onChange={(e) => setCooldown(e.target.value)}
-                className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500 text-sm font-semibold font-mono"
               />
             </div>
 
             {/* Actions */}
-            <div className="flex justify-end gap-3">
+            <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={onClose}

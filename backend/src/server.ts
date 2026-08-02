@@ -312,6 +312,41 @@ async function handleAlertTrigger({ rule, evaluation, payload }: any) {
   }
 }
 
+async function reloadEvaluatorRules() {
+  try {
+    const rules = await query('SELECT * FROM alert_rules WHERE is_enabled = true');
+    const mappedRules = rules.map(r => ({
+      id: r.id,
+      userId: r.user_id,
+      assetSymbol: r.asset_symbol,
+      name: r.name,
+      isEnabled: r.is_enabled,
+      conditions: typeof r.conditions === 'string' ? JSON.parse(r.conditions) : r.conditions,
+      confluenceOperator: r.confluence_operator as 'AND' | 'OR',
+      channels: r.channels,
+      urgencyFilter: r.urgency_filter,
+      cooldownMinutes: r.cooldown_minutes,
+      lastTriggeredAt: r.last_triggered_at,
+      triggerCount: r.trigger_count,
+      createdAt: r.created_at
+    }));
+    confluenceEvaluator.loadRules(mappedRules);
+  } catch (err: any) {
+    console.warn('[Confluence] Rules reload warning (running in demo/fallback mode):', err.message);
+  }
+}
+
+// Bind rules reload event listeners
+eventBus.on('redis:rules:updated', () => {
+  console.log('[Confluence] Rules updated event received via Redis. Reloading rules...');
+  reloadEvaluatorRules();
+});
+
+eventBus.on('local:rules:updated', () => {
+  console.log('[Confluence] Rules updated event received locally. Reloading rules...');
+  reloadEvaluatorRules();
+});
+
 // 1. Ingestion publishers (Ingest events locally -> publish to Redis if active)
 marketDataService.on('tick', (tick: MarketTick) => {
   if (eventBus.isActive()) {
@@ -440,6 +475,9 @@ async function boot(): Promise<void> {
 
   // Connect to Redis Pub/Sub Event Bus
   await eventBus.connect();
+
+  // Load initial active rules from DB into evaluator
+  await reloadEvaluatorRules();
 
   // Default symbols to monitor (Crypto Only)
   const symbols = [

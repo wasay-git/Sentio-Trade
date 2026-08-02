@@ -123,4 +123,181 @@ export async function runEvaluatorTests() {
       throw new Error(`❌ Test 3 Failed: Triggered ${triggerCount} times, ignoring cooldown.`);
     }
   }
+
+  // Test Case 4: Timeframe-specific conditions
+  {
+    const evaluator = new ConfluenceEvaluator();
+    const timeframeRule: AlertRule = {
+      id: 'test-rule-4',
+      userId: 'test-user',
+      assetSymbol: 'SOLUSDT',
+      name: 'SOL Multi-Timeframe Alert',
+      isEnabled: true,
+      confluenceOperator: 'AND',
+      conditions: [
+        { type: 'RSI_THRESHOLD', params: { value: 30, operator: '<=', timeframe: '15m' } },
+        { type: 'VOLUME_SPIKE', params: { multiplier: 3.0, timeframe: '5m' } }
+      ],
+      channels: ['IN_APP'],
+      urgencyFilter: ['WATCH'],
+      cooldownMinutes: 1,
+      lastTriggeredAt: null,
+      triggerCount: 0,
+      createdAt: new Date()
+    };
+    evaluator.loadRules([timeframeRule]);
+
+    let triggered = false;
+    evaluator.on('confluence:triggered', () => {
+      triggered = true;
+    });
+
+    const tick: MarketTick = {
+      assetId: 'SOLUSDT',
+      price: 150,
+      volume: 1000,
+      high: 150,
+      low: 150,
+      rsi14: 50,
+      ema20: 150,
+      ema50: 150,
+      smaVolume20: 1000,
+      timeframes: {
+        '15m': {
+          rsi14: 28,
+          ema20: 150,
+          ema50: 150,
+          smaVolume20: 1000,
+          volume: '1.5x',
+          buyerSellerControl: 'NEUTRAL'
+        },
+        '5m': {
+          rsi14: 50,
+          ema20: 150,
+          ema50: 150,
+          smaVolume20: 1000,
+          volume: '3.5x',
+          buyerSellerControl: 'NEUTRAL'
+        }
+      },
+      timestamp: new Date()
+    };
+
+    evaluator.onTick(tick);
+
+    if (triggered) {
+      console.log('✅ Test 4 Passed: Timeframe-specific checks worked correctly.');
+    } else {
+      throw new Error('❌ Test 4 Failed: Timeframe-specific conditions did not trigger correctly.');
+    }
+  }
+
+  // Test Case 5: EMA_CROSSOVER condition evaluation
+  {
+    const evaluator = new ConfluenceEvaluator();
+    const crossoverRule: AlertRule = {
+      id: 'test-rule-5',
+      userId: 'test-user',
+      assetSymbol: 'ETHUSDT',
+      name: 'ETH Bullish Cross',
+      isEnabled: true,
+      confluenceOperator: 'AND',
+      conditions: [
+        { type: 'EMA_CROSSOVER', params: { operator: '>', timeframe: '1h' } }
+      ],
+      channels: ['IN_APP'],
+      urgencyFilter: ['WATCH'],
+      cooldownMinutes: 1,
+      lastTriggeredAt: null,
+      triggerCount: 0,
+      createdAt: new Date()
+    };
+    evaluator.loadRules([crossoverRule]);
+
+    let triggered = false;
+    evaluator.on('confluence:triggered', () => {
+      triggered = true;
+    });
+
+    const tick: MarketTick = {
+      assetId: 'ETHUSDT',
+      price: 3400,
+      volume: 1000,
+      high: 3400,
+      low: 3400,
+      rsi14: 50,
+      ema20: 3400,
+      ema50: 3400,
+      smaVolume20: 1000,
+      timeframes: {
+        '1h': {
+          rsi14: 50,
+          ema20: 3420,
+          ema50: 3400,
+          smaVolume20: 1000,
+          volume: '1.0x',
+          buyerSellerControl: 'NEUTRAL'
+        }
+      },
+      timestamp: new Date()
+    };
+
+    evaluator.onTick(tick);
+
+    if (triggered) {
+      console.log('✅ Test 5 Passed: EMA_CROSSOVER condition matched successfully.');
+    } else {
+      throw new Error('❌ Test 5 Failed: EMA_CROSSOVER condition did not match.');
+    }
+  }
+
+  // Test Case 6: OR operator evaluation
+  {
+    const evaluator = new ConfluenceEvaluator();
+    const orRule: AlertRule = {
+      id: 'test-rule-6',
+      userId: 'test-user',
+      assetSymbol: 'BTCUSDT',
+      name: 'BTC OR Rule',
+      isEnabled: true,
+      confluenceOperator: 'OR',
+      conditions: [
+        { type: 'PRICE_ABOVE', params: { value: 65000 } },
+        { type: 'RSI_THRESHOLD', params: { value: 30, operator: '<=' } }
+      ],
+      channels: ['IN_APP'],
+      urgencyFilter: ['WATCH'],
+      cooldownMinutes: 1,
+      lastTriggeredAt: null,
+      triggerCount: 0,
+      createdAt: new Date()
+    };
+    evaluator.loadRules([orRule]);
+
+    let triggered = false;
+    evaluator.on('confluence:triggered', () => {
+      triggered = true;
+    });
+
+    const tick: MarketTick = {
+      assetId: 'BTCUSDT',
+      price: 66000,
+      volume: 1000,
+      high: 66000,
+      low: 66000,
+      rsi14: 50,
+      ema20: 66000,
+      ema50: 66000,
+      smaVolume20: 1000,
+      timestamp: new Date()
+    };
+
+    evaluator.onTick(tick);
+
+    if (triggered) {
+      console.log('✅ Test 6 Passed: OR logic correctly triggered when one of two conditions matched.');
+    } else {
+      throw new Error('❌ Test 6 Failed: OR logic did not trigger on partial match.');
+    }
+  }
 }

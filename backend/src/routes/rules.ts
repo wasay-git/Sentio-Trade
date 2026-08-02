@@ -6,6 +6,7 @@ import { Router, type Request, type Response } from 'express';
 import { query, queryOne } from '../config/database.js';
 import { v4 as uuid } from 'uuid';
 import type { CreateRuleRequest } from '../types/index.js';
+import { eventBus } from '../services/eventBus.js';
 
 const router = Router();
 
@@ -48,6 +49,13 @@ router.post('/', async (req: Request, res: Response) => {
     );
 
     const rule = await queryOne('SELECT * FROM alert_rules WHERE id = $1', [id]);
+    
+    if (eventBus.isActive()) {
+      await eventBus.publish('sentio:rules:updated', {});
+    } else {
+      eventBus.emit('local:rules:updated');
+    }
+
     res.status(201).json({ data: rule });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -62,6 +70,13 @@ router.patch('/:id', async (req: Request, res: Response) => {
       'UPDATE alert_rules SET is_enabled = $1, updated_at = NOW() WHERE id = $2',
       [isEnabled, req.params.id]
     );
+
+    if (eventBus.isActive()) {
+      await eventBus.publish('sentio:rules:updated', {});
+    } else {
+      eventBus.emit('local:rules:updated');
+    }
+
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -72,6 +87,13 @@ router.patch('/:id', async (req: Request, res: Response) => {
 router.delete('/:id', async (req: Request, res: Response) => {
   try {
     await query('DELETE FROM alert_rules WHERE id = $1', [req.params.id]);
+
+    if (eventBus.isActive()) {
+      await eventBus.publish('sentio:rules:updated', {});
+    } else {
+      eventBus.emit('local:rules:updated');
+    }
+
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message });

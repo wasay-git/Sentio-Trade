@@ -77,6 +77,10 @@ export class RedisEventBus extends EventEmitter {
         this.emit('redis:confluence:triggered', alertData);
       } catch { /* skip */ }
     });
+
+    await this.subscriber.subscribe('sentio:rules:updated', () => {
+      this.emit('redis:rules:updated');
+    });
   }
 
   async publish(channel: string, message: any): Promise<void> {

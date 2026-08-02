@@ -135,6 +135,7 @@ export class ConfluenceEvaluator extends EventEmitter {
     cluster: NewsCluster | undefined
   ): boolean {
     const { type, params } = condition;
+    const tf = params.timeframe || '1m';
 
     switch (type) {
       case 'PRICE_ABOVE':
@@ -147,16 +148,34 @@ export class ConfluenceEvaluator extends EventEmitter {
         return tick.price >= params.min && tick.price <= params.max;
 
       case 'VOLUME_SPIKE': {
-        if (!tick.smaVolume20 || tick.smaVolume20 <= 0) return false;
-        const surge = detectVolumeSurge(tick.volume, tick.smaVolume20);
-        return surge >= params.multiplier;
+        if (tf === '1m') {
+          if (!tick.smaVolume20 || tick.smaVolume20 <= 0) return false;
+          const surge = detectVolumeSurge(tick.volume, tick.smaVolume20);
+          return surge >= params.multiplier;
+        } else {
+          const tfVal = tick.timeframes?.[tf];
+          if (!tfVal || !tfVal.volume) return false;
+          const surge = parseFloat(tfVal.volume);
+          return !isNaN(surge) && surge >= params.multiplier;
+        }
       }
 
       case 'RSI_THRESHOLD': {
-        if (tick.rsi14 === null) return false;
+        const rsiVal = tf === '1m' ? tick.rsi14 : tick.timeframes?.[tf]?.rsi14;
+        if (rsiVal === null || rsiVal === undefined) return false;
         const op = params.operator || '<=';
-        if (op === '<=') return tick.rsi14 <= params.value;
-        if (op === '>=') return tick.rsi14 >= params.value;
+        if (op === '<=') return rsiVal <= params.value;
+        if (op === '>=') return rsiVal >= params.value;
+        return false;
+      }
+
+      case 'EMA_CROSSOVER': {
+        const ema20 = tf === '1m' ? tick.ema20 : tick.timeframes?.[tf]?.ema20;
+        const ema50 = tf === '1m' ? tick.ema50 : tick.timeframes?.[tf]?.ema50;
+        if (ema20 === null || ema20 === undefined || ema50 === null || ema50 === undefined) return false;
+        const op = params.operator || '>';
+        if (op === '>') return ema20 >= ema50;
+        if (op === '<') return ema20 <= ema50;
         return false;
       }
 
@@ -175,8 +194,9 @@ export class ConfluenceEvaluator extends EventEmitter {
       }
 
       case 'BREAKOUT': {
-        if (!tick.ema20) return false;
-        return tick.price > tick.ema20 * (1 + (params.threshold || 0.01));
+        const ema20 = tf === '1m' ? tick.ema20 : tick.timeframes?.[tf]?.ema20;
+        if (!ema20) return false;
+        return tick.price > ema20 * (1 + (params.threshold || 0.01));
       }
 
       default:
@@ -186,11 +206,13 @@ export class ConfluenceEvaluator extends EventEmitter {
 
   private describeCondition(condition: RuleCondition): string {
     const { type, params } = condition;
+    const tf = params.timeframe ? ` (${params.timeframe})` : '';
     switch (type) {
       case 'PRICE_ZONE': return `Price in zone $${params.min} - $${params.max}`;
-      case 'VOLUME_SPIKE': return `Volume surge > ${params.multiplier}x`;
-      case 'RSI_THRESHOLD': return `RSI(14) ${params.operator || '<='} ${params.value}`;
-      case 'NEWS_SENTIMENT': return `News sentiment > ${params.minScore}`;
+      case 'VOLUME_SPIKE': return `Volume surge > ${params.multiplier}x${tf}`;
+      case 'RSI_THRESHOLD': return `RSI(14) ${params.operator || '<='} ${params.value}${tf}`;
+      case 'EMA_CROSSOVER': return `EMA20 ${params.operator === '>' ? 'crossed above' : 'crossed below'} EMA50${tf}`;
+      case 'NEWS_SENTIMENT': return `News sentiment >= ${(params.minScore * 100).toFixed(0)}%`;
       case 'PRICE_ABOVE': return `Price above $${params.value}`;
       case 'PRICE_BELOW': return `Price below $${params.value}`;
       default: return type;
