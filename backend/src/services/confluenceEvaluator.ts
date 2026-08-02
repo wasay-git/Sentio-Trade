@@ -179,6 +179,24 @@ export class ConfluenceEvaluator extends EventEmitter {
         return false;
       }
 
+      case 'MACD_CROSSOVER': {
+        const tfVal = tf === '1m' ? tick.timeframes?.['1m'] : tick.timeframes?.[tf];
+        if (!tfVal || !tfVal.macd) return false;
+        const op = params.operator || '>';
+        if (op === '>') return tfVal.macd.macd >= tfVal.macd.signal;
+        if (op === '<') return tfVal.macd.macd <= tfVal.macd.signal;
+        return false;
+      }
+
+      case 'BOLLINGER_BAND_BREAKOUT': {
+        const tfVal = tf === '1m' ? tick.timeframes?.['1m'] : tick.timeframes?.[tf];
+        if (!tfVal || !tfVal.bb) return false;
+        const checkType = params.checkType || 'UPPER';
+        if (checkType === 'UPPER') return tick.price >= tfVal.bb.upper;
+        if (checkType === 'LOWER') return tick.price <= tfVal.bb.lower;
+        return false;
+      }
+
       case 'PERCENTAGE_MOVE': {
         // Would require previous close data — simplified check
         return Math.abs(tick.price) > 0; // placeholder
@@ -212,6 +230,8 @@ export class ConfluenceEvaluator extends EventEmitter {
       case 'VOLUME_SPIKE': return `Volume surge > ${params.multiplier}x${tf}`;
       case 'RSI_THRESHOLD': return `RSI(14) ${params.operator || '<='} ${params.value}${tf}`;
       case 'EMA_CROSSOVER': return `EMA20 ${params.operator === '>' ? 'crossed above' : 'crossed below'} EMA50${tf}`;
+      case 'MACD_CROSSOVER': return `MACD Line ${params.operator === '>' ? 'crossed above' : 'crossed below'} Signal Line${tf}`;
+      case 'BOLLINGER_BAND_BREAKOUT': return `Price broke ${params.checkType === 'UPPER' ? 'above Upper' : 'below Lower'} Bollinger Band${tf}`;
       case 'NEWS_SENTIMENT': return `News sentiment >= ${(params.minScore * 100).toFixed(0)}%`;
       case 'PRICE_ABOVE': return `Price above $${params.value}`;
       case 'PRICE_BELOW': return `Price below $${params.value}`;

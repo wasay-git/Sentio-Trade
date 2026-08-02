@@ -77,3 +77,82 @@ export function detectEMACrossover(
   if (ema20Prev >= ema50Prev && ema20Current < ema50Current) return 'DEATH_CROSS';
   return null;
 }
+
+/**
+ * Calculate EMA values history across the entire array of prices.
+ */
+export function calculateEMAHistory(prices: number[], period: number): number[] {
+  if (prices.length < period) return Array(prices.length).fill(prices[prices.length - 1] || 0);
+
+  const emas: number[] = [];
+  const multiplier = 2 / (period + 1);
+  let ema = prices.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  emas.push(ema);
+
+  for (let i = period; i < prices.length; i++) {
+    ema = (prices[i] - ema) * multiplier + ema;
+    emas.push(ema);
+  }
+  return emas;
+}
+
+/**
+ * Calculate Moving Average Convergence Divergence (MACD).
+ */
+export function calculateMACD(
+  prices: number[],
+  fastPeriod: number = 12,
+  slowPeriod: number = 26,
+  signalPeriod: number = 9
+): { macd: number; signal: number; histogram: number } | null {
+  if (prices.length < slowPeriod) return null;
+
+  const fastEMAs = calculateEMAHistory(prices, fastPeriod);
+  const slowEMAs = calculateEMAHistory(prices, slowPeriod);
+
+  // Align EMAs
+  const macdHistory: number[] = [];
+  for (let i = slowPeriod - 1; i < prices.length; i++) {
+    const fEma = fastEMAs[i - (fastPeriod - 1)];
+    const sEma = slowEMAs[i - (slowPeriod - 1)];
+    macdHistory.push(fEma - sEma);
+  }
+
+  if (macdHistory.length < signalPeriod) return null;
+
+  const signalEMAs = calculateEMAHistory(macdHistory, signalPeriod);
+
+  const macd = macdHistory[macdHistory.length - 1];
+  const signal = signalEMAs[signalEMAs.length - 1];
+  const histogram = macd - signal;
+
+  return {
+    macd: parseFloat(macd.toFixed(4)),
+    signal: parseFloat(signal.toFixed(4)),
+    histogram: parseFloat(histogram.toFixed(4))
+  };
+}
+
+/**
+ * Calculate Bollinger Bands.
+ */
+export function calculateBollingerBands(
+  prices: number[],
+  period: number = 20,
+  multiplier: number = 2
+): { upper: number; middle: number; lower: number } | null {
+  if (prices.length < period) return null;
+
+  const slice = prices.slice(-period);
+  const middle = slice.reduce((a, b) => a + b, 0) / period;
+
+  // Calculate Standard Deviation
+  const variance = slice.reduce((sum, p) => sum + Math.pow(p - middle, 2), 0) / period;
+  const stdDev = Math.sqrt(variance);
+
+  return {
+    upper: parseFloat((middle + multiplier * stdDev).toFixed(4)),
+    middle: parseFloat(middle.toFixed(4)),
+    lower: parseFloat((middle - multiplier * stdDev).toFixed(4))
+  };
+}

@@ -8,7 +8,8 @@ export type ChannelType = 'TELEGRAM' | 'WHATSAPP' | 'EMAIL' | 'DISCORD' | 'IN_AP
 export type ConditionType =
   | 'PRICE_ABOVE' | 'PRICE_BELOW' | 'PRICE_ZONE'
   | 'VOLUME_SPIKE' | 'RSI_THRESHOLD' | 'EMA_CROSSOVER'
-  | 'PERCENTAGE_MOVE' | 'NEWS_SENTIMENT' | 'BREAKOUT';
+  | 'PERCENTAGE_MOVE' | 'NEWS_SENTIMENT' | 'BREAKOUT'
+  | 'MACD_CROSSOVER' | 'BOLLINGER_BAND_BREAKOUT';
 
 export interface Asset {
   id: string;
@@ -34,6 +35,8 @@ export interface LiveAssetState extends Asset {
     smaVolume20: number | null;
     volume: string;
     buyerSellerControl: 'BUYERS' | 'SELLERS' | 'NEUTRAL';
+    macd?: { macd: number; signal: number; histogram: number } | null;
+    bb?: { upper: number; middle: number; lower: number } | null;
   }>;
 }
 

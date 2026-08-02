@@ -65,6 +65,16 @@ export function RuleBuilderModal({
   const [newsMinScore, setNewsMinScore] = useState("0.7");
   const [newsUrgencyLevels, setNewsUrgencyLevels] = useState<Urgency[]>(["BREAKING", "WATCH"]);
 
+  // MACD Condition State
+  const [macdEnabled, setMacdEnabled] = useState(false);
+  const [macdOperator, setMacdOperator] = useState(">");
+  const [macdTimeframe, setMacdTimeframe] = useState("1m");
+
+  // Bollinger Bands State
+  const [bbEnabled, setBbEnabled] = useState(false);
+  const [bbCheckType, setBbCheckType] = useState<"UPPER" | "LOWER">("UPPER");
+  const [bbTimeframe, setBbTimeframe] = useState("1m");
+
   const [cooldown, setCooldown] = useState("60");
   const [operator, setOperator] = useState<"AND" | "OR">("AND");
   const [errorMsg, setErrorMsg] = useState("");
@@ -151,6 +161,14 @@ export function RuleBuilderModal({
         return;
       }
       conditions.push({ type: "NEWS_SENTIMENT", params: { minScore, urgencyLevels: newsUrgencyLevels } });
+    }
+
+    if (macdEnabled) {
+      conditions.push({ type: "MACD_CROSSOVER", params: { operator: macdOperator, timeframe: macdTimeframe } });
+    }
+
+    if (bbEnabled) {
+      conditions.push({ type: "BOLLINGER_BAND_BREAKOUT", params: { checkType: bbCheckType, timeframe: bbTimeframe } });
     }
 
     if (conditions.length === 0) {
@@ -464,6 +482,94 @@ export function RuleBuilderModal({
                 )}
               </div>
 
+              {/* MACD Crossover card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${macdEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={macdEnabled}
+                      onChange={(e) => setMacdEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">5. MACD Momentum Crossover</span>
+                  </label>
+                  {macdEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">Timeframe:</span>
+                      <select
+                        value={macdTimeframe}
+                        onChange={(e) => setMacdTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {macdEnabled && (
+                  <div className="pt-2">
+                    <select
+                      value={macdOperator}
+                      onChange={(e) => setMacdOperator(e.target.value)}
+                      className="w-full rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&gt;">Bullish: MACD Line &gt;= Signal Line (Momentum expansion)</option>
+                      <option value="&lt;">Bearish: MACD Line &lt;= Signal Line (Momentum contraction)</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Bollinger Bands card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${bbEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={bbEnabled}
+                      onChange={(e) => setBbEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">6. Bollinger Bands Breakout</span>
+                  </label>
+                  {bbEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">Timeframe:</span>
+                      <select
+                        value={bbTimeframe}
+                        onChange={(e) => setBbTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {bbEnabled && (
+                  <div className="pt-2">
+                    <select
+                      value={bbCheckType}
+                      onChange={(e) => setBbCheckType(e.target.value as any)}
+                      className="w-full rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="UPPER">Upper Band Breakout: Price &gt;= Upper Band (Overbought/Strength)</option>
+                      <option value="LOWER">Lower Band Breakdown: Price &lt;= Lower Band (Oversold/Weakness)</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
               {/* News Sentiment card */}
               <div className={`rounded-xl border p-4 transition-all duration-300 ${newsEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
@@ -474,7 +580,7 @@ export function RuleBuilderModal({
                       onChange={(e) => setNewsEnabled(e.target.checked)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
-                    <span className="text-xs font-bold text-slate-200">5. Breaking News Sentiment</span>
+                    <span className="text-xs font-bold text-slate-200">7. Breaking News Sentiment</span>
                   </label>
                 </div>
                 {newsEnabled && (

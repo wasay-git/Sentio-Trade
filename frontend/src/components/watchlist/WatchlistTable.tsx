@@ -77,7 +77,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-white/[0.07]">
-              {["Asset / Symbol", "Price", "Volume Surge", "RSI (14)", "News Sentiment", "Confluence Score"].map(
+              {["Asset / Symbol", "Price", "Volume Surge", "RSI (14)", "Trend (EMA)", "MACD", "Bollinger Bands", "News Sentiment", "Confluence Score"].map(
                 (h) => (
                   <th key={h} className="px-3 py-2.5 text-left text-[0.72rem] font-bold uppercase text-slate-500">
                     {h}
@@ -158,6 +158,78 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                     >
                       {displayRsi ?? "N/A"} {displayRsi && displayRsi < 35 ? "(Oversold)" : displayRsi && displayRsi > 65 ? "(Overbought)" : ""}
                     </span>
+                  </td>
+
+                  {/* Trend (EMA 20/50) */}
+                  <td className="px-3 py-3">
+                    {tfInfo?.ema20 && tfInfo?.ema50 ? (
+                      <div className="flex flex-col gap-1">
+                        <span
+                          className={`w-max rounded px-2 py-0.5 text-[0.7rem] font-bold ${
+                            tfInfo.ema20 >= tfInfo.ema50
+                              ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400"
+                              : "bg-rose-500/10 border border-rose-500/30 text-rose-400"
+                          }`}
+                        >
+                          {tfInfo.ema20 >= tfInfo.ema50 ? "▲ Bullish" : "▼ Bearish"}
+                        </span>
+                        <span className="text-[0.62rem] text-slate-500 font-mono">
+                          20:{tfInfo.ema20.toFixed(2)} / 50:{tfInfo.ema50.toFixed(2)}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-slate-600 font-bold">—</span>
+                    )}
+                  </td>
+
+                  {/* MACD */}
+                  <td className="px-3 py-3">
+                    {tfInfo?.macd ? (
+                      <div className="flex flex-col gap-1 font-mono">
+                        <div className="text-[11px] font-semibold text-slate-300">
+                          {tfInfo.macd.macd.toFixed(2)} / {tfInfo.macd.signal.toFixed(2)}
+                        </div>
+                        <span
+                          className={`w-max rounded px-1.5 py-0.5 text-[0.65rem] font-bold ${
+                            tfInfo.macd.histogram >= 0
+                              ? "bg-emerald-500/10 border border-emerald-500/20 text-emerald-400"
+                              : "bg-rose-500/10 border border-rose-500/20 text-rose-400"
+                          }`}
+                        >
+                          {tfInfo.macd.histogram >= 0 ? "+" : ""}{tfInfo.macd.histogram.toFixed(2)}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-slate-600 font-bold">—</span>
+                    )}
+                  </td>
+
+                  {/* Bollinger Bands */}
+                  <td className="px-3 py-3">
+                    {tfInfo?.bb ? (
+                      <div className="flex flex-col gap-1">
+                        <span
+                          className={`w-max rounded px-2 py-0.5 text-[0.68rem] font-bold ${
+                            a.price >= tfInfo.bb.upper
+                              ? "bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.25)] animate-pulse"
+                              : a.price <= tfInfo.bb.lower
+                              ? "bg-rose-500/15 border border-rose-500/40 text-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.25)] animate-pulse"
+                              : "bg-white/[0.03] border border-white/[0.05] text-slate-400"
+                          }`}
+                        >
+                          {a.price >= tfInfo.bb.upper
+                            ? "▲ Breakout"
+                            : a.price <= tfInfo.bb.lower
+                            ? "▼ Breakdown"
+                            : "Inside Bands"}
+                        </span>
+                        <span className="text-[0.62rem] text-slate-500 font-mono">
+                          [{tfInfo.bb.lower.toFixed(1)} - {tfInfo.bb.upper.toFixed(1)}]
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-slate-600 font-bold">—</span>
+                    )}
                   </td>
 
                   {/* Sentiment */}

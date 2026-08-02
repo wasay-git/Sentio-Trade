@@ -15,7 +15,9 @@ export type ConditionType =
   | 'EMA_CROSSOVER'
   | 'PERCENTAGE_MOVE'
   | 'NEWS_SENTIMENT'
-  | 'BREAKOUT';
+  | 'BREAKOUT'
+  | 'MACD_CROSSOVER'
+  | 'BOLLINGER_BAND_BREAKOUT';
 
 // --- Models ---
 
@@ -73,6 +75,8 @@ export interface MarketTick {
     smaVolume20: number | null;
     volume: string;
     buyerSellerControl: 'BUYERS' | 'SELLERS' | 'NEUTRAL';
+    macd?: { macd: number; signal: number; histogram: number } | null;
+    bb?: { upper: number; middle: number; lower: number } | null;
   }>;
   timestamp: Date;
 }

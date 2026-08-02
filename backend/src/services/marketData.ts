@@ -9,7 +9,7 @@ import WebSocket from 'ws';
 import { EventEmitter } from 'events';
 import { config } from '../config/index.js';
 import type { MarketTick } from '../types/index.js';
-import { calculateRSI, calculateEMA } from '../utils/technicals.js';
+import { calculateRSI, calculateEMA, calculateMACD, calculateBollingerBands } from '../utils/technicals.js';
 
 export class MarketDataService extends EventEmitter {
   private ws: WebSocket | null = null;
@@ -548,6 +548,8 @@ export class MarketDataService extends EventEmitter {
       }
 
       const surgeRatio = smaVolume20 && smaVolume20 > 0 ? active.volume / smaVolume20 : 1;
+      const macd = calculateMACD(candlePrices);
+      const bb = calculateBollingerBands(candlePrices);
 
       tfData[tf] = {
         rsi14,
@@ -555,7 +557,9 @@ export class MarketDataService extends EventEmitter {
         ema50,
         smaVolume20,
         volume: `${surgeRatio.toFixed(1)}x`,
-        buyerSellerControl
+        buyerSellerControl,
+        macd,
+        bb
       };
     }
 

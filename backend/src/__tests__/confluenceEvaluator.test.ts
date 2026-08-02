@@ -300,4 +300,132 @@ export async function runEvaluatorTests() {
       throw new Error('❌ Test 6 Failed: OR logic did not trigger on partial match.');
     }
   }
+
+  // Test Case 7: MACD crossover check
+  {
+    const evaluator = new ConfluenceEvaluator();
+    const macdRule: AlertRule = {
+      id: 'test-rule-7',
+      userId: 'test-user',
+      assetSymbol: 'BTCUSDT',
+      name: 'BTC MACD Cross',
+      isEnabled: true,
+      confluenceOperator: 'AND',
+      conditions: [
+        { type: 'MACD_CROSSOVER', params: { operator: '>', timeframe: '4h' } }
+      ],
+      channels: ['IN_APP'],
+      urgencyFilter: ['WATCH'],
+      cooldownMinutes: 1,
+      lastTriggeredAt: null,
+      triggerCount: 0,
+      createdAt: new Date()
+    };
+    evaluator.loadRules([macdRule]);
+
+    let triggered = false;
+    evaluator.on('confluence:triggered', () => {
+      triggered = true;
+    });
+
+    const tick: MarketTick = {
+      assetId: 'BTCUSDT',
+      price: 64000,
+      volume: 1000,
+      high: 64000,
+      low: 64000,
+      rsi14: 50,
+      ema20: 64000,
+      ema50: 64000,
+      smaVolume20: 1000,
+      timeframes: {
+        '4h': {
+          rsi14: 50,
+          ema20: 64000,
+          ema50: 64000,
+          smaVolume20: 1000,
+          volume: '1.0x',
+          buyerSellerControl: 'NEUTRAL',
+          macd: {
+            macd: 15.5,
+            signal: 10.2,
+            histogram: 5.3
+          }
+        }
+      },
+      timestamp: new Date()
+    };
+
+    evaluator.onTick(tick);
+
+    if (triggered) {
+      console.log('✅ Test 7 Passed: MACD_CROSSOVER condition checked and triggered successfully.');
+    } else {
+      throw new Error('❌ Test 7 Failed: MACD_CROSSOVER condition did not match.');
+    }
+  }
+
+  // Test Case 8: Bollinger Band breakout check
+  {
+    const evaluator = new ConfluenceEvaluator();
+    const bbRule: AlertRule = {
+      id: 'test-rule-8',
+      userId: 'test-user',
+      assetSymbol: 'SOLUSDT',
+      name: 'SOL BB Breakout',
+      isEnabled: true,
+      confluenceOperator: 'AND',
+      conditions: [
+        { type: 'BOLLINGER_BAND_BREAKOUT', params: { checkType: 'UPPER', timeframe: '1d' } }
+      ],
+      channels: ['IN_APP'],
+      urgencyFilter: ['WATCH'],
+      cooldownMinutes: 1,
+      lastTriggeredAt: null,
+      triggerCount: 0,
+      createdAt: new Date()
+    };
+    evaluator.loadRules([bbRule]);
+
+    let triggered = false;
+    evaluator.on('confluence:triggered', () => {
+      triggered = true;
+    });
+
+    const tick: MarketTick = {
+      assetId: 'SOLUSDT',
+      price: 165,
+      volume: 1000,
+      high: 165,
+      low: 165,
+      rsi14: 50,
+      ema20: 150,
+      ema50: 150,
+      smaVolume20: 1000,
+      timeframes: {
+        '1d': {
+          rsi14: 50,
+          ema20: 150,
+          ema50: 150,
+          smaVolume20: 1000,
+          volume: '1.0x',
+          buyerSellerControl: 'NEUTRAL',
+          bb: {
+            upper: 160,
+            middle: 150,
+            lower: 140
+          }
+        }
+      },
+      timestamp: new Date()
+    };
+
+    evaluator.onTick(tick);
+
+    if (triggered) {
+      console.log('✅ Test 8 Passed: BOLLINGER_BAND_BREAKOUT upper band breakout matched.');
+    } else {
+      throw new Error('❌ Test 8 Failed: BOLLINGER_BAND_BREAKOUT condition did not match.');
+    }
+  }
 }
