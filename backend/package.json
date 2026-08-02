@@ -12,9 +12,11 @@
     "test": "tsx src/__tests__/run.ts"
   },
   "dependencies": {
+    "bullmq": "^6.0.5",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
+    "ioredis": "^6.0.0",
     "node-cron": "^3.0.3",
     "nodemailer": "^6.9.15",
     "openai": "^6.49.0",
