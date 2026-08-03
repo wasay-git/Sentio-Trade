@@ -77,13 +77,31 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-white/[0.07]">
-              {["Asset / Symbol", "Price", "Volume Surge", "RSI (14)", "Trend (EMA)", "MACD", "Bollinger Bands"].map(
-                (h) => (
-                  <th key={h} className="px-3 py-2.5 text-left text-[0.72rem] font-bold uppercase text-slate-500">
-                    {h}
-                  </th>
-                )
-              )}
+              {[
+                { label: "Asset / Symbol" },
+                { label: "Price" },
+                { label: "Volume Surge", tooltip: "Measures volume relative to 20-period average. Surge > 1.5x on rising price is bullish; surge on falling price is bearish." },
+                { label: "RSI (14)", tooltip: "Relative Strength Index. <30 is oversold (bullish reversal indicator); >70 is overbought (bearish correction indicator)." },
+                { label: "Trend (EMA)", tooltip: "Exponential Moving Average trend. Bullish when EMA 20 is above EMA 50; Bearish when EMA 20 is below EMA 50." },
+                { label: "MACD", tooltip: "Moving Average Convergence Divergence. Bullish when MACD Line is above Signal Line; Bearish when MACD Line is below Signal Line." },
+                { label: "Bollinger Bands", tooltip: "Measures volatility bands. Bullish breakout when price breaks above Upper Band; Bearish breakdown when price breaks below Lower Band." }
+              ].map((h) => (
+                <th key={h.label} className="px-3 py-2.5 text-left text-[0.72rem] font-bold uppercase text-slate-500">
+                  <div className="flex items-center gap-1.5">
+                    <span>{h.label}</span>
+                    {h.tooltip && (
+                      <div className="group relative inline-block cursor-help text-slate-600 hover:text-slate-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="h-3 w-3">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 111.083.985l-.04.025m-.006 1.776l-.005-.008a.855.855 0 00-.518-.216m0 0a.75.75 0 100 1.5h.008a.75.75 0 00.502-.195m-1.09-3.924a1.875 1.875 0 113.75 0 1.875 1.875 0 01-3.75 0zM12 21a9 9 0 100-18 9 9 0 000 18z" />
+                        </svg>
+                        <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-56 -translate-x-1/2 rounded-lg border border-white/[0.08] bg-slate-900 p-2.5 text-[10px] font-medium normal-case leading-normal text-slate-300 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                          {h.tooltip}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>

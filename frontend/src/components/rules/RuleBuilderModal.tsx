@@ -407,7 +407,7 @@ export function RuleBuilderModal({
                     <select
                       value={rsiOperator}
                       onChange={(e) => setRsiOperator(e.target.value)}
-                      className="w-28 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-1.5 text-xs text-white outline-none font-semibold"
+                      className="w-40 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-1.5 text-xs text-white outline-none font-semibold"
                     >
                       <option value="&lt;=">&lt;= Less/Equal</option>
                       <option value="&gt;=">&gt;= Greater/Equal</option>
