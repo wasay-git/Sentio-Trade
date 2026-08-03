@@ -6,7 +6,7 @@
 
 import { EventEmitter } from 'events';
 import type {
-  AlertRule, MarketTick, NewsCluster, ConfluenceEvaluation,
+  AlertRule, MarketTick, ConfluenceEvaluation,
   RuleCondition, AlertPayload,
 } from '../types/index.js';
 import { detectVolumeSurge } from '../utils/technicals.js';
@@ -14,7 +14,6 @@ import { detectVolumeSurge } from '../utils/technicals.js';
 export class ConfluenceEvaluator extends EventEmitter {
   private rules: AlertRule[] = [];
   private latestTicks: Map<string, MarketTick> = new Map();
-  private latestClusters: Map<string, NewsCluster> = new Map();
   private cooldowns: Map<string, number> = new Map(); // ruleId -> last trigger timestamp
 
   constructor() {
@@ -47,15 +46,6 @@ export class ConfluenceEvaluator extends EventEmitter {
   }
 
   /**
-   * Called when a new cluster is created or updated.
-   */
-  onClusterEvent(cluster: NewsCluster): void {
-    for (const symbol of cluster.affectedAssets) {
-      this.latestClusters.set(symbol, cluster);
-    }
-  }
-
-  /**
    * Core evaluation loop: checks all rules matching the given asset symbol.
    */
   private evaluateRulesForAsset(symbol: string): void {
@@ -85,10 +75,9 @@ export class ConfluenceEvaluator extends EventEmitter {
   private evaluateRule(rule: AlertRule, tick: MarketTick): ConfluenceEvaluation {
     const matchedConditions: string[] = [];
     const failedConditions: string[] = [];
-    const cluster = this.latestClusters.get(rule.assetSymbol);
 
     for (const condition of rule.conditions) {
-      const result = this.evaluateCondition(condition, tick, cluster);
+      const result = this.evaluateCondition(condition, tick);
       if (result) {
         matchedConditions.push(this.describeCondition(condition));
       } else {
@@ -120,8 +109,8 @@ export class ConfluenceEvaluator extends EventEmitter {
         price: tick.price,
         volume: tick.volume,
         rsi: tick.rsi14,
-        sentiment: cluster?.sentimentScore ?? null,
-        headline: cluster?.masterHeadline ?? null,
+        sentiment: null,
+        headline: null,
       },
     };
   }
@@ -131,8 +120,7 @@ export class ConfluenceEvaluator extends EventEmitter {
    */
   private evaluateCondition(
     condition: RuleCondition,
-    tick: MarketTick,
-    cluster: NewsCluster | undefined
+    tick: MarketTick
   ): boolean {
     const { type, params } = condition;
     const tf = params.timeframe || '1m';
@@ -202,15 +190,6 @@ export class ConfluenceEvaluator extends EventEmitter {
         return Math.abs(tick.price) > 0; // placeholder
       }
 
-      case 'NEWS_SENTIMENT': {
-        if (!cluster) return false;
-        const meetsScore = cluster.sentimentScore >= (params.minScore || 0);
-        const meetsUrgency = params.urgencyLevels
-          ? params.urgencyLevels.includes(cluster.urgency)
-          : true;
-        return meetsScore && meetsUrgency;
-      }
-
       case 'BREAKOUT': {
         const ema20 = tf === '1m' ? tick.ema20 : tick.timeframes?.[tf]?.ema20;
         if (!ema20) return false;
@@ -232,7 +211,6 @@ export class ConfluenceEvaluator extends EventEmitter {
       case 'EMA_CROSSOVER': return `EMA20 ${params.operator === '>' ? 'crossed above' : 'crossed below'} EMA50${tf}`;
       case 'MACD_CROSSOVER': return `MACD Line ${params.operator === '>' ? 'crossed above' : 'crossed below'} Signal Line${tf}`;
       case 'BOLLINGER_BAND_BREAKOUT': return `Price broke ${params.checkType === 'UPPER' ? 'above Upper' : 'below Lower'} Bollinger Band${tf}`;
-      case 'NEWS_SENTIMENT': return `News sentiment >= ${(params.minScore * 100).toFixed(0)}%`;
       case 'PRICE_ABOVE': return `Price above $${params.value}`;
       case 'PRICE_BELOW': return `Price below $${params.value}`;
       default: return type;
@@ -245,7 +223,6 @@ export class ConfluenceEvaluator extends EventEmitter {
     tick: MarketTick
   ): AlertPayload {
     const { snapshot } = evaluation;
-    const cluster = this.latestClusters.get(rule.assetSymbol);
     const volumeSurge = tick.smaVolume20
       ? detectVolumeSurge(tick.volume, tick.smaVolume20)
       : 1;
@@ -253,12 +230,12 @@ export class ConfluenceEvaluator extends EventEmitter {
     return {
       symbol: rule.assetSymbol,
       title: `${rule.assetSymbol} — Confluence Signal Triggered (Score: ${evaluation.score}/100)`,
-      urgency: cluster?.urgency || 'WATCH',
+      urgency: 'WATCH',
       confluenceScore: evaluation.score,
       priceState: `$${snapshot.price.toFixed(2)}`,
       volumeState: `${volumeSurge.toFixed(1)}x 20-period average`,
       technicalState: snapshot.rsi !== null ? `RSI(14) ${snapshot.rsi.toFixed(1)}` : 'N/A',
-      newsContext: snapshot.headline || 'No recent news cluster',
+      newsContext: null,
       whyItMatters: `${evaluation.matchedConditions.length} of ${rule.conditions.length} confluence conditions matched simultaneously.`,
       historicalPrecedent: null,
       watchNext: `Monitor for continuation. Rule cooldown: ${rule.cooldownMinutes} minutes.`,

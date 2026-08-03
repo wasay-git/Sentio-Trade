@@ -60,10 +60,7 @@ export function RuleBuilderModal({
   const [emaOperator, setEmaOperator] = useState(">");
   const [emaTimeframe, setEmaTimeframe] = useState("1m");
 
-  // News Sentiment State
-  const [newsEnabled, setNewsEnabled] = useState(false);
-  const [newsMinScore, setNewsMinScore] = useState("0.7");
-  const [newsUrgencyLevels, setNewsUrgencyLevels] = useState<Urgency[]>(["BREAKING", "WATCH"]);
+
 
   // MACD Condition State
   const [macdEnabled, setMacdEnabled] = useState(false);
@@ -150,18 +147,7 @@ export function RuleBuilderModal({
       conditions.push({ type: "EMA_CROSSOVER", params: { operator: emaOperator, timeframe: emaTimeframe } });
     }
 
-    if (newsEnabled) {
-      const minScore = parseFloat(newsMinScore);
-      if (isNaN(minScore) || minScore < 0 || minScore > 1) {
-        setErrorMsg("Please enter a valid news sentiment score between 0.0 and 1.0.");
-        return;
-      }
-      if (newsUrgencyLevels.length === 0) {
-        setErrorMsg("Please select at least one breaking news urgency level.");
-        return;
-      }
-      conditions.push({ type: "NEWS_SENTIMENT", params: { minScore, urgencyLevels: newsUrgencyLevels } });
-    }
+
 
     if (macdEnabled) {
       conditions.push({ type: "MACD_CROSSOVER", params: { operator: macdOperator, timeframe: macdTimeframe } });
@@ -570,68 +556,7 @@ export function RuleBuilderModal({
                 )}
               </div>
 
-              {/* News Sentiment card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${newsEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={newsEnabled}
-                      onChange={(e) => setNewsEnabled(e.target.checked)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
-                    />
-                    <span className="text-xs font-bold text-slate-200">7. Breaking News Sentiment</span>
-                  </label>
-                </div>
-                {newsEnabled && (
-                  <div className="space-y-3 pt-2">
-                    <div className="flex items-center gap-4">
-                      <span className="text-xs text-slate-400 font-semibold">Min Score:</span>
-                      <input
-                        type="range"
-                        min="0.0"
-                        max="1.0"
-                        step="0.05"
-                        value={newsMinScore}
-                        onChange={(e) => setNewsMinScore(e.target.value)}
-                        className="flex-1 accent-cyan-400 cursor-pointer h-1 rounded-lg bg-white/[0.08]"
-                      />
-                      <span className="font-mono text-xs font-bold text-cyan-400 w-12 text-right">
-                        {(parseFloat(newsMinScore) * 100).toFixed(0)}%
-                      </span>
-                    </div>
-                    
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs text-slate-400 font-semibold">Urgencies:</span>
-                      <div className="flex gap-2">
-                        {["BREAKING", "WATCH", "LOW"].map((level) => {
-                          const active = newsUrgencyLevels.includes(level as any);
-                          return (
-                            <button
-                              type="button"
-                              key={level}
-                              onClick={() => {
-                                if (active) {
-                                  setNewsUrgencyLevels(newsUrgencyLevels.filter(u => u !== level));
-                                } else {
-                                  setNewsUrgencyLevels([...newsUrgencyLevels, level as any]);
-                                }
-                              }}
-                              className={`rounded px-2.5 py-1 text-[10px] font-bold transition ${
-                                active
-                                  ? "bg-indigo-500/20 border border-indigo-500/40 text-indigo-300"
-                                  : "bg-white/[0.02] border border-white/[0.05] text-slate-500 hover:text-slate-400"
-                              }`}
-                            >
-                              {level}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
+
             </div>
 
             {/* Cooldown */}

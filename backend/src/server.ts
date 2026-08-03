@@ -15,17 +15,14 @@ import { v4 as uuid } from 'uuid';
 
 // Services
 import { MarketDataService } from './services/marketData.js';
-import { ClusteringEngine } from './services/clusteringEngine.js';
 import { ConfluenceEvaluator } from './services/confluenceEvaluator.js';
 import { notificationQueue } from './services/notificationQueue.js';
-import { NewsIngestionService } from './services/newsIngestion.js';
 import { eventBus } from './services/eventBus.js';
 
 // Routes
 import assetRoutes from './routes/assets.js';
 import ruleRoutes from './routes/rules.js';
 import alertRoutes from './routes/alerts.js';
-import clusterRoutes from './routes/clusters.js';
 import authRoutes from './routes/auth.js';
 import watchlistRoutes from './routes/watchlists.js';
 import preferenceRoutes from './routes/preferences.js';
@@ -50,16 +47,13 @@ app.get('/api/health', (req, res) => {
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
     wsClients: wsClients.size,
-    activeClusters: clusteringEngine.getActiveClusters().length,
   });
 });
 
 // ── Core Service Instances ─────────────────────────────────────────────────
 
-const clusteringEngine = new ClusteringEngine();
 const confluenceEvaluator = new ConfluenceEvaluator();
 const marketDataService = new MarketDataService();
-const newsIngestion = new NewsIngestionService(clusteringEngine);
 
 // ── REST API Routes ────────────────────────────────────────────────────────
 
@@ -67,19 +61,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/assets', assetRoutes);
 app.use('/api/rules', ruleRoutes);
 app.use('/api/alerts', alertRoutes);
-app.use('/api/clusters', clusterRoutes);
 app.use('/api/watchlists', watchlistRoutes);
 app.use('/api/preferences', preferenceRoutes);
-app.use('/api/simulate', createSimulateRouter(clusteringEngine, confluenceEvaluator));
-
-// Expose in-memory clusters via REST (fallback when DB is not available)
-app.get('/api/clusters/live', (req, res) => {
-  const symbol = req.query.symbol as string | undefined;
-  const clusters = symbol
-    ? clusteringEngine.getClustersByAsset(symbol)
-    : clusteringEngine.getActiveClusters();
-  res.json({ data: clusters });
-});
+app.use('/api/simulate', createSimulateRouter(confluenceEvaluator));
 
 // ── WebSocket Server (Real-time tick stream to frontend clients) ───────────
 
@@ -112,29 +96,7 @@ async function getUserWatchlistSymbols(userId: string): Promise<string[]> {
   return ['TSLA', 'AAPL', 'NVDA', 'GOLD', 'USOIL']; // Default fallback
 }
 
-function filterClustersForUser(clusters: any[], watchlist: string[]): any[] {
-  if (watchlist.length === 0) return [];
-  return clusters.filter(cluster => {
-    const hasAssetMatch = cluster.affectedAssets.some((symbol: string) => watchlist.includes(symbol));
-    if (hasAssetMatch) return true;
 
-    if (cluster.affectedAssets.includes('MARKET')) {
-      const userRegions = new Set<string>();
-      if (watchlist.some(sym => ['TSLA', 'NVDA', 'AAPL', 'MSFT', 'AMZN', 'USOIL'].includes(sym))) {
-        userRegions.add('US');
-      }
-      if (watchlist.some(sym => ['FFC', 'ENGRO', 'SYS', 'HUBC', 'LUCK'].includes(sym))) {
-        userRegions.add('PK');
-      }
-      if (watchlist.some(sym => ['GOLD', 'SILVER', 'UKOIL'].includes(sym))) {
-        userRegions.add('US');
-        userRegions.add('PK');
-      }
-      return userRegions.has(cluster.countryCode);
-    }
-    return false;
-  });
-}
 
 function syncGlobalSubscriptions(): void {
   const globalSymbols = new Set<string>();
@@ -154,17 +116,6 @@ wss.on('connection', async (ws, req) => {
   console.log(`[WS] Client connected: ${userId} (${wsClients.size} total)`);
   syncGlobalSubscriptions();
 
-  const allClusters = clusteringEngine.getActiveClusters();
-  const filteredClusters = filterClustersForUser(allClusters, watchlistSymbols);
-
-  ws.send(JSON.stringify({
-    event: 'snapshot',
-    data: {
-      activeClusters: filteredClusters,
-    },
-    timestamp: Date.now(),
-  }));
-
   ws.on('close', () => {
     wsClients.delete(ws);
     console.log(`[WS] Client disconnected: ${userId} (${wsClients.size} total)`);
@@ -183,17 +134,7 @@ export function updateClientWatchlistCache(userId: string, symbols: string[]): v
 }
 
 function broadcastToClients(event: string, data: any): void {
-  if (event === 'cluster:created' || event === 'cluster:updated') {
-    wsClients.forEach((client, ws) => {
-      if (ws.readyState === WebSocket.OPEN) {
-        const filtered = filterClustersForUser([data], client.watchlistSymbols);
-        if (filtered.length > 0) {
-          ws.send(JSON.stringify({ event, data, timestamp: Date.now() }));
-        }
-      }
-    });
-    return;
-  }
+
 
   if (event === 'tick') {
     wsClients.forEach((client, ws) => {
@@ -281,28 +222,6 @@ marketDataService.on('tick', (tick: MarketTick) => {
   }
 });
 
-clusteringEngine.on('cluster:created', (cluster) => {
-  if (eventBus.isActive()) {
-    eventBus.publish('sentio:clusters:created', cluster);
-  } else {
-    // Local fallback
-    confluenceEvaluator.onClusterEvent(cluster);
-    broadcastToClients('cluster:created', cluster);
-    console.log(`[Cluster] NEW (Local): "${cluster.masterHeadline}" → ${cluster.affectedAssets.join(', ')}`);
-  }
-});
-
-clusteringEngine.on('cluster:updated', (cluster) => {
-  if (eventBus.isActive()) {
-    eventBus.publish('sentio:clusters:updated', cluster);
-  } else {
-    // Local fallback
-    confluenceEvaluator.onClusterEvent(cluster);
-    broadcastToClients('cluster:updated', cluster);
-    console.log(`[Cluster] MERGED (Local): "${cluster.masterHeadline}" (${cluster.articleCount} sources)`);
-  }
-});
-
 confluenceEvaluator.on('confluence:triggered', async ({ rule, evaluation, payload }) => {
   if (eventBus.isActive()) {
     eventBus.publish('sentio:alerts:triggered', { rule, evaluation, payload });
@@ -316,18 +235,6 @@ confluenceEvaluator.on('confluence:triggered', async ({ rule, evaluation, payloa
 eventBus.on('redis:tick', (tick: MarketTick) => {
   confluenceEvaluator.onTick(tick);
   broadcastToClients('tick', tick);
-});
-
-eventBus.on('redis:cluster:created', (cluster) => {
-  confluenceEvaluator.onClusterEvent(cluster);
-  broadcastToClients('cluster:created', cluster);
-  console.log(`[Cluster] NEW (Cloud): "${cluster.masterHeadline}" → ${cluster.affectedAssets.join(', ')}`);
-});
-
-eventBus.on('redis:cluster:updated', (cluster) => {
-  confluenceEvaluator.onClusterEvent(cluster);
-  broadcastToClients('cluster:updated', cluster);
-  console.log(`[Cluster] MERGED (Cloud): "${cluster.masterHeadline}" (${cluster.articleCount} sources)`);
 });
 
 eventBus.on('redis:confluence:triggered', async ({ rule, evaluation, payload }) => {
@@ -413,15 +320,11 @@ async function boot(): Promise<void> {
   // Start market data ingestion
   await marketDataService.start(symbols);
 
-  // Start news ingestion
-  await newsIngestion.start();
-
   // Start HTTP + WS server
   httpServer.listen(config.port, () => {
     console.log(`[Server] REST API listening on http://localhost:${config.port}`);
     console.log(`[Server] WebSocket stream on ws://localhost:${config.port}/ws`);
     console.log(`[Server] Monitoring ${symbols.length} crypto spot assets`);
-    console.log('[Server] News ingestion pipeline active');
     console.log('');
   });
 }

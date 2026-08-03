@@ -9,11 +9,9 @@ import { Header } from "@/components/layout/Header";
 import { TickerTape } from "@/components/layout/TickerTape";
 import { WatchlistTable } from "@/components/watchlist/WatchlistTable";
 import { WatchlistSelectorModal } from "@/components/watchlist/WatchlistSelectorModal";
-import { ClusterFeed } from "@/components/clustering/ClusterFeed";
 import { RuleList } from "@/components/rules/RuleList";
 import { RuleBuilderModal } from "@/components/rules/RuleBuilderModal";
 import { AlertFeed } from "@/components/alerts/AlertFeed";
-import { BacktestPanel } from "@/components/backtest/BacktestPanel";
 import { SettingsPanel } from "@/components/settings/SettingsPanel";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { useWebSocket } from "@/lib/useWebSocket";
@@ -32,10 +30,8 @@ import type {
 
 const TABS = [
   { id: "radar", label: "Market Radar" },
-  { id: "clustering", label: "News Feed" },
   { id: "rules", label: "Rule Manager" },
   { id: "alerts", label: "Alert Inbox" },
-  { id: "backtest", label: "Historical Backtest" },
   { id: "settings", label: "Settings" },
 ] as const;
 
@@ -98,25 +94,19 @@ const DEFAULT_ALERTS: AlertPayload[] = [
 
 function computeConfluence(
   rsi: number,
-  sentiment: number,
   volumeSurge: number,
 ): number {
   let score = 0;
-  // RSI oversold/overbought contributes up to 30
-  if (rsi <= 30) score += 30;
-  else if (rsi <= 40) score += 20;
-  else if (rsi >= 70) score += 25;
-  else score += 5;
-  // Sentiment contributes up to 30
-  if (sentiment > 0.8) score += 30;
-  else if (sentiment > 0.6) score += 20;
-  else if (sentiment < 0.3) score += 25;
-  else score += 5;
-  // Volume contributes up to 40
-  if (volumeSurge >= 4) score += 40;
-  else if (volumeSurge >= 2.5) score += 30;
-  else if (volumeSurge >= 1.5) score += 15;
-  else score += 5;
+  // RSI oversold/overbought contributes up to 40
+  if (rsi <= 30) score += 40;
+  else if (rsi <= 40) score += 30;
+  else if (rsi >= 70) score += 30;
+  else score += 10;
+  // Volume contributes up to 60
+  if (volumeSurge >= 4) score += 60;
+  else if (volumeSurge >= 2.5) score += 45;
+  else if (volumeSurge >= 1.5) score += 25;
+  else score += 10;
   return Math.min(100, score);
 }
 
@@ -125,7 +115,6 @@ function computeConfluence(
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<TabId>("radar");
   const [assets, setAssets] = useState<LiveAssetState[]>(DEFAULT_ASSETS);
-  const [clusters, setClusters] = useState<NewsCluster[]>([]);
   const [rules, setRules] = useState<AlertRule[]>([]);
   const [alerts, setAlerts] = useState<AlertPayload[]>([]);
   const [isRuleModalOpen, setIsRuleModalOpen] = useState(false);
@@ -315,8 +304,7 @@ export default function Dashboard() {
         prev.map((a) => {
           if (a.symbol !== symbol) return a;
           const newRsi = tick.rsi14 ?? a.rsi;
-          const newSentiment = a.sentiment; // updated by cluster events
-          const newConfluence = computeConfluence(newRsi, newSentiment, surge);
+          const newConfluence = computeConfluence(newRsi, surge);
           return {
             ...a,
             price: tick.price,
@@ -329,31 +317,8 @@ export default function Dashboard() {
           };
         })
       );
-    } else if (event.event === "cluster:created") {
-      const cluster = event.data;
-      setClusters((prev) => [cluster, ...prev].slice(0, 50));
-      // Update sentiment for affected assets
-      setAssets((prev) =>
-        prev.map((a) => {
-          if (cluster.affectedAssets?.includes(a.symbol)) {
-            const surge = volumeSurge.current.get(a.symbol) || 1;
-            const newConfluence = computeConfluence(a.rsi, cluster.sentimentScore, surge);
-            return { ...a, sentiment: cluster.sentimentScore, confluenceScore: newConfluence };
-          }
-          return a;
-        })
-      );
-    } else if (event.event === "cluster:updated") {
-      setClusters((prev) =>
-        prev.map((c) => (c.id === event.data.id ? event.data : c))
-      );
     } else if (event.event === "alert:triggered") {
       setAlerts((prev) => [event.data.payload, ...prev]);
-    } else if (event.event === "snapshot") {
-      // Initial snapshot of active clusters from backend
-      if (event.data?.activeClusters?.length) {
-        setClusters(event.data.activeClusters);
-      }
     }
   }, []);
 
@@ -368,8 +333,8 @@ export default function Dashboard() {
       );
       const body = await res.json();
       console.log("[Simulate]", body.message);
-      // Clusters will arrive via WebSocket — switch to clustering tab to watch
-      setActiveTab("clustering");
+      // Alerts will arrive via WebSocket — switch to alerts tab to watch
+      setActiveTab("alerts");
     } catch (err) {
       console.error("[Simulate] Failed:", err);
     }
@@ -553,8 +518,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          {activeTab === "clustering" && <ClusterFeed clusters={clusters} />}
-
           {activeTab === "rules" && (
             <RuleList
               rules={rules}
@@ -568,8 +531,6 @@ export default function Dashboard() {
           )}
 
           {activeTab === "alerts" && <AlertFeed alerts={alerts} />}
-
-          {activeTab === "backtest" && <BacktestPanel />}
 
           {activeTab === "settings" && (
             <SettingsPanel initialPreferences={preferences} onSave={handleSavePreferences} />

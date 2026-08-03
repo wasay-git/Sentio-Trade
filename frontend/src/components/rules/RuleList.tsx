@@ -33,8 +33,6 @@ function formatConditionInEnglish(condition: any): string {
       return `MACD crossover: MACD Line ${params.operator === '>' ? 'crossed above' : 'crossed below'} Signal Line${tfSuffix}`;
     case 'BOLLINGER_BAND_BREAKOUT':
       return `Bollinger Bands: Price broke ${params.checkType === 'UPPER' ? 'above Upper' : 'below Lower'} Band${tfSuffix}`;
-    case 'NEWS_SENTIMENT':
-      return `News sentiment is >= ${(params.minScore * 100).toFixed(0)}%`;
     default:
       return type;
   }

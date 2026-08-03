@@ -77,7 +77,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-white/[0.07]">
-              {["Asset / Symbol", "Price", "Volume Surge", "RSI (14)", "Trend (EMA)", "MACD", "Bollinger Bands", "News Sentiment", "Confluence Score"].map(
+              {["Asset / Symbol", "Price", "Volume Surge", "RSI (14)", "Trend (EMA)", "MACD", "Bollinger Bands", "Confluence Score"].map(
                 (h) => (
                   <th key={h} className="px-3 py-2.5 text-left text-[0.72rem] font-bold uppercase text-slate-500">
                     {h}
@@ -232,21 +232,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                     )}
                   </td>
 
-                  {/* Sentiment */}
-                  <td className="px-3 py-3">
-                    <span
-                      className={`rounded border px-2 py-1 text-[0.7rem] font-bold ${
-                        a.sentiment > 0.6
-                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                          : a.sentiment < 0.4
-                          ? "border-rose-500/30 bg-rose-500/10 text-rose-400"
-                          : "border-white/[0.07] bg-white/[0.05] text-slate-400"
-                      }`}
-                    >
-                      {(a.sentiment * 100).toFixed(0)}%{" "}
-                      {a.sentiment > 0.6 ? "Bullish" : a.sentiment < 0.4 ? "Bearish" : "Neutral"}
-                    </span>
-                  </td>
+
 
                   {/* Confluence Score */}
                   <td className="px-3 py-3">
