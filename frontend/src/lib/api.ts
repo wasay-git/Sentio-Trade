@@ -54,26 +54,12 @@ export const api = {
   deleteRule: (ruleId: string) =>
     request<void>(`/rules/${ruleId}`, { method: 'DELETE' }),
 
-  // Clusters
-  getClusters: (params?: { urgency?: string; asset?: string; limit?: number }) => {
-    const searchParams = new URLSearchParams();
-    if (params?.urgency) searchParams.set('urgency', params.urgency);
-    if (params?.asset) searchParams.set('asset', params.asset);
-    if (params?.limit) searchParams.set('limit', String(params.limit));
-    return request<any[]>(`/clusters?${searchParams.toString()}`);
-  },
-
-  getLiveClusters: () => request<any[]>('/clusters/live'),
-
   // Alerts
   getAlerts: (userId: string = 'demo-user', limit: number = 50) =>
     request<any[]>(`/alerts?userId=${userId}&limit=${limit}`),
 
-  getAlertStats: (userId: string = 'demo-user', symbol?: string) => {
-    const params = new URLSearchParams({ userId });
-    if (symbol) params.set('symbol', symbol);
-    return request<any>(`/alerts/stats?${params.toString()}`);
-  },
+  updateAlertFeedback: (alertId: string, feedback: string) =>
+    request<any>(`/alerts/${alertId}/feedback`, { method: 'PUT', body: JSON.stringify({ feedback }) }),
 
   // Watchlists
   getWatchlist: (userId: string = 'demo-user') =>

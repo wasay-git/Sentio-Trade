@@ -168,6 +168,7 @@ export default function Dashboard() {
         const dbAlerts = await api.getAlerts(u.id);
         if (dbAlerts && dbAlerts.length > 0) {
           const formattedAlerts: AlertPayload[] = dbAlerts.map((a: any) => ({
+            id: a.id,
             symbol: a.asset_symbol,
             title: a.alert_title,
             urgency: a.urgency,
@@ -179,6 +180,7 @@ export default function Dashboard() {
             whyItMatters: a.alert_body || "Triggered confluence setup.",
             historicalPrecedent: null,
             watchNext: "Monitor setup.",
+            userFeedback: a.user_feedback || null,
           }));
           setAlerts(formattedAlerts);
         }

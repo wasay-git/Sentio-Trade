@@ -75,6 +75,7 @@ export interface AlertRule {
 }
 
 export interface AlertPayload {
+  id?: string;
   symbol: string;
   title: string;
   urgency: Urgency;
@@ -85,6 +86,7 @@ export interface AlertPayload {
   whyItMatters: string;
   historicalPrecedent: string | null;
   watchNext: string;
+  userFeedback?: 'MADE_MONEY' | 'SAVED_LOSS' | 'NOT_HELPFUL' | null;
 }
 
 export interface BacktestStats {

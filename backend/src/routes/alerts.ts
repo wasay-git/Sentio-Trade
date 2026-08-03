@@ -24,4 +24,21 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
+// PUT /api/alerts/:id/feedback — Update user feedback for a triggered alert
+router.put('/:id/feedback', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { feedback } = req.body; // 'MADE_MONEY' | 'SAVED_LOSS' | 'NOT_HELPFUL'
+
+    await query(
+      `UPDATE trigger_logs SET user_feedback = $1 WHERE id = $2`,
+      [feedback, id]
+    );
+
+    res.json({ message: 'Feedback updated successfully.' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 export default router;

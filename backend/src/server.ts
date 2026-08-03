@@ -297,6 +297,12 @@ async function boot(): Promise<void> {
         );
       }
 
+      // 5. Add user_feedback column to trigger_logs if not exists
+      await query(
+        `ALTER TABLE trigger_logs 
+         ADD COLUMN IF NOT EXISTS user_feedback VARCHAR(50)`
+      );
+
       console.log('[Boot] Database cleanup and crypto seeding complete.');
     } catch (cleanupErr: any) {
       console.warn('[Boot] Database cleanup warning:', cleanupErr.message);
