@@ -25,7 +25,6 @@ export interface LiveAssetState extends Asset {
   volume: string;
   rsi: number;
   sentiment: number;
-  confluenceScore: number;
   zone: string;
   buyerSellerControl?: 'BUYERS' | 'SELLERS' | 'NEUTRAL';
   timeframes?: Record<string, {
@@ -79,7 +78,6 @@ export interface AlertPayload {
   symbol: string;
   title: string;
   urgency: Urgency;
-  confluenceScore: number;
   priceState: string;
   volumeState: string;
   technicalState: string;

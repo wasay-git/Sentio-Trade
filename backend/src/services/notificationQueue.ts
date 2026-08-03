@@ -174,7 +174,7 @@ export class NotificationQueueService {
           null,
           null,
           payload.newsContext || null,
-          payload.confluenceScore,
+          null, // confluenceScore removed
           payload.title,
           payload.whyItMatters,
           sent,

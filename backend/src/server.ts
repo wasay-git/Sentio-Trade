@@ -168,7 +168,7 @@ function broadcastToClients(event: string, data: any): void {
 
 // Helper function to encapsulate local alert processing
 async function handleAlertTrigger({ rule, evaluation, payload }: any) {
-  console.log(`[Confluence] TRIGGERED: ${payload.title} (Score: ${evaluation.score})`);
+  console.log(`[Confluence] TRIGGERED: ${payload.title}`);
   // Broadcast instantly to active dashboard socket clients (sub-millisecond WebSocket push)
   broadcastToClients('alert:triggered', { rule, evaluation, payload });
 

@@ -77,7 +77,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-white/[0.07]">
-              {["Asset / Symbol", "Price", "Volume Surge", "RSI (14)", "Trend (EMA)", "MACD", "Bollinger Bands", "Confluence Score"].map(
+              {["Asset / Symbol", "Price", "Volume Surge", "RSI (14)", "Trend (EMA)", "MACD", "Bollinger Bands"].map(
                 (h) => (
                   <th key={h} className="px-3 py-2.5 text-left text-[0.72rem] font-bold uppercase text-slate-500">
                     {h}
@@ -234,20 +234,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
 
 
 
-                  {/* Confluence Score */}
-                  <td className="px-3 py-3">
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-500"
-                        style={{ width: `${a.confluenceScore}%` }}
-                      />
-                    </div>
-                    <span className="font-mono text-sm font-bold text-cyan-400">
-                      {a.confluenceScore}
-                    </span>
-                  </div>
-                </td>
+
               </tr>
             )})}
           </tbody>

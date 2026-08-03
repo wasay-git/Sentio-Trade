@@ -95,14 +95,9 @@ export class ConfluenceEvaluator extends EventEmitter {
       matched = matchCount > 0;
     }
 
-    const score = totalConditions > 0
-      ? Math.round((matchCount / totalConditions) * 100)
-      : 0;
-
     return {
       ruleId: rule.id,
       matched,
-      score,
       matchedConditions,
       failedConditions,
       snapshot: {
@@ -229,9 +224,8 @@ export class ConfluenceEvaluator extends EventEmitter {
 
     return {
       symbol: rule.assetSymbol,
-      title: `${rule.assetSymbol} — Confluence Signal Triggered (Score: ${evaluation.score}/100)`,
+      title: `${rule.assetSymbol} — Confluence Signal Triggered`,
       urgency: 'WATCH',
-      confluenceScore: evaluation.score,
       priceState: `$${snapshot.price.toFixed(2)}`,
       volumeState: `${volumeSurge.toFixed(1)}x 20-period average`,
       technicalState: snapshot.rsi !== null ? `RSI(14) ${snapshot.rsi.toFixed(1)}` : 'N/A',

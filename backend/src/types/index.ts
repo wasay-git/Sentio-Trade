@@ -159,7 +159,6 @@ export interface AlertPayload {
   symbol: string;
   title: string;
   urgency: Urgency;
-  confluenceScore: number;
   priceState: string;
   volumeState: string;
   technicalState: string;
@@ -172,7 +171,6 @@ export interface AlertPayload {
 export interface ConfluenceEvaluation {
   ruleId: string;
   matched: boolean;
-  score: number; // 0-100
   matchedConditions: string[];
   failedConditions: string[];
   snapshot: {

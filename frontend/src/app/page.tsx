@@ -40,20 +40,20 @@ type TabId = (typeof TABS)[number]["id"];
 // ── Default demo data ────────────────────────────────────────────────────────
 
 const DEFAULT_ASSETS: LiveAssetState[] = [
-  { id: "1", symbol: "TSLA", name: "Tesla Inc", assetClass: "EQUITY", country: "US", price: 220.45, change: 1.85, volume: "1.0x", rsi: 48.0, sentiment: 0.50, confluenceScore: 50, zone: "$218 - $222 Support" },
-  { id: "2", symbol: "NVDA", name: "Nvidia Corp", assetClass: "EQUITY", country: "US", price: 122.10, change: 0.45, volume: "1.0x", rsi: 52.0, sentiment: 0.50, confluenceScore: 50, zone: "$118 - $128 Range" },
-  { id: "3", symbol: "AAPL", name: "Apple Inc", assetClass: "EQUITY", country: "US", price: 224.50, change: -0.42, volume: "1.0x", rsi: 44.5, sentiment: 0.50, confluenceScore: 50, zone: "$220 Support" },
-  { id: "4", symbol: "MSFT", name: "Microsoft Corp", assetClass: "EQUITY", country: "US", price: 420.30, change: 0.67, volume: "1.0x", rsi: 55.0, sentiment: 0.50, confluenceScore: 50, zone: "$415 Support" },
-  { id: "5", symbol: "AMZN", name: "Amazon.com Inc", assetClass: "EQUITY", country: "US", price: 185.70, change: 0.33, volume: "1.0x", rsi: 51.0, sentiment: 0.50, confluenceScore: 50, zone: "$182 Support" },
-  { id: "6", symbol: "FFC", name: "Fauji Fertilizer Co", assetClass: "EQUITY", country: "PK", price: 168.20, change: 1.15, volume: "1.0x", rsi: 55.0, sentiment: 0.50, confluenceScore: 50, zone: "Rs. 165 Support" },
-  { id: "7", symbol: "ENGRO", name: "Engro Corporation", assetClass: "EQUITY", country: "PK", price: 345.50, change: 0.85, volume: "1.0x", rsi: 49.0, sentiment: 0.50, confluenceScore: 50, zone: "Rs. 340 Support" },
-  { id: "8", symbol: "SYS", name: "Systems Limited", assetClass: "EQUITY", country: "PK", price: 388.90, change: -1.20, volume: "1.0x", rsi: 38.5, sentiment: 0.50, confluenceScore: 50, zone: "Rs. 380 Support" },
-  { id: "9", symbol: "HUBC", name: "Hub Power Company", assetClass: "EQUITY", country: "PK", price: 124.60, change: 0.15, volume: "1.0x", rsi: 51.5, sentiment: 0.50, confluenceScore: 50, zone: "Rs. 122 Support" },
-  { id: "10", symbol: "LUCK", name: "Lucky Cement", assetClass: "EQUITY", country: "PK", price: 785.40, change: 1.45, volume: "1.0x", rsi: 58.0, sentiment: 0.50, confluenceScore: 50, zone: "Rs. 770 Support" },
-  { id: "11", symbol: "USOIL", name: "Crude Oil WTI", assetClass: "COMMODITY", country: "US", price: 78.30, change: -0.22, volume: "1.0x", rsi: 46.0, sentiment: 0.50, confluenceScore: 50, zone: "$76 Support" },
-  { id: "12", symbol: "UKOIL", name: "Crude Oil Brent", assetClass: "COMMODITY", country: "UK", price: 82.50, change: 0.10, volume: "1.0x", rsi: 48.0, sentiment: 0.50, confluenceScore: 50, zone: "$80 Support" },
-  { id: "13", symbol: "GOLD", name: "Gold Spot", assetClass: "COMMODITY", country: "GLOBAL", price: 2415.80, change: 0.78, volume: "1.0x", rsi: 55.0, sentiment: 0.50, confluenceScore: 50, zone: "$2,390 Zone" },
-  { id: "14", symbol: "SILVER", name: "Silver Spot", assetClass: "COMMODITY", country: "GLOBAL", price: 29.20, change: 0.45, volume: "1.0x", rsi: 52.0, sentiment: 0.50, confluenceScore: 50, zone: "$28 Support" },
+  { id: "1", symbol: "TSLA", name: "Tesla Inc", assetClass: "EQUITY", country: "US", price: 220.45, change: 1.85, volume: "1.0x", rsi: 48.0, sentiment: 0.50, zone: "$218 - $222 Support" },
+  { id: "2", symbol: "NVDA", name: "Nvidia Corp", assetClass: "EQUITY", country: "US", price: 122.10, change: 0.45, volume: "1.0x", rsi: 52.0, sentiment: 0.50, zone: "$118 - $128 Range" },
+  { id: "3", symbol: "AAPL", name: "Apple Inc", assetClass: "EQUITY", country: "US", price: 224.50, change: -0.42, volume: "1.0x", rsi: 44.5, sentiment: 0.50, zone: "$220 Support" },
+  { id: "4", symbol: "MSFT", name: "Microsoft Corp", assetClass: "EQUITY", country: "US", price: 420.30, change: 0.67, volume: "1.0x", rsi: 55.0, sentiment: 0.50, zone: "$415 Support" },
+  { id: "5", symbol: "AMZN", name: "Amazon.com Inc", assetClass: "EQUITY", country: "US", price: 185.70, change: 0.33, volume: "1.0x", rsi: 51.0, sentiment: 0.50, zone: "$182 Support" },
+  { id: "6", symbol: "FFC", name: "Fauji Fertilizer Co", assetClass: "EQUITY", country: "PK", price: 168.20, change: 1.15, volume: "1.0x", rsi: 55.0, sentiment: 0.50, zone: "Rs. 165 Support" },
+  { id: "7", symbol: "ENGRO", name: "Engro Corporation", assetClass: "EQUITY", country: "PK", price: 345.50, change: 0.85, volume: "1.0x", rsi: 49.0, sentiment: 0.50, zone: "Rs. 340 Support" },
+  { id: "8", symbol: "SYS", name: "Systems Limited", assetClass: "EQUITY", country: "PK", price: 388.90, change: -1.20, volume: "1.0x", rsi: 38.5, sentiment: 0.50, zone: "Rs. 380 Support" },
+  { id: "9", symbol: "HUBC", name: "Hub Power Company", assetClass: "EQUITY", country: "PK", price: 124.60, change: 0.15, volume: "1.0x", rsi: 51.5, sentiment: 0.50, zone: "Rs. 122 Support" },
+  { id: "10", symbol: "LUCK", name: "Lucky Cement", assetClass: "EQUITY", country: "PK", price: 785.40, change: 1.45, volume: "1.0x", rsi: 58.0, sentiment: 0.50, zone: "Rs. 770 Support" },
+  { id: "11", symbol: "USOIL", name: "Crude Oil WTI", assetClass: "COMMODITY", country: "US", price: 78.30, change: -0.22, volume: "1.0x", rsi: 46.0, sentiment: 0.50, zone: "$76 Support" },
+  { id: "12", symbol: "UKOIL", name: "Crude Oil Brent", assetClass: "COMMODITY", country: "UK", price: 82.50, change: 0.10, volume: "1.0x", rsi: 48.0, sentiment: 0.50, zone: "$80 Support" },
+  { id: "13", symbol: "GOLD", name: "Gold Spot", assetClass: "COMMODITY", country: "GLOBAL", price: 2415.80, change: 0.78, volume: "1.0x", rsi: 55.0, sentiment: 0.50, zone: "$2,390 Zone" },
+  { id: "14", symbol: "SILVER", name: "Silver Spot", assetClass: "COMMODITY", country: "GLOBAL", price: 29.20, change: 0.45, volume: "1.0x", rsi: 52.0, sentiment: 0.50, zone: "$28 Support" },
 ];
 
 const DEFAULT_RULES: AlertRule[] = [
@@ -77,9 +77,8 @@ const DEFAULT_RULES: AlertRule[] = [
 const DEFAULT_ALERTS: AlertPayload[] = [
   {
     symbol: "TSLA",
-    title: "TSLA — Bullish Reversal Confluence Triggered (Score: 94/100)",
+    title: "TSLA — Bullish Reversal Confluence Triggered",
     urgency: "BREAKING",
-    confluenceScore: 94,
     priceState: "$220.45 (Inside Support Zone $218 - $222)",
     volumeState: "2.8x 20-period Average (Volume Surge Verified)",
     technicalState: "RSI(14) 31.2 (Oversold Signal)",
@@ -90,25 +89,7 @@ const DEFAULT_ALERTS: AlertPayload[] = [
   },
 ];
 
-// ── Helper: compute dynamic confluence score and volume label ─────────────
 
-function computeConfluence(
-  rsi: number,
-  volumeSurge: number,
-): number {
-  let score = 0;
-  // RSI oversold/overbought contributes up to 40
-  if (rsi <= 30) score += 40;
-  else if (rsi <= 40) score += 30;
-  else if (rsi >= 70) score += 30;
-  else score += 10;
-  // Volume contributes up to 60
-  if (volumeSurge >= 4) score += 60;
-  else if (volumeSurge >= 2.5) score += 45;
-  else if (volumeSurge >= 1.5) score += 25;
-  else score += 10;
-  return Math.min(100, score);
-}
 
 // ── Main Dashboard Component ─────────────────────────────────────────────────
 
@@ -157,7 +138,6 @@ export default function Dashboard() {
               volume: "1.0x",
               rsi: 50.0,
               sentiment: 0.50,
-              confluenceScore: 50,
               zone: "Analyzing Support/Resistance...",
             }));
             return [...prev, ...newPlaceholders];
@@ -264,7 +244,6 @@ export default function Dashboard() {
             volume: "1.0x",
             rsi: 50.0,
             sentiment: 0.5,
-            confluenceScore: 50,
             zone: "Analyzing Support/Resistance...",
           }));
           return [...prev, ...newPlaceholders];
@@ -304,14 +283,12 @@ export default function Dashboard() {
         prev.map((a) => {
           if (a.symbol !== symbol) return a;
           const newRsi = tick.rsi14 ?? a.rsi;
-          const newConfluence = computeConfluence(newRsi, surge);
           return {
             ...a,
             price: tick.price,
             change: parseFloat(change.toFixed(2)),
             volume: `${surge.toFixed(1)}x`,
             rsi: newRsi,
-            confluenceScore: newConfluence,
             buyerSellerControl: tick.buyerSellerControl,
             timeframes: tick.timeframes,
           };

@@ -84,7 +84,7 @@ export function formatAlertMessage(payload: AlertPayload): string {
   return [
     `${urgencyEmoji} SENTIO TRADE CONFLUENCE ALERT`,
     ``,
-    `Asset: $${payload.symbol} (Score: ${payload.confluenceScore}/100)`,
+    `Asset: $${payload.symbol}`,
     `Title: ${payload.title}`,
     ``,
     `📍 What Happened:`,
