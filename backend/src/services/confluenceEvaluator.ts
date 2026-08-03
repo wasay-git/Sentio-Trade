@@ -230,7 +230,7 @@ export class ConfluenceEvaluator extends EventEmitter {
       volumeState: `${volumeSurge.toFixed(1)}x 20-period average`,
       technicalState: snapshot.rsi !== null ? `RSI(14) ${snapshot.rsi.toFixed(1)}` : 'N/A',
       newsContext: null,
-      whyItMatters: `${evaluation.matchedConditions.length} of ${rule.conditions.length} confluence conditions matched simultaneously.`,
+      whyItMatters: `Rule Hit: ${rule.name || 'Unnamed Rule'} (${evaluation.matchedConditions.join(', ')})`,
       historicalPrecedent: null,
       watchNext: `Monitor for continuation. Rule cooldown: ${rule.cooldownMinutes} minutes.`,
     };

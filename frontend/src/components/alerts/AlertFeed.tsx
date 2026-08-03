@@ -73,15 +73,7 @@ export function AlertFeed({ alerts: initialAlerts }: AlertFeedProps) {
               className="glass-panel relative flex flex-col justify-between border border-white/[0.05] p-5 hover:border-white/[0.09] transition-all duration-300 group overflow-hidden"
             >
               {/* Decorative top strip */}
-              <div
-                className={`absolute top-0 left-0 right-0 h-[2px] transition ${
-                  alert.urgency === "BREAKING"
-                    ? "bg-gradient-to-r from-red-500 to-amber-500"
-                    : alert.urgency === "WATCH"
-                    ? "bg-gradient-to-r from-indigo-500 to-cyan-500"
-                    : "bg-slate-700"
-                }`}
-              />
+              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-indigo-500 to-cyan-500" />
 
               {/* Header row */}
               <div className="flex items-start justify-between gap-4 mb-2.5">
@@ -89,17 +81,6 @@ export function AlertFeed({ alerts: initialAlerts }: AlertFeedProps) {
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-extrabold tracking-tight text-white">
                       ${alert.symbol}
-                    </span>
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider ${
-                        alert.urgency === "BREAKING"
-                          ? "bg-red-500/10 border border-red-500/20 text-red-400"
-                          : alert.urgency === "WATCH"
-                          ? "bg-indigo-500/10 border border-indigo-500/20 text-indigo-400"
-                          : "bg-slate-800 text-slate-400"
-                      }`}
-                    >
-                      {alert.urgency}
                     </span>
                   </div>
                   <h3 className="mt-1 text-sm font-semibold text-slate-300">{alert.title}</h3>
@@ -129,7 +110,7 @@ export function AlertFeed({ alerts: initialAlerts }: AlertFeedProps) {
               <div className="space-y-2 rounded-xl bg-black/25 border border-white/[0.03] p-3 text-xs leading-relaxed text-slate-400 mb-4">
                 <div>
                   <strong className="text-[10px] uppercase tracking-wider text-indigo-400 block mb-0.5">
-                    Why It Matters
+                    Rules Hit
                   </strong>
                   <p>{alert.whyItMatters}</p>
                 </div>

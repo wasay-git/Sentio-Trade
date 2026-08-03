@@ -178,7 +178,7 @@ export class NotificationQueueService {
           payload.title,
           payload.whyItMatters,
           sent,
-          payload.urgency,
+          null, // urgency removed
         ]
       );
 

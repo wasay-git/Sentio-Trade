@@ -21,9 +21,6 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
   const [emailAddress, setEmailAddress] = useState("");
   const [discordEnabled, setDiscordEnabled] = useState(false);
   const [discordWebhook, setDiscordWebhook] = useState("");
-  const [pushEnabled, setPushEnabled] = useState(true);
-  const [urgencyFilter, setUrgencyFilter] = useState<Urgency[]>(["BREAKING", "WATCH"]);
-  const [alertStrictness, setAlertStrictness] = useState(70);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -36,17 +33,10 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
       setEmailAddress(initialPreferences.emailAddress ?? "");
       setDiscordEnabled(initialPreferences.discordEnabled ?? false);
       setDiscordWebhook(initialPreferences.discordWebhook ?? "");
-      setPushEnabled(initialPreferences.pushEnabled ?? true);
-      setUrgencyFilter(initialPreferences.urgencyFilter ?? ["BREAKING", "WATCH"]);
-      setAlertStrictness(initialPreferences.alertStrictness ?? 70);
+      setDiscordEnabled(initialPreferences.discordEnabled ?? false);
+      setDiscordWebhook(initialPreferences.discordWebhook ?? "");
     }
   }, [initialPreferences]);
-
-  function toggleUrgency(u: Urgency) {
-    setUrgencyFilter((prev) =>
-      prev.includes(u) ? prev.filter((x) => x !== u) : [...prev, u]
-    );
-  }
 
   function handleSave() {
     const prefs = {
@@ -58,9 +48,6 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
       emailAddress: emailAddress || null,
       discordEnabled,
       discordWebhookUrl: discordWebhook || null,
-      pushEnabled,
-      urgencyFilter,
-      alertStrictness,
     };
     onSave(prefs);
     setSaved(true);
@@ -223,72 +210,7 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
         )}
       </div>
 
-      {/* Alert Preferences */}
-      <div className="glass-panel">
-        <h3 className="mb-4 font-bold text-white">Alert Preferences</h3>
 
-        {/* Urgency Filter */}
-        <div className="mb-5">
-          <label className="mb-2 block text-sm font-bold text-slate-400">
-            Receive alerts for urgency levels:
-          </label>
-          <div className="flex gap-2">
-            {(["BREAKING", "WATCH", "LOW"] as Urgency[]).map((u) => (
-              <button
-                key={u}
-                onClick={() => toggleUrgency(u)}
-                className={`rounded-lg border px-4 py-2 text-sm font-bold transition ${
-                  urgencyFilter.includes(u)
-                    ? u === "BREAKING"
-                      ? "border-red-500/40 bg-red-500/15 text-red-400"
-                      : u === "WATCH"
-                      ? "border-amber-500/40 bg-amber-500/15 text-amber-400"
-                      : "border-slate-500/40 bg-slate-500/15 text-slate-400"
-                    : "border-white/[0.07] text-slate-600"
-                }`}
-              >
-                {u}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Strictness Slider */}
-        <div className="mb-5">
-          <div className="mb-2 flex items-center justify-between">
-            <label className="text-sm font-bold text-slate-400">
-              Alert Strictness (Confluence Threshold)
-            </label>
-            <span className="font-mono text-lg font-bold text-cyan-400">{alertStrictness}%</span>
-          </div>
-          <input
-            type="range"
-            min={30}
-            max={100}
-            step={5}
-            value={alertStrictness}
-            onChange={(e) => setAlertStrictness(Number(e.target.value))}
-            className="w-full accent-cyan-500"
-          />
-          <div className="mt-1 flex justify-between text-xs text-slate-600">
-            <span>More alerts (30%)</span>
-            <span>Fewer, higher-quality (100%)</span>
-          </div>
-        </div>
-
-        {/* In-App Push */}
-        <label className="flex cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            checked={pushEnabled}
-            onChange={() => setPushEnabled(!pushEnabled)}
-            className="accent-cyan-500"
-          />
-          <span className="text-sm text-slate-400">
-            Enable in-app push notifications (browser / WebSocket)
-          </span>
-        </label>
-      </div>
 
       {/* Save Button */}
       <div className="flex justify-end">

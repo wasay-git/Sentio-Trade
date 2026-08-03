@@ -206,9 +206,6 @@ export default function Dashboard() {
                 emailAddress: data.email_address ?? data.emailAddress ?? "",
                 discordEnabled: data.discord_enabled ?? data.discordEnabled ?? false,
                 discordWebhook: data.discord_webhook_url ?? data.discordWebhookUrl ?? "",
-                pushEnabled: data.push_enabled ?? data.pushEnabled ?? true,
-                urgencyFilter: data.urgency_filter ?? data.urgencyFilter ?? ["BREAKING", "WATCH"],
-                alertStrictness: data.alert_strictness ?? data.alertStrictness ?? 70,
               };
               setPreferences(mapped);
             }
