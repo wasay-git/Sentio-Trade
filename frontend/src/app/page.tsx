@@ -254,6 +254,29 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
+    // Clear legacy non-crypto assets from browser local storage watchlist
+    if (typeof window !== "undefined") {
+      const local = localStorage.getItem("sentio_watchlist");
+      if (local) {
+        try {
+          const symbols = JSON.parse(local);
+          const hasNonCrypto = symbols.some((sym: string) =>
+            ["TSLA", "AAPL", "NVDA", "GOLD", "USOIL"].includes(sym.toUpperCase())
+          );
+          if (hasNonCrypto) {
+            console.log("[Storage] Purged non-crypto stocks from local watchlist.");
+            const cleaned = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "POLUSDT"];
+            localStorage.setItem("sentio_watchlist", JSON.stringify(cleaned));
+            setWatchlistSymbols(cleaned);
+          }
+        } catch (e) {
+          console.error("[Storage] Watchlist parse failed:", e);
+        }
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     loadUserData();
   }, [loadUserData]);
 

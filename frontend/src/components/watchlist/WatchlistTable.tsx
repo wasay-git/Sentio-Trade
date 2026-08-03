@@ -94,7 +94,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="h-3 w-3">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 111.083.985l-.04.025m-.006 1.776l-.005-.008a.855.855 0 00-.518-.216m0 0a.75.75 0 100 1.5h.008a.75.75 0 00.502-.195m-1.09-3.924a1.875 1.875 0 113.75 0 1.875 1.875 0 01-3.75 0zM12 21a9 9 0 100-18 9 9 0 000 18z" />
                         </svg>
-                        <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-56 -translate-x-1/2 rounded-lg border border-white/[0.08] bg-slate-900 p-2.5 text-[10px] font-medium normal-case leading-normal text-slate-300 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        <div className="pointer-events-none absolute top-full left-1/2 z-50 mt-1.5 w-56 -translate-x-1/2 rounded-lg border border-white/[0.08] bg-slate-900 p-2.5 text-[10px] font-medium normal-case leading-normal text-slate-300 shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                           {h.tooltip}
                         </div>
                       </div>
