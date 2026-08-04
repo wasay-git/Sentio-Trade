@@ -91,7 +91,7 @@ async function getUserWatchlistSymbols(userId: string): Promise<string[]> {
   } catch (err: any) {
     console.warn(`[WS] Failed to load watchlist for user ${userId}:`, err.message);
   }
-  return ['TSLA', 'AAPL', 'NVDA', 'GOLD', 'USOIL']; // Default fallback
+  return ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'ADAUSDT']; // Default fallback
 }
 
 
