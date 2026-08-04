@@ -237,8 +237,8 @@ export function RuleBuilderModal({
                       : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/10"
                   }`}
                 >
-                  <span className="text-xs font-bold">All conditions hit (AND)</span>
-                  <span className="text-[0.62rem] text-slate-500 font-medium">Triggers only when every setting aligns</span>
+                  <span className="text-xs font-bold">All conditions must meet</span>
+                  <span className="text-[0.62rem] text-slate-500 font-medium">Triggers only when every setting matches</span>
                 </button>
                 <button
                   type="button"
@@ -249,8 +249,8 @@ export function RuleBuilderModal({
                       : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/10"
                   }`}
                 >
-                  <span className="text-xs font-bold">Only 1 condition hits (OR)</span>
-                  <span className="text-[0.62rem] text-slate-500 font-medium">Triggers as soon as any setting is met</span>
+                  <span className="text-xs font-bold">Only 1 condition needs to meet</span>
+                  <span className="text-[0.62rem] text-slate-500 font-medium">Triggers as soon as any single setting matches</span>
                 </button>
               </div>
             </div>

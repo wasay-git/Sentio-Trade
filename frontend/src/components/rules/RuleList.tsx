@@ -88,7 +88,7 @@ export function RuleList({ rules, onToggle, onDelete, onCreateNew }: RuleListPro
                 <span key={i} className="flex items-center gap-2">
                   {i > 0 && (
                     <span className="rounded bg-indigo-500/10 border border-indigo-500/25 px-1.5 py-0.5 text-[0.68rem] font-extrabold uppercase text-indigo-400">
-                      {r.confluenceOperator === 'OR' ? 'OR' : 'AND'}
+                      {r.confluenceOperator === 'OR' ? 'or' : 'and'}
                     </span>
                   )}
                   <span className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-1.5 text-xs text-slate-300 font-semibold shadow-sm">

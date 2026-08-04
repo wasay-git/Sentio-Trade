@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Logo } from "@/components/layout/Logo";
 
 interface MockAlert {
   timestamp: string;
@@ -78,7 +79,7 @@ export default function LandingPage() {
           timestamp: timeStr,
           symbol: "BTCUSDT",
           ruleName: triggered ? "Confluence Setup Detected" : "Incomplete Confluence",
-          conditions: activeConditions.join(` ${operator} `) || "No conditions enabled",
+          conditions: activeConditions.join(operator === "AND" ? ", and " : ", or ") || "No conditions enabled",
           result: triggered ? "TRIGGERED" : "NO_TRIGGER",
           price: "$63,820.00"
         },
@@ -117,13 +118,11 @@ export default function LandingPage() {
       <header className="sticky top-0 z-50 w-full border-b border-[#243e30]/80 bg-[#080a08]/95 px-6 py-4 backdrop-blur">
         <div className="mx-auto max-w-7xl flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#a3b18a] font-serif text-sm font-black text-[#0f1711] shadow-md">
-              ST
-            </div>
-            <div>
-              <h1 className="text-md font-serif font-black text-white leading-none">Sentio Trade</h1>
-              <span className="text-[9px] font-bold text-[#a3b18a] tracking-widest uppercase font-mono">QUANTUM CORE</span>
-            </div>
+          <Logo className="h-9 w-9" />
+          <div>
+            <h1 className="text-md font-serif font-black text-white leading-none">Sentio Trade</h1>
+            <span className="text-[9px] font-bold text-[#a3b18a] tracking-widest uppercase font-mono">QUANTUM CORE</span>
+          </div>
           </div>
 
           <nav className="hidden md:flex items-center gap-8 text-[11px] font-bold uppercase tracking-wider text-[#adc1b1]">
@@ -152,9 +151,7 @@ export default function LandingPage() {
 
       {/* Hero Section */}
       <section className="relative mx-auto max-w-7xl px-6 pt-24 pb-20 text-center border-b border-[#243e30]/80">
-        <div className="inline-flex items-center gap-2 rounded-full border border-[#a3b18a]/30 bg-white/[0.02] px-4 py-1 text-[10px] font-bold text-[#a3b18a] tracking-wider uppercase mb-8 shadow-sm font-mono">
-          System Live
-        </div>
+
 
         <h2 className="mx-auto max-w-4xl text-4xl sm:text-5xl lg:text-6xl font-serif font-normal tracking-tight text-white leading-[1.2] mb-6">
           Travel and expense, at the speed <br />
@@ -183,9 +180,6 @@ export default function LandingPage() {
             {/* Terminal Header */}
             <div className="flex items-center justify-between border-b border-[#243e30] bg-white/[0.02] px-5 py-3">
               <span className="text-[10px] font-bold text-[#adc1b1] uppercase tracking-widest font-mono">Confluence Simulator</span>
-              <div className="border border-[#a3b18a]/40 bg-[#a3b18a]/10 px-2 py-0.5 text-[9px] font-bold text-[#a3b18a] tracking-wider uppercase rounded font-mono">
-                Socket Online
-              </div>
             </div>
 
             {/* Sandbox Split Panel */}
@@ -267,20 +261,24 @@ export default function LandingPage() {
                 </div>
 
                 {/* Confluence logic switch */}
-                <div className="pt-2 flex items-center justify-between border-t border-[#243e30]">
-                  <span className="text-[9px] font-bold text-[#adc1b1] uppercase tracking-wider font-mono">Operator</span>
-                  <div className="flex bg-white/[0.02] border border-[#243e30] p-0.5 rounded">
+                <div className="pt-2 flex flex-col gap-2 border-t border-[#243e30]">
+                  <span className="text-[9px] font-bold text-[#adc1b1] uppercase tracking-wider font-mono">Trigger alert rule when:</span>
+                  <div className="grid grid-cols-1 gap-2">
                     <button 
                       onClick={() => setOperator("AND")}
-                      className={`px-2.5 py-1 text-[9px] font-bold uppercase transition rounded font-mono ${operator === "AND" ? "bg-[#a3b18a] text-[#0f1711]" : "text-slate-400"}`}
+                      className={`px-3 py-2 text-[10px] font-bold uppercase text-left transition rounded border font-mono ${
+                        operator === "AND" ? "bg-[#a3b18a] text-[#0f1711] border-[#a3b18a]" : "text-slate-400 border-[#243e30]"
+                      }`}
                     >
-                      AND
+                      All conditions must meet
                     </button>
                     <button 
                       onClick={() => setOperator("OR")}
-                      className={`px-2.5 py-1 text-[9px] font-bold uppercase transition rounded font-mono ${operator === "OR" ? "bg-[#a3b18a] text-[#0f1711]" : "text-slate-400"}`}
+                      className={`px-3 py-2 text-[10px] font-bold uppercase text-left transition rounded border font-mono ${
+                        operator === "OR" ? "bg-[#a3b18a] text-[#0f1711] border-[#a3b18a]" : "text-slate-400 border-[#243e30]"
+                      }`}
                     >
-                      OR
+                      Only 1 condition needs to meet
                     </button>
                   </div>
                 </div>
@@ -327,10 +325,7 @@ export default function LandingPage() {
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-[#243e30] text-[9px] text-[#adc1b1]/50 flex justify-between uppercase font-mono">
-                  <span>Stream Status: Online</span>
-                  <span>Latency: 18ms</span>
-                </div>
+
               </div>
 
             </div>
@@ -531,7 +526,7 @@ export default function LandingPage() {
       <footer className="border-t border-[#243e30] py-8 text-center text-[10px] text-[#adc1b1]/40 bg-[#070b09]">
         <div className="mx-auto max-w-7xl px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-300">ST</span>
+            <Logo className="h-6 w-6" />
             <span>&copy; {new Date().getFullYear()} Sentio Trade. All rights reserved.</span>
           </div>
         </div>
