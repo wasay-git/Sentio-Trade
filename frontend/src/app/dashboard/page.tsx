@@ -156,7 +156,7 @@ export default function Dashboard() {
           const formattedAlerts: AlertPayload[] = dbAlerts.map((a: any) => ({
             id: a.id,
             symbol: a.asset_symbol,
-            title: a.alert_title,
+            title: a.alert_title.replace(/\s*\(Score:\s*\d+\/\d+\)/gi, ""),
             urgency: a.urgency,
             priceState: `$${parseFloat(a.trigger_price).toFixed(2)}`,
             volumeState: a.trigger_volume ? `${parseFloat(a.trigger_volume).toFixed(1)}x` : "N/A",
@@ -280,21 +280,7 @@ export default function Dashboard() {
 
   const { isConnected } = useWebSocket(user?.id || null, handleWsMessage);
 
-  // Simulate Event — call backend POST /api/simulate
-  async function handleSimulateEvent() {
-    try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"}/simulate`,
-        { method: "POST", headers: { "Content-Type": "application/json" } }
-      );
-      const body = await res.json();
-      console.log("[Simulate]", body.message);
-      // Alerts will arrive via WebSocket — switch to alerts tab to watch
-      setActiveTab("alerts");
-    } catch (err) {
-      console.error("[Simulate] Failed:", err);
-    }
-  }
+
 
   function handleCreateRuleFromWatchlist(symbol: string) {
     setRuleDefaultSymbol(symbol);
@@ -461,14 +447,7 @@ export default function Dashboard() {
         <div className="fade-in" key={activeTab}>
           {activeTab === "radar" && (
             <div className="flex flex-col gap-4">
-              <div className="flex justify-between items-center">
-                {/* Event Simulation controls inside Watchlist area */}
-                <button
-                  onClick={handleSimulateEvent}
-                  className="rounded-lg bg-indigo-500/10 border border-indigo-500/30 px-4 py-2 text-xs font-bold text-indigo-400 hover:bg-indigo-500/25 hover:scale-[1.01] transition duration-200"
-                >
-                  Simulate Event
-                </button>
+              <div className="flex justify-end items-center">
                 <button
                   onClick={() => setIsWatchlistModalOpen(true)}
                   className="rounded-lg bg-cyan-500/[0.08] border border-cyan-400/30 px-4 py-2 text-xs font-bold text-cyan-400 hover:bg-cyan-500/20 transition hover:scale-[1.01]"
@@ -492,7 +471,7 @@ export default function Dashboard() {
             />
           )}
 
-          {activeTab === "alerts" && <AlertFeed alerts={alerts} />}
+          {activeTab === "alerts" && <AlertFeed alerts={alerts} rules={rules} />}
 
           {activeTab === "settings" && (
             <SettingsPanel initialPreferences={preferences} onSave={handleSavePreferences} />

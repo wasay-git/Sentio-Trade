@@ -26,7 +26,6 @@ import alertRoutes from './routes/alerts.js';
 import authRoutes from './routes/auth.js';
 import watchlistRoutes from './routes/watchlists.js';
 import preferenceRoutes from './routes/preferences.js';
-import { createSimulateRouter } from './routes/simulate.js';
 
 import type { MarketTick } from './types/index.js';
 
@@ -63,7 +62,6 @@ app.use('/api/rules', ruleRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/watchlists', watchlistRoutes);
 app.use('/api/preferences', preferenceRoutes);
-app.use('/api/simulate', createSimulateRouter(confluenceEvaluator));
 
 // ── WebSocket Server (Real-time tick stream to frontend clients) ───────────
 

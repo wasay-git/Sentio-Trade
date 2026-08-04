@@ -232,7 +232,7 @@ export class ConfluenceEvaluator extends EventEmitter {
       newsContext: null,
       whyItMatters: `Rule Hit: ${rule.name || 'Unnamed Rule'} (${evaluation.matchedConditions.join(', ')})`,
       historicalPrecedent: null,
-      watchNext: `Monitor for continuation. Rule cooldown: ${rule.cooldownMinutes} minutes.`,
+      watchNext: `Rule cooldown: ${rule.cooldownMinutes} minutes.`,
     };
   }
 

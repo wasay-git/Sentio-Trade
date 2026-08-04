@@ -5,14 +5,71 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import type { AlertPayload } from "@/lib/types";
+import type { AlertPayload, AlertRule } from "@/lib/types";
 import { api } from "@/lib/api";
 
 interface AlertFeedProps {
   alerts: AlertPayload[];
+  rules?: AlertRule[];
 }
 
-export function AlertFeed({ alerts: initialAlerts }: AlertFeedProps) {
+function getMatchedConditionsText(alert: AlertPayload, rules?: AlertRule[]): string {
+  const rule = rules?.find((r) => r.assetSymbol === alert.symbol);
+  const matchedText: string[] = [];
+
+  if (rule) {
+    const price = parseFloat(alert.priceState.replace(/[^0-9.]/g, "")) || 0;
+    const volume = parseFloat(alert.volumeState.replace(/[^0-9.]/g, "")) || 0;
+    
+    let rsi: number | null = null;
+    const rsiMatch = alert.technicalState.match(/RSI\(\d+\)\s*([0-9.]+)/i);
+    if (rsiMatch) {
+      rsi = parseFloat(rsiMatch[1]);
+    }
+
+    rule.conditions.forEach((c) => {
+      if (c.type === "PRICE_ZONE" && price >= c.params.min && price <= c.params.max) {
+        matchedText.push(`Price inside zone ($${c.params.min} - $${c.params.max})`);
+      } else if (c.type === "PRICE_ABOVE" && price >= c.params.value) {
+        matchedText.push(`Price above $${c.params.value}`);
+      } else if (c.type === "PRICE_BELOW" && price <= c.params.value) {
+        matchedText.push(`Price below $${c.params.value}`);
+      } else if (c.type === "VOLUME_SPIKE" && volume >= c.params.multiplier) {
+        matchedText.push(`Volume surge of ${volume.toFixed(1)}x (threshold: ${c.params.multiplier}x)`);
+      } else if (c.type === "RSI_THRESHOLD" && rsi !== null) {
+        const op = c.params.operator || "<=";
+        const val = c.params.value;
+        if (op === "<=" && rsi <= val) {
+          matchedText.push(`RSI(14) of ${rsi.toFixed(1)} is <= ${val}`);
+        } else if (op === ">=" && rsi >= val) {
+          matchedText.push(`RSI(14) of ${rsi.toFixed(1)} is >= ${val}`);
+        }
+      } else if (c.type === "EMA_CROSSOVER") {
+        matchedText.push("EMA Trend crossover matched");
+      } else if (c.type === "MACD_CROSSOVER") {
+        matchedText.push("MACD Momentum crossover matched");
+      } else if (c.type === "BOLLINGER_BAND_BREAKOUT") {
+        matchedText.push("Bollinger Band breakout condition matched");
+      }
+    });
+  }
+
+  if (matchedText.length === 0) {
+    const fallbackMatch = alert.whyItMatters.match(/\(([^)]+)\)/);
+    if (fallbackMatch) {
+      return fallbackMatch[1].split(",").map((s) => s.trim()).join(", ");
+    }
+    // Clean old generic alert body text
+    if (alert.whyItMatters.includes("confluence conditions matched")) {
+      return "Confluence parameters matched.";
+    }
+    return alert.whyItMatters;
+  }
+
+  return matchedText.join(", ");
+}
+
+export function AlertFeed({ alerts: initialAlerts, rules }: AlertFeedProps) {
   const [alerts, setAlerts] = useState<AlertPayload[]>(initialAlerts);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
 
@@ -112,7 +169,7 @@ export function AlertFeed({ alerts: initialAlerts }: AlertFeedProps) {
                   <strong className="text-[10px] uppercase tracking-wider text-indigo-400 block mb-0.5">
                     Rules Hit
                   </strong>
-                  <p>{alert.whyItMatters}</p>
+                  <p>{getMatchedConditionsText(alert, rules)}</p>
                 </div>
                 {alert.newsContext && (
                   <div className="border-t border-white/[0.04] pt-2 mt-2">
@@ -122,12 +179,6 @@ export function AlertFeed({ alerts: initialAlerts }: AlertFeedProps) {
                     <p>{alert.newsContext}</p>
                   </div>
                 )}
-                <div className="border-t border-white/[0.04] pt-2 mt-2">
-                  <strong className="text-[10px] uppercase tracking-wider text-slate-500 block mb-0.5">
-                    Next Resistance Target / Cooldown Action
-                  </strong>
-                  <p>{alert.watchNext}</p>
-                </div>
               </div>
 
               {/* User feedback row */}
