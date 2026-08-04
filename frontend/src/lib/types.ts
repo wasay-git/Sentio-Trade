@@ -70,7 +70,7 @@ export interface AlertRule {
   conditions: RuleCondition[];
   confluenceOperator: 'AND' | 'OR';
   channels: ChannelType[];
-  urgencyFilter: Urgency[];
+  urgencyFilter?: Urgency[];
   cooldownMinutes: number;
 }
 
@@ -78,7 +78,7 @@ export interface AlertPayload {
   id?: string;
   symbol: string;
   title: string;
-  urgency: Urgency;
+  urgency?: Urgency;
   priceState: string;
   volumeState: string;
   technicalState: string;

@@ -97,17 +97,6 @@ export function RuleList({ rules, onToggle, onDelete, onCreateNew }: RuleListPro
                 </span>
               ))}
             </div>
-
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {r.urgencyFilter.map((u) => (
-                <span
-                  key={u}
-                  className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[0.7rem] font-bold text-amber-400"
-                >
-                  {u}
-                </span>
-              ))}
-            </div>
           </div>
         ))}
       </div>

@@ -59,33 +59,32 @@ const DEFAULT_ASSETS: LiveAssetState[] = [
 const DEFAULT_RULES: AlertRule[] = [
   {
     id: "r1",
-    assetSymbol: "TSLA",
-    name: "TSLA Confluence Stack",
+    assetSymbol: "BTCUSDT",
+    name: "BTCUSDT Confluence Stack",
     isEnabled: true,
     conditions: [
-      { type: "PRICE_ZONE", params: { min: 218, max: 222 } },
+      { type: "PRICE_ZONE", params: { min: 62000, max: 64000 } },
       { type: "VOLUME_SPIKE", params: { multiplier: 2.5 } },
       { type: "RSI_THRESHOLD", params: { value: 35, operator: "<=" } },
     ],
     confluenceOperator: "AND",
     channels: ["TELEGRAM", "WHATSAPP", "EMAIL", "IN_APP"],
-    urgencyFilter: ["BREAKING", "WATCH"],
     cooldownMinutes: 60,
   },
 ];
 
 const DEFAULT_ALERTS: AlertPayload[] = [
   {
-    symbol: "TSLA",
-    title: "TSLA — Bullish Reversal Confluence Triggered",
-    urgency: "BREAKING",
-    priceState: "$220.45 (Inside Support Zone $218 - $222)",
-    volumeState: "2.8x 20-period Average (Volume Surge Verified)",
-    technicalState: "RSI(14) 31.2 (Oversold Signal)",
-    newsContext: "Tesla Receives European Regulatory Clearance for FSD Expansion (+0.82 Sentiment)",
-    whyItMatters: "Triple confluence of support bounce + oversold RSI + high-impact regulatory approval.",
-    historicalPrecedent: "In past 24 months, 10/12 similar setups delivered avg +4.82% 3-day gain (83.3% win rate).",
-    watchNext: "Resistance target: $232.00. Invalidation stop below $216.50.",
+    symbol: "BTCUSDT",
+    title: "BTCUSDT — Confluence Signal Triggered",
+    urgency: "WATCH",
+    priceState: "$63,815.70",
+    volumeState: "2.8x 20-period Average",
+    technicalState: "RSI(14) 31.2",
+    newsContext: null,
+    whyItMatters: "Rule Hit: BTCUSDT Confluence Stack (Price inside zone, Volume Spike)",
+    historicalPrecedent: null,
+    watchNext: "Resistance target: $66,000. Cooldown active.",
   },
 ];
 
