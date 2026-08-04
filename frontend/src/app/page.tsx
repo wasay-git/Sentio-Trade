@@ -348,7 +348,6 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {/* Feature 1 */}
             <div className="border border-[#243e30] bg-[#112017]/85 p-6 hover:border-[#a3b18a]/40 transition duration-300 rounded-xl">
-              <div className="text-xs font-bold text-[#a3b18a] mb-2 font-mono">01 //</div>
               <h4 className="text-sm font-serif font-bold text-white uppercase tracking-wider mb-2">Confluence Logic</h4>
               <p className="text-[11px] leading-relaxed text-[#adc1b1] font-sans">
                 Configure multiple evaluation filters (AND/OR logic) across price ranges, oscillators, and moving averages.
@@ -357,7 +356,6 @@ export default function LandingPage() {
 
             {/* Feature 2 */}
             <div className="border border-[#243e30] bg-[#112017]/85 p-6 hover:border-[#a3b18a]/40 transition duration-300 rounded-xl">
-              <div className="text-xs font-bold text-[#a3b18a] mb-2 font-mono">02 //</div>
               <h4 className="text-sm font-serif font-bold text-white uppercase tracking-wider mb-2">Websocket Ingest</h4>
               <p className="text-[11px] leading-relaxed text-[#adc1b1] font-sans">
                 Connected directly to Binance spot websockets for sub-millisecond price and volume evaluation.
@@ -366,7 +364,6 @@ export default function LandingPage() {
 
             {/* Feature 3 */}
             <div className="border border-[#243e30] bg-[#112017]/85 p-6 hover:border-[#a3b18a]/40 transition duration-300 rounded-xl">
-              <div className="text-xs font-bold text-[#a3b18a] mb-2 font-mono">03 //</div>
               <h4 className="text-sm font-serif font-bold text-white uppercase tracking-wider mb-2">Route Gateways</h4>
               <p className="text-[11px] leading-relaxed text-[#adc1b1] font-sans">
                 Dispatches matched alerts immediately to Telegram, WhatsApp, Email, or Discord webhook configurations.
@@ -375,7 +372,6 @@ export default function LandingPage() {
 
             {/* Feature 4 */}
             <div className="border border-[#243e30] bg-[#112017]/85 p-6 hover:border-[#a3b18a]/40 transition duration-300 rounded-xl">
-              <div className="text-xs font-bold text-[#a3b18a] mb-2 font-mono">04 //</div>
               <h4 className="text-sm font-serif font-bold text-white uppercase tracking-wider mb-2">Accuracy Logs</h4>
               <p className="text-[11px] leading-relaxed text-[#adc1b1] font-sans">
                 View rule history and record user feedback logs to track trigger performance.
