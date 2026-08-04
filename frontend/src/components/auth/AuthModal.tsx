@@ -94,19 +94,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
     }
   }
 
-  function handleDemoBypass() {
-    const mockUser = {
-      id: "demo-user",
-      email: loginEmail || "demo@sentiotrade.io",
-      fullName: registerFullName || "Demo Trader",
-      tier: "PRO",
-    };
-    localStorage.setItem("sentio_token", "demo-token");
-    localStorage.setItem("sentio_user", JSON.stringify(mockUser));
-    setUser(mockUser);
-    onAuthSuccess("demo-token", mockUser);
-    onClose();
-  }
+
 
   function handleLogout() {
     localStorage.removeItem("sentio_token");
@@ -124,21 +112,14 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             {tab === "profile" ? "Trader Account" : "Access Sentio Engine"}
           </h2>
-          <button onClick={onClose} className="text-xl text-white hover:text-rose-400">X</button>
+          {tab === "profile" && (
+            <button onClick={onClose} className="text-xl text-white hover:text-rose-400">X</button>
+          )}
         </div>
 
         {error && (
-          <div className="mb-4 rounded-lg bg-rose-500/10 border border-rose-500/30 p-3 text-xs text-rose-400 font-semibold space-y-2">
-            <div>{error}</div>
-            <div className="pt-1.5 border-t border-rose-500/20 text-right">
-              <button
-                type="button"
-                onClick={handleDemoBypass}
-                className="text-cyan-400 hover:text-cyan-300 font-extrabold transition underline cursor-pointer text-[10px]"
-              >
-                Bypass &amp; Use Offline Demo Mode instead
-              </button>
-            </div>
+          <div className="mb-4 rounded-lg bg-rose-500/10 border border-rose-500/30 p-3 text-xs text-rose-400 font-semibold">
+            {error}
           </div>
         )}
 
@@ -234,7 +215,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-4 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 py-2.5 text-sm font-bold text-white shadow-[var(--glow-indigo)] transition hover:brightness-110 disabled:opacity-50"
+                className="w-full mt-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 py-2.5 text-sm font-bold text-white transition disabled:opacity-50"
               >
                 {loading ? "Connecting..." : tab === "login" ? "Sign In" : "Create Account"}
               </button>

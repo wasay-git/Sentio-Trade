@@ -200,44 +200,10 @@ export default function Dashboard() {
         }
       } else {
         setUser(null);
-        setRules(DEFAULT_RULES);
-        setAlerts(DEFAULT_ALERTS);
+        setRules([]);
+        setAlerts([]);
         setPreferences(null);
-
-        // Automatically prompt for Sign In / Sign Up on first load if requested by url query params or default
-        if (typeof window !== "undefined") {
-          const params = new URLSearchParams(window.location.search);
-          const action = params.get("action");
-          if (action === "login" || action === "signup" || !storedUser) {
-            setIsAuthOpen(true);
-          }
-        }
-
-        // Fallback for guest mode (local storage)
-        const local = localStorage.getItem("sentio_watchlist");
-        const symbols = local ? JSON.parse(local) : ["BTCUSDT", "ETHUSDT", "SOLUSDT"];
-        setWatchlistSymbols(symbols);
-        
-        setAssets((prev) => {
-          const currentSymbols = prev.map((a) => a.symbol);
-          const missing = symbols.filter((sym: string) => !currentSymbols.includes(sym));
-          if (missing.length === 0) return prev;
-          
-          const newPlaceholders = missing.map((sym: string, index: number) => ({
-            id: `w-${Date.now()}-${index}`,
-            symbol: sym,
-            name: `Spot Crypto (${sym})`,
-            assetClass: "CRYPTO" as any,
-            country: "GLOBAL",
-            price: 0,
-            change: 0,
-            volume: "1.0x",
-            rsi: 50.0,
-            sentiment: 0.5,
-            zone: "Analyzing Support/Resistance...",
-          }));
-          return [...prev, ...newPlaceholders];
-        });
+        setIsAuthOpen(true);
       }
     } catch (err) {
       console.error("[Auth] Failed to sync data:", err);
@@ -501,7 +467,7 @@ export default function Dashboard() {
                   onClick={handleSimulateEvent}
                   className="rounded-lg bg-indigo-500/10 border border-indigo-500/30 px-4 py-2 text-xs font-bold text-indigo-400 hover:bg-indigo-500/25 hover:scale-[1.01] transition duration-200"
                 >
-                  ⚡ Simulate Event
+                  Simulate Event
                 </button>
                 <button
                   onClick={() => setIsWatchlistModalOpen(true)}

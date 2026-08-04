@@ -40,8 +40,8 @@ export function AlertFeed({ alerts: initialAlerts }: AlertFeedProps) {
   if (!alerts || alerts.length === 0) {
     return (
       <div className="glass-panel text-center py-12">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-slate-500/10 text-slate-400">
-          🔔
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-slate-800 bg-white/[0.01] text-xs font-bold text-slate-500">
+          00
         </div>
         <h3 className="mb-1 text-sm font-bold text-slate-200">No triggered alerts</h3>
         <p className="text-xs text-slate-500 max-w-xs mx-auto">
@@ -142,21 +142,21 @@ export function AlertFeed({ alerts: initialAlerts }: AlertFeedProps) {
                         disabled={isSubmitting}
                         className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-400 transition hover:bg-emerald-500 hover:text-white disabled:opacity-50"
                       >
-                        💰 Made Money
+                        Made Money
                       </button>
                       <button
                         onClick={() => handleFeedback(alert.id!, "SAVED_LOSS")}
                         disabled={isSubmitting}
                         className="rounded-lg bg-blue-500/10 border border-blue-500/20 px-3 py-1.5 text-xs font-bold text-blue-400 transition hover:bg-blue-500 hover:text-white disabled:opacity-50"
                       >
-                        🛡️ Saved Loss
+                        Saved Loss
                       </button>
                       <button
                         onClick={() => handleFeedback(alert.id!, "NOT_HELPFUL")}
                         disabled={isSubmitting}
                         className="rounded-lg bg-red-500/10 border border-red-500/20 px-3 py-1.5 text-xs font-bold text-red-400 transition hover:bg-red-500 hover:text-white disabled:opacity-50"
                       >
-                        ❌ Not Helpful
+                        Not Helpful
                       </button>
                     </div>
                   ) : (
@@ -171,9 +171,9 @@ export function AlertFeed({ alerts: initialAlerts }: AlertFeedProps) {
                             : "bg-red-500/10 border-red-500/30 text-red-400"
                         }`}
                       >
-                        {alert.userFeedback === "MADE_MONEY" && "💰 Reported: Made Money"}
-                        {alert.userFeedback === "SAVED_LOSS" && "🛡️ Reported: Saved Loss"}
-                        {alert.userFeedback === "NOT_HELPFUL" && "❌ Reported: Not Helpful"}
+                        {alert.userFeedback === "MADE_MONEY" && "Reported: Made Money"}
+                        {alert.userFeedback === "SAVED_LOSS" && "Reported: Saved Loss"}
+                        {alert.userFeedback === "NOT_HELPFUL" && "Reported: Not Helpful"}
                       </span>
                     </div>
                   )
