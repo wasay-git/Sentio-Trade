@@ -31,10 +31,10 @@ export default function LandingPage() {
     {
       timestamp: "10:14:05",
       symbol: "BTCUSDT",
-      ruleName: "Support Bounce Rule",
+      ruleName: "Support Bounce Setup",
       conditions: "RSI(14) <= 30.0 AND Volume Surge >= 2.5x",
       result: "TRIGGERED",
-      price: "$63,815.00"
+      price: "$98,420.00"
     }
   ]);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -81,7 +81,7 @@ export default function LandingPage() {
           ruleName: triggered ? "Confluence Setup Detected" : "Incomplete Confluence",
           conditions: activeConditions.join(operator === "AND" ? ", and " : ", or ") || "No conditions enabled",
           result: triggered ? "TRIGGERED" : "NO_TRIGGER",
-          price: "$63,820.00"
+          price: "$98,450.00"
         },
         ...prev.slice(0, 4)
       ]);
@@ -91,8 +91,12 @@ export default function LandingPage() {
 
   const faqs = [
     {
-      q: "Is there any software to install to run Sentio Trade?",
-      a: "No, Sentio Trade runs entirely in your browser. All real-time streams are processed in the cloud, and rules are evaluated instantly against live market feeds. You simply sign in to start tracking."
+      q: "How does this differ from setting a price alarm on TradingView?",
+      a: "TradingView price alerts only track a single price point or indicator line. Sentio Trade is a multi-indicator confluence engine. It checks multiple conditions simultaneously (e.g. Price inside zone AND RSI oversold AND EMA trend bullish) across different timeframes before sending an alert, filtering out 90% of false alarms."
+    },
+    {
+      q: "Can I connect my exchange keys to execute trades?",
+      a: "No. Sentio Trade is specifically designed as a non-custodial, high-flexibility alert system. We never ask for your API private keys or fund access, keeping your trading capital 100% secure from external hacks."
     },
     {
       q: "Where is the streaming market data sourced from?",
@@ -101,10 +105,6 @@ export default function LandingPage() {
     {
       q: "How does the confluence logic execution work?",
       a: "Traditional tools only trigger alerts on a single indicator. Sentio Trade evaluates logical operators (AND/OR) across multiple parameters simultaneously, notifying you only when your specific criteria match."
-    },
-    {
-      q: "Can I route alerts to custom servers?",
-      a: "Yes. Once rules are configured, Sentio Trade routes payloads to your Discord Webhooks, Telegram bot channels, Twilio-linked WhatsApp setups, or SMTP email accounts."
     }
   ];
 
@@ -118,18 +118,18 @@ export default function LandingPage() {
       <header className="sticky top-0 z-50 w-full border-b border-[#243e30]/80 bg-[#080a08]/95 px-6 py-4 backdrop-blur">
         <div className="mx-auto max-w-7xl flex items-center justify-between">
           <div className="flex items-center gap-3">
-          <Logo className="h-9 w-9" />
-          <div>
-            <h1 className="text-md font-serif font-black text-white leading-none">Sentio Trade</h1>
-            <span className="text-[9px] font-bold text-[#a3b18a] tracking-widest uppercase font-mono">QUANTUM CORE</span>
-          </div>
+            <Logo className="h-9 w-9" />
+            <div>
+              <h1 className="text-md font-serif font-black text-white leading-none">Sentio Trade</h1>
+              <span className="text-[9px] font-bold text-[#a3b18a] tracking-widest uppercase font-mono">QUANTUM CORE</span>
+            </div>
           </div>
 
           <nav className="hidden md:flex items-center gap-8 text-[11px] font-bold uppercase tracking-wider text-[#adc1b1]">
-            <a href="#features" className="hover:text-white transition">Features</a>
-            <a href="#simulator" className="hover:text-white transition">Live Sandbox</a>
+            <a href="#problems" className="hover:text-white transition">The Pain Points</a>
+            <a href="#limitations" className="hover:text-white transition">Beyond Limits</a>
+            <a href="#simulator" className="hover:text-white transition">Confluence Sandbox</a>
             <a href="#pricing" className="hover:text-white transition">Pricing</a>
-            <a href="#faq" className="hover:text-white transition">FAQs</a>
           </nav>
 
           <div className="flex items-center gap-4">
@@ -151,17 +151,20 @@ export default function LandingPage() {
 
       {/* Hero Section */}
       <section className="relative mx-auto max-w-7xl px-6 pt-24 pb-20 text-center border-b border-[#243e30]/80">
-
-
-        <h2 className="mx-auto max-w-4xl text-4xl sm:text-5xl lg:text-6xl font-serif font-normal tracking-tight text-white leading-[1.2] mb-6">
-          Travel and expense, at the speed <br />
+        <span className="rounded-full border border-[#a3b18a]/30 bg-[#a3b18a]/10 px-3.5 py-1 text-[9px] font-bold uppercase text-[#a3b18a] tracking-widest font-mono">
+          Free Yourself from Screen Slavery
+        </span>
+        <h2 className="mx-auto max-w-4xl text-4xl sm:text-5xl lg:text-6xl font-serif font-normal tracking-tight text-white leading-[1.2] mb-6 mt-6">
+          Stop Chasing the Green. <br />
           <span className="text-[#a3b18a] italic">
-            of real-time market data
+            Stop Fearing the Dump.
           </span>
         </h2>
 
         <p className="mx-auto max-w-2xl text-xs sm:text-sm text-[#adc1b1] leading-relaxed mb-10 font-sans">
-          Configure logical execution rules across indicators (RSI, Moving Averages, Volume Surge) directly against streaming websocket data. Eliminate charting, and route matches instantly to Telegram, Discord, or WhatsApp.
+          Sentio Trade is <strong>not</strong> another passive chart dashboard, a static watchlist, or a simple indicators blog. 
+          It is a highly flexible, cloud-powered <strong>confluence alert engine</strong>. It is built to monitor live market feeds 24/7, 
+          saving you from the agony of staring at charts all day while ensuring you never miss a real breakout or get caught in a bear trap.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-20">
@@ -330,8 +333,6 @@ export default function LandingPage() {
                     ))}
                   </div>
                 </div>
-
-
               </div>
 
             </div>
@@ -339,50 +340,99 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Features Grid Section */}
-      <section id="features" className="py-20 border-b border-[#243e30]/80 scroll-mt-20">
+      {/* Section 1: The Pain Points */}
+      <section id="problems" className="py-20 border-b border-[#243e30]/80 bg-[#070b09]/40 scroll-mt-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="text-center max-w-2xl mx-auto mb-16">
-            <h3 className="text-2xl sm:text-3xl font-serif font-normal text-white uppercase tracking-wider mb-4">
-              Core Technical Features
+            <span className="text-[9px] font-bold text-[#a3b18a] tracking-widest uppercase font-mono">Real-world Trading Cost</span>
+            <h3 className="text-2xl sm:text-3xl font-serif font-normal text-white uppercase tracking-wider mt-2 mb-4">
+              Trading Shouldn&apos;t Cost Your Life
             </h3>
             <p className="text-xs text-[#adc1b1] leading-relaxed">
-              Automate indicator evaluation without manual charting. Let the signal core process ticks in the background.
+              Most traders bleed capital not due to a lack of indicators, but because of human psychology and physical exhaustion.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Feature 1 */}
-            <div className="border border-[#243e30] bg-[#112017]/85 p-6 hover:border-[#a3b18a]/40 transition duration-300 rounded-xl">
-              <h4 className="text-sm font-serif font-bold text-white uppercase tracking-wider mb-2">Confluence Logic</h4>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {/* FOMO Solution */}
+            <div className="border border-[#243e30] bg-[#112017]/85 p-6 rounded-xl space-y-3">
+              <div className="text-rose-400 font-mono text-xs font-bold uppercase">Pain Point 01: FOMO (Fear of Missing Out)</div>
+              <h4 className="text-md font-serif text-white uppercase tracking-wider">Chasing green candles</h4>
               <p className="text-[11px] leading-relaxed text-[#adc1b1] font-sans">
-                Configure multiple evaluation filters (AND/OR logic) across price ranges, oscillators, and moving averages.
+                FOMO drives retail traders to buy near the top of structural pumps. Sentio Trade solves this by forcing you to pre-define rules. 
+                Instead of impulsive clicking, the confluence engine checks live parameters before triggering, keeping your execution cold, logical, and rational.
               </p>
             </div>
 
-            {/* Feature 2 */}
-            <div className="border border-[#243e30] bg-[#112017]/85 p-6 hover:border-[#a3b18a]/40 transition duration-300 rounded-xl">
-              <h4 className="text-sm font-serif font-bold text-white uppercase tracking-wider mb-2">Websocket Ingest</h4>
+            {/* Screen Slavery Solution */}
+            <div className="border border-[#243e30] bg-[#112017]/85 p-6 rounded-xl space-y-3">
+              <div className="text-rose-400 font-mono text-xs font-bold uppercase">Pain Point 02: Screen Slavery</div>
+              <h4 className="text-md font-serif text-white uppercase tracking-wider">Watching charts all day</h4>
               <p className="text-[11px] leading-relaxed text-[#adc1b1] font-sans">
-                Connected directly to Binance spot websockets for sub-millisecond price and volume evaluation.
+                Sticking to monitor displays waiting for trend shifts creates massive mental fatigue. Sentio Trade is <strong>not</strong> another dashboard 
+                designed to consume your attention. It runs completely in the cloud, monitoring ticks, and dispatching instant alerts to Telegram or WhatsApp only when active criteria hit.
               </p>
             </div>
 
-            {/* Feature 3 */}
-            <div className="border border-[#243e30] bg-[#112017]/85 p-6 hover:border-[#a3b18a]/40 transition duration-300 rounded-xl">
-              <h4 className="text-sm font-serif font-bold text-white uppercase tracking-wider mb-2">Route Gateways</h4>
+            {/* Chasing Trend Solution */}
+            <div className="border border-[#243e30] bg-[#112017]/85 p-6 rounded-xl space-y-3">
+              <div className="text-rose-400 font-mono text-xs font-bold uppercase">Pain Point 03: Missing the Rally / Trapped</div>
+              <h4 className="text-md font-serif text-white uppercase tracking-wider">Lagging entries & dumps</h4>
               <p className="text-[11px] leading-relaxed text-[#adc1b1] font-sans">
-                Dispatches matched alerts immediately to Telegram, WhatsApp, Email, or Discord webhook configurations.
+                Missing a crucial structural bounce or getting trapped in a sudden bearish dump eats years of savings. 
+                Sentio Trade monitors multiple timeframes simultaneously, warning you the second a macro crossover occurs or a Bollinger breakout develops.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 2: Beyond Limit Orders and Stop Losses */}
+      <section id="limitations" className="py-20 border-b border-[#243e30]/80 bg-[#080a08]/90 scroll-mt-20">
+        <div className="mx-auto max-w-5xl px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            
+            <div className="lg:col-span-5 space-y-6">
+              <span className="text-[9px] font-bold text-[#a3b18a] tracking-widest uppercase font-mono">The Execution Trap</span>
+              <h3 className="font-serif text-2xl sm:text-3xl font-normal text-white uppercase tracking-wider leading-tight">
+                Why Limit Orders and Stop Losses Fail You
+              </h3>
+              <p className="text-xs leading-relaxed text-[#adc1b1]">
+                Traditional order books assume price is the only variable that matters. In modern volatile spot markets, rigid limits expose your capital to unnecessary risk.
               </p>
             </div>
 
-            {/* Feature 4 */}
-            <div className="border border-[#243e30] bg-[#112017]/85 p-6 hover:border-[#a3b18a]/40 transition duration-300 rounded-xl">
-              <h4 className="text-sm font-serif font-bold text-white uppercase tracking-wider mb-2">Accuracy Logs</h4>
-              <p className="text-[11px] leading-relaxed text-[#adc1b1] font-sans">
-                View rule history and record user feedback logs to track trigger performance.
-              </p>
+            <div className="lg:col-span-7 space-y-4">
+              {/* Point 1 */}
+              <div className="border border-[#243e30] bg-[#112017]/35 p-5 rounded-xl">
+                <h4 className="text-xs font-bold uppercase text-[#a3b18a] mb-2 font-mono">Price alone is a trap</h4>
+                <p className="text-[11px] leading-relaxed text-[#adc1b1]">
+                  If your asset reaches your take-profit target at $210, a limit order automatically sells. But what if volume is surging, 
+                  RSI is building strong momentum, and the asset is rallying to $230? You miss a massive wave. Sentio Trade alerts you of the condition at $208, 
+                  allowing you to assess local indicators and lock in maximum profits.
+                </p>
+              </div>
+
+              {/* Point 2 */}
+              <div className="border border-[#243e30] bg-[#112017]/35 p-5 rounded-xl">
+                <h4 className="text-xs font-bold uppercase text-[#a3b18a] mb-2 font-mono">Stop losses should be structural, not arbitrary</h4>
+                <p className="text-[11px] leading-relaxed text-[#adc1b1]">
+                  Placing an arbitrary line trigger stop loss leaves you vulnerable to brief local wick liquidations. Stop-outs should only occur 
+                  when structure breaks. Sentio Trade evaluates rules like <em>Price outside lower Bollinger Band AND RSI bearish crossover</em>, 
+                  saving you from getting fake-out stopped on simple variance.
+                </p>
+              </div>
+
+              {/* Point 3 */}
+              <div className="border border-[#243e30] bg-[#112017]/35 p-5 rounded-xl">
+                <h4 className="text-xs font-bold uppercase text-[#a3b18a] mb-2 font-mono">Dynamic sentiment shifts</h4>
+                <p className="text-[11px] leading-relaxed text-[#adc1b1]">
+                  Markets are alive; what was a logical exit target 2 days ago might be a trap today. Sentio Trade allows you to build highly flexible rules, 
+                  adapting to dynamic crossovers and volume anomalies as they happen.
+                </p>
+              </div>
             </div>
+
           </div>
         </div>
       </section>
