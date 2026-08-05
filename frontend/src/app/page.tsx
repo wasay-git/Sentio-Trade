@@ -165,6 +165,9 @@ export default function LandingPage() {
           Sentio Trade is <strong>not</strong> another passive chart dashboard, a static watchlist, or a simple indicators blog. 
           It is a highly flexible, cloud-powered <strong>confluence alert engine</strong>. It is built to monitor live market feeds 24/7, 
           saving you from the agony of staring at charts all day while ensuring you never miss a real breakout or get caught in a bear trap.
+          <span className="block mt-4 border-l-2 border-[#a3b18a]/50 pl-3 text-[#adc1b1]/80 text-[11px] leading-normal italic text-left max-w-xl mx-auto">
+            Note: Sentio Trade does NOT provide buy/sell signals, market calls, or financial advice. To get the most from this platform, users must have technical analysis skills. You perform your own analysis, establish the confluence rules, and the engine acts as your tireless cloud observer, alerting you when your specific setup is met.
+          </span>
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-20">

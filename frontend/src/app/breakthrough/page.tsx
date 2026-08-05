@@ -52,6 +52,11 @@ export default function BreakthroughPage() {
             Sentio Trade evaluates multi-indicator math on live websocket feeds, alerting you only when 
             a configuration of signals overlaps. Here is how it functions under the hood.
           </p>
+          <p className="mt-4 text-[11px] leading-relaxed text-[#adc1b1]/85 border-t border-[#243e30]/80 pt-4 max-w-2xl mx-auto italic">
+            Disclaimer: Sentio Trade is not a advisory signal tool. We do not distribute preset buy/sell advice. 
+            This platform requires users to possess active technical analysis skills. You perform your own analysis, 
+            determine where rules are valid, and code them into the dashboard. Sentio Trade acts strictly as your automated market monitor.
+          </p>
         </div>
       </section>
 
