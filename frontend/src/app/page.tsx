@@ -164,12 +164,18 @@ export default function LandingPage() {
           Configure logical execution rules across indicators (RSI, Moving Averages, Volume Surge) directly against streaming websocket data. Eliminate charting, and route matches instantly to Telegram, Discord, or WhatsApp.
         </p>
 
-        <div className="flex justify-center mb-20">
+        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-20">
           <Link 
             href="/dashboard"
-            className="rounded-full bg-[#a3b18a] px-8 py-3.5 text-xs font-bold uppercase tracking-wider text-[#0f1711] hover:bg-[#b5c99a] transition hover:scale-[1.01]"
+            className="w-full sm:w-auto rounded-full bg-[#a3b18a] px-8 py-3.5 text-xs font-bold uppercase tracking-wider text-[#0f1711] hover:bg-[#b5c99a] transition hover:scale-[1.01]"
           >
             Launch Trading Terminal
+          </Link>
+          <Link 
+            href="/breakthrough"
+            className="w-full sm:w-auto rounded-full border border-[#243e30] bg-[#112017]/30 px-8 py-3.5 text-xs font-bold uppercase tracking-wider text-[#adc1b1] hover:bg-[#112017]/60 hover:text-white transition"
+          >
+            Indicator Breakthrough
           </Link>
         </div>
 
