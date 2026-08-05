@@ -343,6 +343,23 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Why Your Trading Setups Need Sentio Trade */}
+      <section className="py-20 border-b border-[#243e30]/80 bg-[#112017]/10">
+        <div className="mx-auto max-w-4xl px-6 text-center space-y-6">
+          <span className="text-[9px] font-bold text-[#a3b18a] tracking-widest uppercase font-mono">
+            Automated Strategy Execution
+          </span>
+          <h2 className="font-serif text-2xl sm:text-3xl font-normal text-white uppercase tracking-wider">
+            Why Your Trading Setups Need Sentio Trade
+          </h2>
+          <p className="text-xs sm:text-sm leading-relaxed text-[#adc1b1] max-w-2xl mx-auto">
+            The precise setups and confluence criteria you feel suitable for your strategy can take hours, days, or even weeks to actually occur in live market sessions. Sticking to a screen waiting for these triggers to form is exhausting and breeds psychological errors.
+            <br /><br />
+            Sentio Trade acts as your automated proxy. Instead of constant screen monitoring, you perform your analysis and set the rule. Our highly flexible engine then observes the market for you. Because of our rules structure, you can work with a combination of multiple indicators across multiple timeframes simultaneously—letting you walk away until the setup strikes.
+          </p>
+        </div>
+      </section>
+
       {/* Section 1: The Pain Points */}
       <section id="problems" className="py-20 border-b border-[#243e30]/80 bg-[#070b09]/40 scroll-mt-20">
         <div className="mx-auto max-w-7xl px-6">
