@@ -33,8 +33,8 @@ router.post('/', async (req: Request, res: Response) => {
     const id = uuid();
 
     await query(
-      `INSERT INTO alert_rules (id, user_id, asset_symbol, name, conditions, confluence_operator, channels, urgency_filter, cooldown_minutes)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      `INSERT INTO alert_rules (id, user_id, asset_symbol, name, conditions, confluence_operator, channels, cooldown_minutes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
         id,
         userId,
@@ -43,7 +43,6 @@ router.post('/', async (req: Request, res: Response) => {
         JSON.stringify(body.conditions),
         body.confluenceOperator || 'AND',
         body.channels || ['IN_APP'],
-        body.urgencyFilter || ['BREAKING', 'WATCH'],
         body.cooldownMinutes || 60,
       ]
     );

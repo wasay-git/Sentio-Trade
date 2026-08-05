@@ -42,9 +42,6 @@ export interface UserPreferences {
   discordWebhookUrl: string | null;
   discordEnabled: boolean;
   pushEnabled: boolean;
-  urgencyFilter: Urgency[];
-  countryFilters: string[];
-  alertStrictness: number;
 }
 
 export interface Asset {
@@ -52,8 +49,6 @@ export interface Asset {
   symbol: string;
   name: string;
   assetClass: AssetClass;
-  exchange: string | null;
-  country: string;
   isActive: boolean;
 }
 
@@ -85,9 +80,7 @@ export interface NewsCluster {
   id: string;
   masterHeadline: string;
   sentimentScore: number;
-  urgency: Urgency;
   affectedAssets: string[];
-  countryCode: string;
   aiSummary: string | null;
   articleCount: number;
   sourceHeadlines: SourceHeadline[];
@@ -115,7 +108,6 @@ export interface AlertRule {
   conditions: RuleCondition[];
   confluenceOperator: 'AND' | 'OR';
   channels: ChannelType[];
-  urgencyFilter?: Urgency[];
   cooldownMinutes: number;
   lastTriggeredAt: Date | null;
   triggerCount: number;
@@ -136,7 +128,6 @@ export interface TriggerLog {
   alertTitle: string;
   alertBody: string | null;
   channelsSent: ChannelType[];
-  urgency: Urgency | null;
   return1h: number | null;
   return24h: number | null;
   return3d: number | null;
@@ -151,7 +142,6 @@ export interface CreateRuleRequest {
   conditions: RuleCondition[];
   confluenceOperator?: 'AND' | 'OR';
   channels?: ChannelType[];
-  urgencyFilter?: Urgency[];
   cooldownMinutes?: number;
 }
 

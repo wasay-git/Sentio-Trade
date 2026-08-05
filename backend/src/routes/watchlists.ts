@@ -19,7 +19,7 @@ router.get('/', async (req: Request, res: Response) => {
               COALESCE(json_agg(
                 json_build_object(
                   'id', a.id, 'symbol', a.symbol, 'name', a.name,
-                  'assetClass', a.asset_class, 'country', a.country
+                  'assetClass', a.asset_class
                 ) ORDER BY a.symbol
               ) FILTER (WHERE a.id IS NOT NULL), '[]') as items
        FROM watchlists w
@@ -231,10 +231,10 @@ router.put('/', async (req: Request, res: Response) => {
 
         try {
           await query(
-            `INSERT INTO assets (id, symbol, name, asset_class, country, exchange, is_active)
-             VALUES ($1, $2, $3, $4, $5, $6, true)
+            `INSERT INTO assets (id, symbol, name, asset_class, is_active)
+             VALUES ($1, $2, $3, $4, true)
              ON CONFLICT (symbol) DO NOTHING`,
-            [uuid(), symbol, name, assetClass, country, exchange]
+            [uuid(), symbol, name, assetClass]
           );
           console.log(`[Watchlist Route] Auto-seeded new asset: ${symbol} (${name})`);
         } catch (dbErr: any) {

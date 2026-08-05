@@ -43,11 +43,6 @@ CREATE TABLE user_preferences (
   discord_enabled     BOOLEAN DEFAULT FALSE,
   push_enabled        BOOLEAN DEFAULT TRUE,
 
-  -- Alert preferences
-  urgency_filter      VARCHAR(20)[] DEFAULT ARRAY['BREAKING', 'WATCH'],
-  country_filters     VARCHAR(10)[] DEFAULT ARRAY['US', 'GLOBAL'],
-  alert_strictness    INTEGER DEFAULT 70 CHECK (alert_strictness BETWEEN 0 AND 100),
-
   created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
@@ -55,17 +50,14 @@ CREATE TABLE user_preferences (
 );
 
 -- ============================================================================
--- 3. ASSETS (EQUITIES, CRYPTO, FOREX, COMMODITIES)
+-- 3. ASSETS (SPOT CRYPTOCURRENCIES ONLY)
 -- ============================================================================
 
 CREATE TABLE assets (
   id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   symbol      VARCHAR(20) UNIQUE NOT NULL,
   name        VARCHAR(255) NOT NULL,
-  asset_class VARCHAR(20) NOT NULL
-              CHECK (asset_class IN ('EQUITY', 'CRYPTO', 'FOREX', 'COMMODITY')),
-  exchange    VARCHAR(50),
-  country     VARCHAR(10) DEFAULT 'US',
+  asset_class VARCHAR(20) NOT NULL DEFAULT 'CRYPTO',
   is_active   BOOLEAN DEFAULT TRUE,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -74,21 +66,12 @@ CREATE INDEX idx_assets_symbol ON assets(symbol);
 CREATE INDEX idx_assets_class ON assets(asset_class);
 
 -- Seed initial assets
-INSERT INTO assets (symbol, name, asset_class, exchange, country) VALUES
-  ('TSLA',    'Tesla Inc',             'EQUITY',    'NASDAQ',  'US'),
-  ('NVDA',    'Nvidia Corp',           'EQUITY',    'NASDAQ',  'US'),
-  ('AAPL',    'Apple Inc',             'EQUITY',    'NASDAQ',  'US'),
-  ('MSFT',    'Microsoft Corp',        'EQUITY',    'NASDAQ',  'US'),
-  ('AMZN',    'Amazon.com Inc',        'EQUITY',    'NASDAQ',  'US'),
-  ('FFC',     'Fauji Fertilizer Co',   'EQUITY',    'PSX',     'PK'),
-  ('ENGRO',   'Engro Corporation',     'EQUITY',    'PSX',     'PK'),
-  ('SYS',     'Systems Limited',       'EQUITY',    'PSX',     'PK'),
-  ('HUBC',    'Hub Power Company',     'EQUITY',    'PSX',     'PK'),
-  ('LUCK',    'Lucky Cement',          'EQUITY',    'PSX',     'PK'),
-  ('USOIL',   'Crude Oil WTI',         'COMMODITY', 'NYMEX',   'US'),
-  ('UKOIL',   'Crude Oil Brent',       'COMMODITY', 'ICE',     'UK'),
-  ('GOLD',    'Gold Spot',             'COMMODITY', 'COMEX',   'GLOBAL'),
-  ('SILVER',  'Silver Spot',           'COMMODITY', 'COMEX',   'GLOBAL')
+INSERT INTO assets (symbol, name, asset_class) VALUES
+  ('BTCUSDT', 'Bitcoin / Tether Spot Crypto', 'CRYPTO'),
+  ('ETHUSDT', 'Ethereum / Tether Spot Crypto', 'CRYPTO'),
+  ('SOLUSDT', 'Solana / Tether Spot Crypto', 'CRYPTO'),
+  ('BNBUSDT', 'BNB / Tether Spot Crypto', 'CRYPTO'),
+  ('ADAUSDT', 'Cardano / Tether Spot Crypto', 'CRYPTO')
 ON CONFLICT (symbol) DO NOTHING;
 
 -- ============================================================================
@@ -142,17 +125,13 @@ CREATE TABLE news_clusters (
   master_headline TEXT NOT NULL,
   embedding       vector(1536),
   sentiment_score DECIMAL(4, 3) NOT NULL DEFAULT 0,
-  urgency         VARCHAR(20) NOT NULL DEFAULT 'LOW'
-                  CHECK (urgency IN ('BREAKING', 'WATCH', 'LOW')),
   affected_assets TEXT[] DEFAULT '{}',
-  country_code    VARCHAR(10) DEFAULT 'US',
   ai_summary      TEXT,
   article_count   INTEGER DEFAULT 1,
   source_headlines JSONB DEFAULT '[]',
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_clusters_urgency ON news_clusters(urgency);
 CREATE INDEX idx_clusters_created ON news_clusters(created_at DESC);
 
 -- ============================================================================
@@ -172,7 +151,6 @@ CREATE TABLE alert_rules (
 
   -- Alert delivery preferences
   channels          TEXT[] DEFAULT ARRAY['IN_APP'],
-  urgency_filter    TEXT[] DEFAULT ARRAY['BREAKING', 'WATCH'],
 
   -- Rate limiting & cooldown
   cooldown_minutes  INTEGER DEFAULT 60,
@@ -209,7 +187,6 @@ CREATE TABLE trigger_logs (
   alert_title      TEXT NOT NULL,
   alert_body       TEXT,
   channels_sent    TEXT[] DEFAULT '{}',
-  urgency          VARCHAR(20),
 
   -- Post-trigger performance tracking
   price_1h_after   DECIMAL(20, 8),

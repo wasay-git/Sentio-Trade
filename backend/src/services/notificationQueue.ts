@@ -134,9 +134,6 @@ export class NotificationQueueService {
           discord_webhook_url: null,
           discord_enabled: false,
           push_enabled: true,
-          urgency_filter: ['BREAKING', 'WATCH'],
-          country_filters: ['US'],
-          alert_strictness: 70,
         };
       }
 
@@ -153,9 +150,6 @@ export class NotificationQueueService {
         discordWebhookUrl: prefs.discord_webhook_url,
         discordEnabled: prefs.discord_enabled,
         pushEnabled: prefs.push_enabled,
-        urgencyFilter: prefs.urgency_filter,
-        countryFilters: prefs.country_filters,
-        alertStrictness: prefs.alert_strictness,
       };
 
       // 2. Dispatch the notification to channels (Telegram, WhatsApp, Email, Discord)
@@ -163,8 +157,8 @@ export class NotificationQueueService {
 
       // 3. Persist the alert to trigger_logs
       await query(
-        `INSERT INTO trigger_logs (rule_id, user_id, asset_symbol, trigger_price, trigger_volume, trigger_rsi, sentiment_score, news_headline, confluence_score, alert_title, alert_body, channels_sent, urgency)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+        `INSERT INTO trigger_logs (rule_id, user_id, asset_symbol, trigger_price, trigger_volume, trigger_rsi, sentiment_score, news_headline, confluence_score, alert_title, alert_body, channels_sent)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
         [
           rule.id.startsWith('r-') ? null : rule.id,
           rule.userId,
@@ -178,7 +172,6 @@ export class NotificationQueueService {
           payload.title,
           payload.whyItMatters,
           sent,
-          null, // urgency removed
         ]
       );
 

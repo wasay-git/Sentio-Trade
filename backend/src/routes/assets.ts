@@ -10,21 +10,9 @@ const router = Router();
 // GET /api/assets — List all supported assets
 router.get('/', async (req: Request, res: Response) => {
   try {
-    const { asset_class, country } = req.query;
-    let sql = "SELECT * FROM assets WHERE is_active = true AND asset_class = 'CRYPTO'";
-    const params: any[] = [];
-
-    if (asset_class) {
-      params.push(asset_class);
-      sql += ` AND asset_class = $${params.length}`;
-    }
-    if (country) {
-      params.push(country);
-      sql += ` AND country = $${params.length}`;
-    }
-
-    sql += ' ORDER BY symbol';
-    const assets = await query(sql, params);
+    const assets = await query(
+      "SELECT * FROM assets WHERE is_active = true AND asset_class = 'CRYPTO' ORDER BY symbol"
+    );
     res.json({ data: assets });
   } catch (err: any) {
     res.status(500).json({ error: err.message });

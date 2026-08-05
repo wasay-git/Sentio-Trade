@@ -15,7 +15,6 @@ interface RuleBuilderModalProps {
     name: string;
     conditions: RuleCondition[];
     channels: ChannelType[];
-    urgencyFilter: Urgency[];
     cooldownMinutes: number;
     confluenceOperator: "AND" | "OR";
   }) => void;
@@ -171,7 +170,6 @@ export function RuleBuilderModal({
       name: `${symbol} Confluence Rule`,
       conditions,
       channels: defaultChannels,
-      urgencyFilter: ["BREAKING", "WATCH"],
       cooldownMinutes: parseInt(cooldown, 10),
       confluenceOperator: operator,
     });

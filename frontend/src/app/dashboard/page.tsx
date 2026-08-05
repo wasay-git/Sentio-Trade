@@ -144,7 +144,6 @@ export default function Dashboard() {
             conditions: r.conditions,
             confluenceOperator: r.confluence_operator,
             channels: r.channels,
-            urgencyFilter: r.urgency_filter,
             cooldownMinutes: r.cooldown_minutes,
           }));
           setRules(formattedRules);
@@ -310,7 +309,6 @@ export default function Dashboard() {
           conditions: dbRule.conditions,
           confluenceOperator: dbRule.confluence_operator,
           channels: dbRule.channels,
-          urgencyFilter: dbRule.urgency_filter,
           cooldownMinutes: dbRule.cooldown_minutes,
         };
         setRules((prev) => [formatted, ...prev]);

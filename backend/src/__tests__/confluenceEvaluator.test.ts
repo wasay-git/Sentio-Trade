@@ -17,7 +17,6 @@ export async function runEvaluatorTests() {
       { type: 'RSI_THRESHOLD', params: { value: 35, operator: '<=' } }
     ],
     channels: ['IN_APP'],
-    urgencyFilter: ['BREAKING'],
     cooldownMinutes: 1,
     lastTriggeredAt: null,
     triggerCount: 0,
@@ -139,7 +138,6 @@ export async function runEvaluatorTests() {
         { type: 'VOLUME_SPIKE', params: { multiplier: 3.0, timeframe: '5m' } }
       ],
       channels: ['IN_APP'],
-      urgencyFilter: ['WATCH'],
       cooldownMinutes: 1,
       lastTriggeredAt: null,
       triggerCount: 0,
@@ -206,7 +204,6 @@ export async function runEvaluatorTests() {
         { type: 'EMA_CROSSOVER', params: { operator: '>', timeframe: '1h' } }
       ],
       channels: ['IN_APP'],
-      urgencyFilter: ['WATCH'],
       cooldownMinutes: 1,
       lastTriggeredAt: null,
       triggerCount: 0,
@@ -266,7 +263,6 @@ export async function runEvaluatorTests() {
         { type: 'RSI_THRESHOLD', params: { value: 30, operator: '<=' } }
       ],
       channels: ['IN_APP'],
-      urgencyFilter: ['WATCH'],
       cooldownMinutes: 1,
       lastTriggeredAt: null,
       triggerCount: 0,
@@ -315,7 +311,6 @@ export async function runEvaluatorTests() {
         { type: 'MACD_CROSSOVER', params: { operator: '>', timeframe: '4h' } }
       ],
       channels: ['IN_APP'],
-      urgencyFilter: ['WATCH'],
       cooldownMinutes: 1,
       lastTriggeredAt: null,
       triggerCount: 0,
@@ -379,7 +374,6 @@ export async function runEvaluatorTests() {
         { type: 'BOLLINGER_BAND_BREAKOUT', params: { checkType: 'UPPER', timeframe: '1d' } }
       ],
       channels: ['IN_APP'],
-      urgencyFilter: ['WATCH'],
       cooldownMinutes: 1,
       lastTriggeredAt: null,
       triggerCount: 0,

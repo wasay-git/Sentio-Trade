@@ -25,8 +25,6 @@ router.get('/', async (req: Request, res: Response) => {
           emailEnabled: true,
           discordEnabled: false,
           pushEnabled: true,
-          urgencyFilter: ['BREAKING', 'WATCH'],
-          alertStrictness: 70,
         },
       });
     }
@@ -51,18 +49,14 @@ router.put('/', async (req: Request, res: Response) => {
       discordWebhookUrl,
       discordEnabled,
       pushEnabled,
-      urgencyFilter,
-      countryFilters,
-      alertStrictness,
     } = req.body;
 
     // Upsert preferences
     await query(
       `INSERT INTO user_preferences (user_id, telegram_chat_id, telegram_enabled,
         whatsapp_number, whatsapp_enabled, email_address, email_enabled,
-        discord_webhook_url, discord_enabled, push_enabled,
-        urgency_filter, country_filters, alert_strictness, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())
+        discord_webhook_url, discord_enabled, push_enabled, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
        ON CONFLICT (user_id) DO UPDATE SET
         telegram_chat_id = EXCLUDED.telegram_chat_id,
         telegram_enabled = EXCLUDED.telegram_enabled,
@@ -73,9 +67,6 @@ router.put('/', async (req: Request, res: Response) => {
         discord_webhook_url = EXCLUDED.discord_webhook_url,
         discord_enabled = EXCLUDED.discord_enabled,
         push_enabled = EXCLUDED.push_enabled,
-        urgency_filter = EXCLUDED.urgency_filter,
-        country_filters = EXCLUDED.country_filters,
-        alert_strictness = EXCLUDED.alert_strictness,
         updated_at = NOW()`,
       [
         userId,
@@ -88,9 +79,6 @@ router.put('/', async (req: Request, res: Response) => {
         discordWebhookUrl || null,
         discordEnabled ?? false,
         pushEnabled ?? true,
-        urgencyFilter || ['BREAKING', 'WATCH'],
-        countryFilters || ['US', 'GLOBAL'],
-        alertStrictness ?? 70,
       ]
     );
 

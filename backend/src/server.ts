@@ -186,7 +186,6 @@ async function reloadEvaluatorRules() {
       conditions: typeof r.conditions === 'string' ? JSON.parse(r.conditions) : r.conditions,
       confluenceOperator: r.confluence_operator as 'AND' | 'OR',
       channels: r.channels,
-      urgencyFilter: r.urgency_filter,
       cooldownMinutes: r.cooldown_minutes,
       lastTriggeredAt: r.last_triggered_at,
       triggerCount: r.trigger_count,
@@ -253,9 +252,20 @@ async function boot(): Promise<void> {
     console.log('[Boot] Running in demo mode (no database)');
   } else {
     try {
-      console.log('[Boot] Performing Crypto transition database cleanup...');
-      
-      // 1. Delete from watchlist_items for non-crypto assets
+      console.log('[Boot] Performing database schema alignment and cleanup...');
+
+      // 1. Drop legacy columns if they exist
+      await query(`ALTER TABLE user_preferences DROP COLUMN IF EXISTS urgency_filter`);
+      await query(`ALTER TABLE user_preferences DROP COLUMN IF EXISTS country_filters`);
+      await query(`ALTER TABLE user_preferences DROP COLUMN IF EXISTS alert_strictness`);
+      await query(`ALTER TABLE assets DROP COLUMN IF EXISTS country`);
+      await query(`ALTER TABLE assets DROP COLUMN IF EXISTS exchange`);
+      await query(`ALTER TABLE news_clusters DROP COLUMN IF EXISTS urgency`);
+      await query(`ALTER TABLE news_clusters DROP COLUMN IF EXISTS country_code`);
+      await query(`ALTER TABLE alert_rules DROP COLUMN IF EXISTS urgency_filter`);
+      await query(`ALTER TABLE trigger_logs DROP COLUMN IF EXISTS urgency`);
+
+      // 2. Delete from watchlist_items for non-crypto assets
       await query(
         `DELETE FROM watchlist_items 
          WHERE asset_id IN (
@@ -263,7 +273,7 @@ async function boot(): Promise<void> {
          )`
       );
       
-      // 2. Delete from alert_rules for symbols that are not registered as crypto assets
+      // 3. Delete from alert_rules for symbols that are not registered as crypto assets
       await query(
         `DELETE FROM alert_rules 
          WHERE asset_symbol NOT IN (
@@ -271,13 +281,13 @@ async function boot(): Promise<void> {
          ) AND asset_symbol NOT IN ('BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'ADAUSDT')`
       );
 
-      // 3. Delete non-crypto assets from the assets list
+      // 4. Delete non-crypto assets from the assets list
       await query(
         `DELETE FROM assets 
          WHERE asset_class IS NULL OR asset_class != 'CRYPTO'`
       );
 
-      // 4. Seed default crypto assets
+      // 5. Seed default crypto assets
       const defaultCrypto = [
         { symbol: 'BTCUSDT', name: 'Bitcoin / Tether Spot Crypto' },
         { symbol: 'ETHUSDT', name: 'Ethereum / Tether Spot Crypto' },
@@ -288,14 +298,14 @@ async function boot(): Promise<void> {
 
       for (const crypto of defaultCrypto) {
         await query(
-          `INSERT INTO assets (id, symbol, name, asset_class, country, exchange, is_active)
-           VALUES ($1, $2, $3, 'CRYPTO', 'GLOBAL', 'BINANCE', true)
+          `INSERT INTO assets (id, symbol, name, asset_class, is_active)
+           VALUES ($1, $2, $3, 'CRYPTO', true)
            ON CONFLICT (symbol) DO NOTHING`,
           [uuid(), crypto.symbol, crypto.name]
         );
       }
 
-      // 5. Add user_feedback column to trigger_logs if not exists
+      // 6. Add user_feedback column to trigger_logs if not exists
       await query(
         `ALTER TABLE trigger_logs 
          ADD COLUMN IF NOT EXISTS user_feedback VARCHAR(50)`
