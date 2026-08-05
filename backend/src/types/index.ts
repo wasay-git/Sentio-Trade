@@ -76,23 +76,6 @@ export interface MarketTick {
   timestamp: Date;
 }
 
-export interface NewsCluster {
-  id: string;
-  masterHeadline: string;
-  sentimentScore: number;
-  affectedAssets: string[];
-  aiSummary: string | null;
-  articleCount: number;
-  sourceHeadlines: SourceHeadline[];
-  createdAt: Date;
-}
-
-export interface SourceHeadline {
-  outlet: string;
-  headline: string;
-  url?: string;
-  publishedAt: string;
-}
 
 export interface RuleCondition {
   type: ConditionType;

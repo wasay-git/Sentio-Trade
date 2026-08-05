@@ -93,6 +93,7 @@ CREATE TABLE watchlist_items (
   UNIQUE(watchlist_id, asset_id)
 );
 
+
 -- ============================================================================
 -- 5. MARKET TICKS (Time-Series Optimized)
 -- ============================================================================
@@ -115,24 +116,6 @@ CREATE TABLE market_ticks (
 );
 
 CREATE INDEX idx_ticks_asset_time ON market_ticks(asset_id, timestamp DESC);
-
--- ============================================================================
--- 6. NEWS CLUSTERS (Vector Embedding Deduplication)
--- ============================================================================
-
-CREATE TABLE news_clusters (
-  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  master_headline TEXT NOT NULL,
-  embedding       vector(1536),
-  sentiment_score DECIMAL(4, 3) NOT NULL DEFAULT 0,
-  affected_assets TEXT[] DEFAULT '{}',
-  ai_summary      TEXT,
-  article_count   INTEGER DEFAULT 1,
-  source_headlines JSONB DEFAULT '[]',
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX idx_clusters_created ON news_clusters(created_at DESC);
 
 -- ============================================================================
 -- 7. ALERT RULES (Multi-Condition Confluence Triggers)

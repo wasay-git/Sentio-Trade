@@ -254,14 +254,13 @@ async function boot(): Promise<void> {
     try {
       console.log('[Boot] Performing database schema alignment and cleanup...');
 
-      // 1. Drop legacy columns if they exist
+      // 1. Drop legacy tables and columns if they exist
+      await query(`DROP TABLE IF EXISTS news_clusters CASCADE`);
       await query(`ALTER TABLE user_preferences DROP COLUMN IF EXISTS urgency_filter`);
       await query(`ALTER TABLE user_preferences DROP COLUMN IF EXISTS country_filters`);
       await query(`ALTER TABLE user_preferences DROP COLUMN IF EXISTS alert_strictness`);
       await query(`ALTER TABLE assets DROP COLUMN IF EXISTS country`);
       await query(`ALTER TABLE assets DROP COLUMN IF EXISTS exchange`);
-      await query(`ALTER TABLE news_clusters DROP COLUMN IF EXISTS urgency`);
-      await query(`ALTER TABLE news_clusters DROP COLUMN IF EXISTS country_code`);
       await query(`ALTER TABLE alert_rules DROP COLUMN IF EXISTS urgency_filter`);
       await query(`ALTER TABLE trigger_logs DROP COLUMN IF EXISTS urgency`);
 
