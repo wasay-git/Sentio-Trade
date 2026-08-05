@@ -95,29 +95,6 @@ CREATE TABLE watchlist_items (
 
 
 -- ============================================================================
--- 5. MARKET TICKS (Time-Series Optimized)
--- ============================================================================
-
-CREATE TABLE market_ticks (
-  id         BIGSERIAL,
-  asset_id   UUID NOT NULL REFERENCES assets(id),
-  price      DECIMAL(20, 8) NOT NULL,
-  volume     DECIMAL(20, 4) DEFAULT 0,
-  high       DECIMAL(20, 8),
-  low        DECIMAL(20, 8),
-  open_price DECIMAL(20, 8),
-  close_price DECIMAL(20, 8),
-  rsi_14     DECIMAL(6, 2),
-  ema_20     DECIMAL(20, 8),
-  ema_50     DECIMAL(20, 8),
-  sma_volume_20 DECIMAL(20, 4),
-  timestamp  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  PRIMARY KEY (id, timestamp)
-);
-
-CREATE INDEX idx_ticks_asset_time ON market_ticks(asset_id, timestamp DESC);
-
--- ============================================================================
 -- 7. ALERT RULES (Multi-Condition Confluence Triggers)
 -- ============================================================================
 

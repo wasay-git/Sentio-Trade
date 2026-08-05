@@ -256,6 +256,7 @@ async function boot(): Promise<void> {
 
       // 1. Drop legacy tables and columns if they exist
       await query(`DROP TABLE IF EXISTS news_clusters CASCADE`);
+      await query(`DROP TABLE IF EXISTS market_ticks CASCADE`);
       await query(`ALTER TABLE user_preferences DROP COLUMN IF EXISTS urgency_filter`);
       await query(`ALTER TABLE user_preferences DROP COLUMN IF EXISTS country_filters`);
       await query(`ALTER TABLE user_preferences DROP COLUMN IF EXISTS alert_strictness`);
