@@ -221,11 +221,11 @@ export default function BreakthroughPage() {
             The Confluence Advantage
           </h2>
           <p className="text-xs sm:text-sm leading-relaxed text-[#adc1b1] max-w-2xl mx-auto">
-            Relying on a single indicator creates "false positives" (trading noise). For example, RSI 
+            Relying on a single indicator creates &quot;false positives&quot; (trading noise). For example, RSI 
             can remain oversold for weeks during a severe bear market. 
             <br /><br />
-            **Confluence** resolves this. By requiring multiple independent parameters to match simultaneously 
-            (e.g., RSI is oversold **AND** price is inside a major support zone **AND** MACD has crossed upward), 
+            <strong className="text-white font-bold">Confluence</strong> resolves this. By requiring multiple independent parameters to match simultaneously 
+            (e.g., RSI is oversold <strong className="text-[#a3b18a] font-bold">AND</strong> price is inside a major support zone <strong className="text-[#a3b18a] font-bold">AND</strong> MACD has crossed upward), 
             you filter out over 90% of bad signals. Sentio Trade automates this check 24/7, keeping your emotional bias completely out of play.
           </p>
           <div className="pt-4">

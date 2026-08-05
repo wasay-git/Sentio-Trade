@@ -175,7 +175,7 @@ export default function LandingPage() {
             href="/breakthrough"
             className="w-full sm:w-auto rounded-full border border-[#243e30] bg-[#112017]/30 px-8 py-3.5 text-xs font-bold uppercase tracking-wider text-[#adc1b1] hover:bg-[#112017]/60 hover:text-white transition"
           >
-            Indicator Breakthrough
+            Technical Indicators Breakthrough
           </Link>
         </div>
 
