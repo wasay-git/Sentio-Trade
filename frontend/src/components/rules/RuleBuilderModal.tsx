@@ -56,10 +56,15 @@ export function RuleBuilderModal({
 
   // EMA Crossover State
   const [emaEnabled, setEmaEnabled] = useState(false);
+  const [emaPeriod, setEmaPeriod] = useState("CROSSOVER_50");
   const [emaOperator, setEmaOperator] = useState(">");
   const [emaTimeframe, setEmaTimeframe] = useState("1m");
 
-
+  // SMA Crossover State
+  const [smaEnabled, setSmaEnabled] = useState(false);
+  const [smaPeriod, setSmaPeriod] = useState("20");
+  const [smaOperator, setSmaOperator] = useState(">");
+  const [smaTimeframe, setSmaTimeframe] = useState("1m");
 
   // MACD Condition State
   const [macdEnabled, setMacdEnabled] = useState(false);
@@ -70,6 +75,68 @@ export function RuleBuilderModal({
   const [bbEnabled, setBbEnabled] = useState(false);
   const [bbCheckType, setBbCheckType] = useState<"UPPER" | "LOWER">("UPPER");
   const [bbTimeframe, setBbTimeframe] = useState("1m");
+
+  // Stochastic Oscillator State
+  const [stochEnabled, setStochEnabled] = useState(false);
+  const [stochThreshold, setStochThreshold] = useState("20");
+  const [stochOperator, setStochOperator] = useState("<=");
+  const [stochTimeframe, setStochTimeframe] = useState("1m");
+
+  // CCI State
+  const [cciEnabled, setCciEnabled] = useState(false);
+  const [cciThreshold, setCciThreshold] = useState("-100");
+  const [cciOperator, setCciOperator] = useState("<=");
+  const [cciTimeframe, setCciTimeframe] = useState("1m");
+
+  // ADX State
+  const [adxEnabled, setAdxEnabled] = useState(false);
+  const [adxThreshold, setAdxThreshold] = useState("25");
+  const [adxOperator, setAdxOperator] = useState(">=");
+  const [adxTimeframe, setAdxTimeframe] = useState("1m");
+
+  // Awesome Oscillator State
+  const [aoEnabled, setAoEnabled] = useState(false);
+  const [aoOperator, setAoOperator] = useState(">");
+  const [aoTimeframe, setAoTimeframe] = useState("1m");
+
+  // Momentum State
+  const [momEnabled, setMomEnabled] = useState(false);
+  const [momThreshold, setMomThreshold] = useState("0");
+  const [momOperator, setMomOperator] = useState(">=");
+  const [momTimeframe, setMomTimeframe] = useState("1m");
+
+  // Stochastic RSI State
+  const [stochRsiEnabled, setStochRsiEnabled] = useState(false);
+  const [stochRsiThreshold, setStochRsiThreshold] = useState("20");
+  const [stochRsiOperator, setStochRsiOperator] = useState("<=");
+  const [stochRsiTimeframe, setStochRsiTimeframe] = useState("1m");
+
+  // Williams %R State
+  const [williamsEnabled, setWilliamsEnabled] = useState(false);
+  const [williamsThreshold, setWilliamsThreshold] = useState("-80");
+  const [williamsOperator, setWilliamsOperator] = useState("<=");
+  const [williamsTimeframe, setWilliamsTimeframe] = useState("1m");
+
+  // Ultimate Oscillator State
+  const [uoEnabled, setUoEnabled] = useState(false);
+  const [uoThreshold, setUoThreshold] = useState("30");
+  const [uoOperator, setUoOperator] = useState("<=");
+  const [uoTimeframe, setUoTimeframe] = useState("1m");
+
+  // Ichimoku Cloud State
+  const [ichimokuEnabled, setIchimokuEnabled] = useState(false);
+  const [ichimokuOperator, setIchimokuOperator] = useState(">");
+  const [ichimokuTimeframe, setIchimokuTimeframe] = useState("1m");
+
+  // VWMA State
+  const [vwmaEnabled, setVwmaEnabled] = useState(false);
+  const [vwmaOperator, setVwmaOperator] = useState(">");
+  const [vwmaTimeframe, setVwmaTimeframe] = useState("1m");
+
+  // HMA State
+  const [hmaEnabled, setHmaEnabled] = useState(false);
+  const [hmaOperator, setHmaOperator] = useState(">");
+  const [hmaTimeframe, setHmaTimeframe] = useState("1m");
 
   const [cooldown, setCooldown] = useState("60");
   const [operator, setOperator] = useState<"AND" | "OR">("AND");
@@ -143,10 +210,16 @@ export function RuleBuilderModal({
     }
 
     if (emaEnabled) {
-      conditions.push({ type: "EMA_CROSSOVER", params: { operator: emaOperator, timeframe: emaTimeframe } });
+      if (emaPeriod === "CROSSOVER_50") {
+        conditions.push({ type: "EMA_CROSSOVER", params: { operator: emaOperator, timeframe: emaTimeframe } });
+      } else {
+        conditions.push({ type: "EMA_CROSSOVER", params: { period: parseInt(emaPeriod, 10), operator: emaOperator, timeframe: emaTimeframe } });
+      }
     }
 
-
+    if (smaEnabled) {
+      conditions.push({ type: "SMA_CROSSOVER", params: { period: parseInt(smaPeriod, 10), operator: smaOperator, timeframe: smaTimeframe } });
+    }
 
     if (macdEnabled) {
       conditions.push({ type: "MACD_CROSSOVER", params: { operator: macdOperator, timeframe: macdTimeframe } });
@@ -154,6 +227,85 @@ export function RuleBuilderModal({
 
     if (bbEnabled) {
       conditions.push({ type: "BOLLINGER_BAND_BREAKOUT", params: { checkType: bbCheckType, timeframe: bbTimeframe } });
+    }
+
+    if (stochEnabled) {
+      const stochVal = parseFloat(stochThreshold);
+      if (isNaN(stochVal)) {
+        setErrorMsg("Please enter a valid Stochastic threshold.");
+        return;
+      }
+      conditions.push({ type: "STOCHASTIC_THRESHOLD", params: { value: stochVal, operator: stochOperator, timeframe: stochTimeframe } });
+    }
+
+    if (cciEnabled) {
+      const cciVal = parseFloat(cciThreshold);
+      if (isNaN(cciVal)) {
+        setErrorMsg("Please enter a valid CCI threshold.");
+        return;
+      }
+      conditions.push({ type: "CCI_THRESHOLD", params: { value: cciVal, operator: cciOperator, timeframe: cciTimeframe } });
+    }
+
+    if (adxEnabled) {
+      const adxVal = parseFloat(adxThreshold);
+      if (isNaN(adxVal)) {
+        setErrorMsg("Please enter a valid ADX threshold.");
+        return;
+      }
+      conditions.push({ type: "ADX_THRESHOLD", params: { value: adxVal, operator: adxOperator, timeframe: adxTimeframe } });
+    }
+
+    if (aoEnabled) {
+      conditions.push({ type: "AWESOME_OSCILLATOR_CROSSOVER", params: { operator: aoOperator, timeframe: aoTimeframe } });
+    }
+
+    if (momEnabled) {
+      const momVal = parseFloat(momThreshold);
+      if (isNaN(momVal)) {
+        setErrorMsg("Please enter a valid Momentum threshold.");
+        return;
+      }
+      conditions.push({ type: "MOMENTUM_THRESHOLD", params: { value: momVal, operator: momOperator, timeframe: momTimeframe } });
+    }
+
+    if (stochRsiEnabled) {
+      const stochRsiVal = parseFloat(stochRsiThreshold);
+      if (isNaN(stochRsiVal)) {
+        setErrorMsg("Please enter a valid Stochastic RSI threshold.");
+        return;
+      }
+      conditions.push({ type: "STOCH_RSI_THRESHOLD", params: { value: stochRsiVal, operator: stochRsiOperator, timeframe: stochRsiTimeframe } });
+    }
+
+    if (williamsEnabled) {
+      const williamsVal = parseFloat(williamsThreshold);
+      if (isNaN(williamsVal)) {
+        setErrorMsg("Please enter a valid Williams %R threshold.");
+        return;
+      }
+      conditions.push({ type: "WILLIAMS_R_THRESHOLD", params: { value: williamsVal, operator: williamsOperator, timeframe: williamsTimeframe } });
+    }
+
+    if (uoEnabled) {
+      const uoVal = parseFloat(uoThreshold);
+      if (isNaN(uoVal)) {
+        setErrorMsg("Please enter a valid Ultimate Oscillator threshold.");
+        return;
+      }
+      conditions.push({ type: "ULTIMATE_OSCILLATOR_THRESHOLD", params: { value: uoVal, operator: uoOperator, timeframe: uoTimeframe } });
+    }
+
+    if (ichimokuEnabled) {
+      conditions.push({ type: "ICHIMOKU_CROSSOVER", params: { operator: ichimokuOperator, timeframe: ichimokuTimeframe } });
+    }
+
+    if (vwmaEnabled) {
+      conditions.push({ type: "VWMA_CROSSOVER", params: { operator: vwmaOperator, timeframe: vwmaTimeframe } });
+    }
+
+    if (hmaEnabled) {
+      conditions.push({ type: "HMA_CROSSOVER", params: { operator: hmaOperator, timeframe: hmaTimeframe } });
     }
 
     if (conditions.length === 0) {
@@ -432,23 +584,38 @@ export function RuleBuilderModal({
                       onChange={(e) => setEmaEnabled(e.target.checked)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
-                    <span className="text-xs font-bold text-slate-200">4. EMA 20 / 50 Crossover</span>
+                    <span className="text-xs font-bold text-slate-200">4. Exponential Moving Average (EMA)</span>
                   </label>
                   {emaEnabled && (
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-slate-500 font-bold uppercase">Timeframe:</span>
+                    <div className="flex items-center gap-3">
                       <select
-                        value={emaTimeframe}
-                        onChange={(e) => setEmaTimeframe(e.target.value)}
+                        value={emaPeriod}
+                        onChange={(e) => setEmaPeriod(e.target.value)}
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
-                        <option value="1m">1m</option>
-                        <option value="5m">5m</option>
-                        <option value="15m">15m</option>
-                        <option value="1h">1h</option>
-                        <option value="4h">4h</option>
-                        <option value="1d">1d</option>
+                        <option value="CROSSOVER_50">EMA 20/50 Crossover</option>
+                        <option value="10">EMA 10</option>
+                        <option value="20">EMA 20</option>
+                        <option value="30">EMA 30</option>
+                        <option value="50">EMA 50</option>
+                        <option value="100">EMA 100</option>
+                        <option value="200">EMA 200</option>
                       </select>
+                      <div className="flex items-center gap-1">
+                        <span className="text-[9px] text-slate-500 font-bold uppercase">TF:</span>
+                        <select
+                          value={emaTimeframe}
+                          onChange={(e) => setEmaTimeframe(e.target.value)}
+                          className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                        >
+                          <option value="1m">1m</option>
+                          <option value="5m">5m</option>
+                          <option value="15m">15m</option>
+                          <option value="1h">1h</option>
+                          <option value="4h">4h</option>
+                          <option value="1d">1d</option>
+                        </select>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -459,8 +626,17 @@ export function RuleBuilderModal({
                       onChange={(e) => setEmaOperator(e.target.value)}
                       className="w-full rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-white outline-none font-semibold"
                     >
-                      <option value="&gt;">Bullish: EMA 20 &gt;= EMA 50 (Golden Cross potential)</option>
-                      <option value="&lt;">Bearish: EMA 20 &lt;= EMA 50 (Death Cross potential)</option>
+                      {emaPeriod === "CROSSOVER_50" ? (
+                        <>
+                          <option value="&gt;">Bullish: EMA 20 &gt;= EMA 50 (Golden Cross potential)</option>
+                          <option value="&lt;">Bearish: EMA 20 &lt;= EMA 50 (Death Cross potential)</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="&gt;">Price &gt;= EMA {emaPeriod}</option>
+                          <option value="&lt;">Price &lt;= EMA {emaPeriod}</option>
+                        </>
+                      )}
                     </select>
                   </div>
                 )}
@@ -549,6 +725,590 @@ export function RuleBuilderModal({
                     >
                       <option value="UPPER">Upper Band Breakout: Price &gt;= Upper Band (Overbought/Strength)</option>
                       <option value="LOWER">Lower Band Breakdown: Price &lt;= Lower Band (Oversold/Weakness)</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* SMA card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${smaEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={smaEnabled}
+                      onChange={(e) => setSmaEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">7. Simple Moving Average (SMA)</span>
+                  </label>
+                  {smaEnabled && (
+                    <div className="flex items-center gap-3">
+                      <select
+                        value={smaPeriod}
+                        onChange={(e) => setSmaPeriod(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="10">SMA 10</option>
+                        <option value="20">SMA 20</option>
+                        <option value="30">SMA 30</option>
+                        <option value="50">SMA 50</option>
+                        <option value="100">SMA 100</option>
+                        <option value="200">SMA 200</option>
+                      </select>
+                      <div className="flex items-center gap-1">
+                        <span className="text-[9px] text-slate-500 font-bold uppercase">TF:</span>
+                        <select
+                          value={smaTimeframe}
+                          onChange={(e) => setSmaTimeframe(e.target.value)}
+                          className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                        >
+                          <option value="1m">1m</option>
+                          <option value="5m">5m</option>
+                          <option value="15m">15m</option>
+                          <option value="1h">1h</option>
+                          <option value="4h">4h</option>
+                          <option value="1d">1d</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {smaEnabled && (
+                  <div className="pt-2">
+                    <select
+                      value={smaOperator}
+                      onChange={(e) => setSmaOperator(e.target.value)}
+                      className="w-full rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&gt;">Price &gt;= SMA {smaPeriod}</option>
+                      <option value="&lt;">Price &lt;= SMA {smaPeriod}</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Stochastic Oscillator card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${stochEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={stochEnabled}
+                      onChange={(e) => setStochEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">8. Stochastic %K Threshold</span>
+                  </label>
+                  {stochEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">TF:</span>
+                      <select
+                        value={stochTimeframe}
+                        onChange={(e) => setStochTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {stochEnabled && (
+                  <div className="flex gap-3 pt-2">
+                    <select
+                      value={stochOperator}
+                      onChange={(e) => setStochOperator(e.target.value)}
+                      className="w-40 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&lt;=">&lt;= Oversold/Less</option>
+                      <option value="&gt;=">&gt;= Overbought/Greater</option>
+                    </select>
+                    <input
+                      type="number"
+                      value={stochThreshold}
+                      onChange={(e) => setStochThreshold(e.target.value)}
+                      className="flex-1 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-3 py-1.5 text-xs text-white outline-none font-semibold font-mono"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Commodity Channel Index (CCI) card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${cciEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={cciEnabled}
+                      onChange={(e) => setCciEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">9. Commodity Channel Index (CCI)</span>
+                  </label>
+                  {cciEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">TF:</span>
+                      <select
+                        value={cciTimeframe}
+                        onChange={(e) => setCciTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {cciEnabled && (
+                  <div className="flex gap-3 pt-2">
+                    <select
+                      value={cciOperator}
+                      onChange={(e) => setCciOperator(e.target.value)}
+                      className="w-40 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&lt;=">&lt;= Oversold/Less</option>
+                      <option value="&gt;=">&gt;= Overbought/Greater</option>
+                    </select>
+                    <input
+                      type="number"
+                      value={cciThreshold}
+                      onChange={(e) => setCciThreshold(e.target.value)}
+                      className="flex-1 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-3 py-1.5 text-xs text-white outline-none font-semibold font-mono"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Average Directional Index (ADX) card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${adxEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={adxEnabled}
+                      onChange={(e) => setAdxEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">10. Average Directional Index (ADX)</span>
+                  </label>
+                  {adxEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">TF:</span>
+                      <select
+                        value={adxTimeframe}
+                        onChange={(e) => setAdxTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {adxEnabled && (
+                  <div className="flex gap-3 pt-2">
+                    <select
+                      value={adxOperator}
+                      onChange={(e) => setAdxOperator(e.target.value)}
+                      className="w-40 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&gt;=">&gt;= Trend Strength</option>
+                      <option value="&lt;=">&lt;= Weak Trend</option>
+                    </select>
+                    <input
+                      type="number"
+                      value={adxThreshold}
+                      onChange={(e) => setAdxThreshold(e.target.value)}
+                      className="flex-1 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-3 py-1.5 text-xs text-white outline-none font-semibold font-mono"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Awesome Oscillator card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${aoEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={aoEnabled}
+                      onChange={(e) => setAoEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">11. Awesome Oscillator (AO) Crossover</span>
+                  </label>
+                  {aoEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">TF:</span>
+                      <select
+                        value={aoTimeframe}
+                        onChange={(e) => setAoTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {aoEnabled && (
+                  <div className="pt-2">
+                    <select
+                      value={aoOperator}
+                      onChange={(e) => setAoOperator(e.target.value)}
+                      className="w-full rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&gt;">Bullish: AO crosses above 0-line</option>
+                      <option value="&lt;">Bearish: AO crosses below 0-line</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Momentum card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${momEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={momEnabled}
+                      onChange={(e) => setMomEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">12. Momentum Indicator (10)</span>
+                  </label>
+                  {momEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">TF:</span>
+                      <select
+                        value={momTimeframe}
+                        onChange={(e) => setMomTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {momEnabled && (
+                  <div className="flex gap-3 pt-2">
+                    <select
+                      value={momOperator}
+                      onChange={(e) => setMomOperator(e.target.value)}
+                      className="w-40 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&gt;=">&gt;= Greater/Bullish</option>
+                      <option value="&lt;=">&lt;= Less/Bearish</option>
+                    </select>
+                    <input
+                      type="number"
+                      value={momThreshold}
+                      onChange={(e) => setMomThreshold(e.target.value)}
+                      className="flex-1 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-3 py-1.5 text-xs text-white outline-none font-semibold font-mono"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Stochastic RSI card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${stochRsiEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={stochRsiEnabled}
+                      onChange={(e) => setStochRsiEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">13. Stochastic RSI Threshold</span>
+                  </label>
+                  {stochRsiEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">TF:</span>
+                      <select
+                        value={stochRsiTimeframe}
+                        onChange={(e) => setStochRsiTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {stochRsiEnabled && (
+                  <div className="flex gap-3 pt-2">
+                    <select
+                      value={stochRsiOperator}
+                      onChange={(e) => setStochRsiOperator(e.target.value)}
+                      className="w-40 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&lt;=">&lt;= Oversold/Less</option>
+                      <option value="&gt;=">&gt;= Overbought/Greater</option>
+                    </select>
+                    <input
+                      type="number"
+                      value={stochRsiThreshold}
+                      onChange={(e) => setStochRsiThreshold(e.target.value)}
+                      className="flex-1 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-3 py-1.5 text-xs text-white outline-none font-semibold font-mono"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Williams %R card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${williamsEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={williamsEnabled}
+                      onChange={(e) => setWilliamsEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">14. Williams Percent Range (%R)</span>
+                  </label>
+                  {williamsEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">TF:</span>
+                      <select
+                        value={williamsTimeframe}
+                        onChange={(e) => setWilliamsTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {williamsEnabled && (
+                  <div className="flex gap-3 pt-2">
+                    <select
+                      value={williamsOperator}
+                      onChange={(e) => setWilliamsOperator(e.target.value)}
+                      className="w-40 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&lt;=">&lt;= Oversold (e.g. -80)</option>
+                      <option value="&gt;=">&gt;= Overbought (e.g. -20)</option>
+                    </select>
+                    <input
+                      type="number"
+                      value={williamsThreshold}
+                      onChange={(e) => setWilliamsThreshold(e.target.value)}
+                      className="flex-1 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-3 py-1.5 text-xs text-white outline-none font-semibold font-mono"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Ultimate Oscillator card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${uoEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={uoEnabled}
+                      onChange={(e) => setUoEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">15. Ultimate Oscillator (UO)</span>
+                  </label>
+                  {uoEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">TF:</span>
+                      <select
+                        value={uoTimeframe}
+                        onChange={(e) => setUoTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {uoEnabled && (
+                  <div className="flex gap-3 pt-2">
+                    <select
+                      value={uoOperator}
+                      onChange={(e) => setUoOperator(e.target.value)}
+                      className="w-40 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&lt;=">&lt;= Oversold/Less</option>
+                      <option value="&gt;=">&gt;= Overbought/Greater</option>
+                    </select>
+                    <input
+                      type="number"
+                      value={uoThreshold}
+                      onChange={(e) => setUoThreshold(e.target.value)}
+                      className="flex-1 rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-3 py-1.5 text-xs text-white outline-none font-semibold font-mono"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Ichimoku Cloud Base Line card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${ichimokuEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={ichimokuEnabled}
+                      onChange={(e) => setIchimokuEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">16. Ichimoku Base Line (Kijun-Sen)</span>
+                  </label>
+                  {ichimokuEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">TF:</span>
+                      <select
+                        value={ichimokuTimeframe}
+                        onChange={(e) => setIchimokuTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {ichimokuEnabled && (
+                  <div className="pt-2">
+                    <select
+                      value={ichimokuOperator}
+                      onChange={(e) => setIchimokuOperator(e.target.value)}
+                      className="w-full rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&gt;">Price &gt;= Ichimoku Base Line</option>
+                      <option value="&lt;">Price &lt;= Ichimoku Base Line</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Volume Weighted Moving Average (VWMA) card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${vwmaEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={vwmaEnabled}
+                      onChange={(e) => setVwmaEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">17. Volume Weighted Moving Average (VWMA)</span>
+                  </label>
+                  {vwmaEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">TF:</span>
+                      <select
+                        value={vwmaTimeframe}
+                        onChange={(e) => setVwmaTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {vwmaEnabled && (
+                  <div className="pt-2">
+                    <select
+                      value={vwmaOperator}
+                      onChange={(e) => setVwmaOperator(e.target.value)}
+                      className="w-full rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&gt;">Price &gt;= VWMA (20)</option>
+                      <option value="&lt;">Price &lt;= VWMA (20)</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Hull Moving Average (HMA) card */}
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${hmaEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={hmaEnabled}
+                      onChange={(e) => setHmaEnabled(e.target.checked)}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                    />
+                    <span className="text-xs font-bold text-slate-200">18. Hull Moving Average (HMA)</span>
+                  </label>
+                  {hmaEnabled && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">TF:</span>
+                      <select
+                        value={hmaTimeframe}
+                        onChange={(e) => setHmaTimeframe(e.target.value)}
+                        className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
+                      >
+                        <option value="1m">1m</option>
+                        <option value="5m">5m</option>
+                        <option value="15m">15m</option>
+                        <option value="1h">1h</option>
+                        <option value="4h">4h</option>
+                        <option value="1d">1d</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+                {hmaEnabled && (
+                  <div className="pt-2">
+                    <select
+                      value={hmaOperator}
+                      onChange={(e) => setHmaOperator(e.target.value)}
+                      className="w-full rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2.5 py-1.5 text-xs text-white outline-none font-semibold"
+                    >
+                      <option value="&gt;">Price &gt;= HMA (9)</option>
+                      <option value="&lt;">Price &lt;= HMA (9)</option>
                     </select>
                   </div>
                 )}

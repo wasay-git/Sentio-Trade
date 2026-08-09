@@ -9,7 +9,19 @@ export type ConditionType =
   | 'PRICE_ABOVE' | 'PRICE_BELOW' | 'PRICE_ZONE'
   | 'VOLUME_SPIKE' | 'RSI_THRESHOLD' | 'EMA_CROSSOVER'
   | 'PERCENTAGE_MOVE' | 'NEWS_SENTIMENT' | 'BREAKOUT'
-  | 'MACD_CROSSOVER' | 'BOLLINGER_BAND_BREAKOUT';
+  | 'MACD_CROSSOVER' | 'BOLLINGER_BAND_BREAKOUT'
+  | 'STOCHASTIC_THRESHOLD'
+  | 'CCI_THRESHOLD'
+  | 'ADX_THRESHOLD'
+  | 'AWESOME_OSCILLATOR_CROSSOVER'
+  | 'MOMENTUM_THRESHOLD'
+  | 'STOCH_RSI_THRESHOLD'
+  | 'WILLIAMS_R_THRESHOLD'
+  | 'ULTIMATE_OSCILLATOR_THRESHOLD'
+  | 'ICHIMOKU_CROSSOVER'
+  | 'VWMA_CROSSOVER'
+  | 'HMA_CROSSOVER'
+  | 'SMA_CROSSOVER';
 
 export interface Asset {
   id: string;
@@ -36,6 +48,19 @@ export interface LiveAssetState extends Asset {
     buyerSellerControl: 'BUYERS' | 'SELLERS' | 'NEUTRAL';
     macd?: { macd: number; signal: number; histogram: number } | null;
     bb?: { upper: number; middle: number; lower: number } | null;
+    stoch?: { k: number; d: number } | null;
+    cci?: number | null;
+    adx?: number | null;
+    ao?: number | null;
+    momentum?: number | null;
+    stochRsi?: { k: number; d: number } | null;
+    williamsR?: number | null;
+    ultimateOscillator?: number | null;
+    ichimoku?: { conversion: number; base: number; spanA: number; spanB: number } | null;
+    vwma?: number | null;
+    hma?: number | null;
+    sma?: { [period: number]: number } | null;
+    ema?: { [period: number]: number } | null;
   }>;
 }
 

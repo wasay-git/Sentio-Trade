@@ -3,6 +3,17 @@
 // Pure calculation functions for RSI, EMA, SMA, Volume Analysis
 // ============================================================================
 
+import {
+  Stochastic,
+  CCI,
+  ADX,
+  AwesomeOscillator,
+  StochasticRSI,
+  WilliamsR,
+  IchimokuCloud,
+  WMA
+} from 'technicalindicators';
+
 /**
  * Calculate Relative Strength Index (RSI) over N periods.
  */
@@ -156,3 +167,255 @@ export function calculateBollingerBands(
     lower: parseFloat((middle - multiplier * stdDev).toFixed(4))
   };
 }
+
+/**
+ * Calculate Stochastic Oscillator.
+ */
+export function calculateStochastic(
+  high: number[], low: number[], close: number[],
+  period: number = 14, signalPeriod: number = 3
+): { k: number; d: number } | null {
+  if (close.length < period) return null;
+  try {
+    const results = Stochastic.calculate({
+      high,
+      low,
+      close,
+      period,
+      signalPeriod
+    });
+    if (!results || results.length === 0) return null;
+    const last = results[results.length - 1];
+    return {
+      k: parseFloat(last.k.toFixed(2)),
+      d: last.d !== undefined ? parseFloat(last.d.toFixed(2)) : parseFloat(last.k.toFixed(2))
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calculate Commodity Channel Index (CCI).
+ */
+export function calculateCCI(
+  high: number[], low: number[], close: number[],
+  period: number = 20
+): number | null {
+  if (close.length < period) return null;
+  try {
+    const results = CCI.calculate({ high, low, close, period });
+    if (!results || results.length === 0) return null;
+    return parseFloat(results[results.length - 1].toFixed(2));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calculate Average Directional Index (ADX).
+ */
+export function calculateADX(
+  high: number[], low: number[], close: number[],
+  period: number = 14
+): number | null {
+  if (close.length < period * 2) return null;
+  try {
+    const results = ADX.calculate({ high, low, close, period });
+    if (!results || results.length === 0) return null;
+    return parseFloat(results[results.length - 1].adx.toFixed(2));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calculate Awesome Oscillator (AO).
+ */
+export function calculateAO(
+  high: number[], low: number[],
+  fastPeriod: number = 5, slowPeriod: number = 34
+): number | null {
+  if (high.length < slowPeriod) return null;
+  try {
+    const results = AwesomeOscillator.calculate({ high, low, fastPeriod, slowPeriod });
+    if (!results || results.length === 0) return null;
+    return parseFloat(results[results.length - 1].toFixed(4));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calculate Stochastic RSI.
+ */
+export function calculateStochRSI(
+  close: number[],
+  rsiPeriod: number = 14, stochasticPeriod: number = 14, kPeriod: number = 3, dPeriod: number = 3
+): { k: number; d: number } | null {
+  if (close.length < rsiPeriod + stochasticPeriod) return null;
+  try {
+    const results = StochasticRSI.calculate({
+      values: close,
+      rsiPeriod,
+      stochasticPeriod,
+      kPeriod,
+      dPeriod
+    });
+    if (!results || results.length === 0) return null;
+    const last = results[results.length - 1];
+    return { k: parseFloat(last.k.toFixed(2)), d: parseFloat(last.d.toFixed(2)) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calculate Williams %R.
+ */
+export function calculateWilliamsR(
+  high: number[], low: number[], close: number[],
+  period: number = 14
+): number | null {
+  if (close.length < period) return null;
+  try {
+    const results = WilliamsR.calculate({ high, low, close, period });
+    if (!results || results.length === 0) return null;
+    return parseFloat(results[results.length - 1].toFixed(2));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calculate Ultimate Oscillator (UO).
+ */
+export function calculateUltimateOscillator(
+  high: number[], low: number[], close: number[],
+  period1: number = 7, period2: number = 14, period3: number = 28
+): number | null {
+  if (close.length < period3 + 1) return null;
+  try {
+    const bp: number[] = [];
+    const tr: number[] = [];
+
+    for (let i = 1; i < close.length; i++) {
+      const priorClose = close[i - 1];
+      const currentLow = low[i];
+      const currentHigh = high[i];
+      const currentClose = close[i];
+
+      const bpVal = currentClose - Math.min(currentLow, priorClose);
+      const trVal = Math.max(currentHigh, priorClose) - Math.min(currentLow, priorClose);
+
+      bp.push(bpVal);
+      tr.push(trVal);
+    }
+
+    const getSum = (arr: number[], period: number) => {
+      return arr.slice(-period).reduce((a, b) => a + b, 0);
+    };
+
+    const sumBP7 = getSum(bp, period1);
+    const sumTR7 = getSum(tr, period1);
+
+    const sumBP14 = getSum(bp, period2);
+    const sumTR14 = getSum(tr, period2);
+
+    const sumBP28 = getSum(bp, period3);
+    const sumTR28 = getSum(tr, period3);
+
+    if (sumTR7 === 0 || sumTR14 === 0 || sumTR28 === 0) return null;
+
+    const avg7 = sumBP7 / sumTR7;
+    const avg14 = sumBP14 / sumTR14;
+    const avg28 = sumBP28 / sumTR28;
+
+    const uo = 100 * ((4 * avg7) + (2 * avg14) + avg28) / (4 + 2 + 1);
+    return parseFloat(uo.toFixed(2));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calculate Ichimoku Cloud.
+ */
+export function calculateIchimokuBaseLine(
+  high: number[], low: number[],
+  conversionPeriod: number = 9, basePeriod: number = 26, spanPeriod: number = 52, displacement: number = 26
+): { conversion: number; base: number; spanA: number; spanB: number } | null {
+  if (high.length < spanPeriod) return null;
+  try {
+    const results = IchimokuCloud.calculate({
+      high, low,
+      conversionPeriod,
+      basePeriod,
+      spanPeriod,
+      displacement
+    });
+    if (!results || results.length === 0) return null;
+    const last = results[results.length - 1];
+    return {
+      conversion: parseFloat(last.conversion.toFixed(4)),
+      base: parseFloat(last.base.toFixed(4)),
+      spanA: parseFloat(last.spanA.toFixed(4)),
+      spanB: parseFloat(last.spanB.toFixed(4))
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calculate Volume Weighted Moving Average (VWMA).
+ */
+export function calculateVWMA(prices: number[], volumes: number[], period: number): number | null {
+  if (prices.length < period || volumes.length < period) return null;
+  try {
+    const priceSlice = prices.slice(-period);
+    const volumeSlice = volumes.slice(-period);
+    
+    let pvSum = 0;
+    let vSum = 0;
+    for (let i = 0; i < period; i++) {
+      pvSum += priceSlice[i] * volumeSlice[i];
+      vSum += volumeSlice[i];
+    }
+    
+    return vSum === 0 ? null : parseFloat((pvSum / vSum).toFixed(8));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calculate Hull Moving Average (HMA).
+ */
+export function calculateHMA(
+  prices: number[],
+  period: number = 9
+): number | null {
+  if (prices.length < period) return null;
+  try {
+    const halfPeriod = Math.floor(period / 2);
+    const sqrtPeriod = Math.floor(Math.sqrt(period));
+
+    const wmaHalf = WMA.calculate({ values: prices, period: halfPeriod });
+    const wmaFull = WMA.calculate({ values: prices, period: period });
+
+    const diffSeries: number[] = [];
+    const offset = period - halfPeriod;
+    for (let i = 0; i < wmaFull.length; i++) {
+      diffSeries.push(2 * wmaHalf[i + offset] - wmaFull[i]);
+    }
+
+    if (diffSeries.length < sqrtPeriod) return null;
+    const hmaSeries = WMA.calculate({ values: diffSeries, period: sqrtPeriod });
+    if (!hmaSeries || hmaSeries.length === 0) return null;
+    return parseFloat(hmaSeries[hmaSeries.length - 1].toFixed(8));
+  } catch {
+    return null;
+  }
+}
+

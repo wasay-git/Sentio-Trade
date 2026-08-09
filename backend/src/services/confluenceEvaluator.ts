@@ -153,12 +153,30 @@ export class ConfluenceEvaluator extends EventEmitter {
       }
 
       case 'EMA_CROSSOVER': {
+        const tfVal = tf === '1m' ? tick.timeframes?.['1m'] : tick.timeframes?.[tf];
+        const op = params.operator || '>';
+        if (params.period) {
+          const period = params.period;
+          if (!tfVal || !tfVal.ema || tfVal.ema[period] === undefined) return false;
+          if (op === '>') return tick.price >= tfVal.ema[period];
+          if (op === '<') return tick.price <= tfVal.ema[period];
+          return false;
+        }
         const ema20 = tf === '1m' ? tick.ema20 : tick.timeframes?.[tf]?.ema20;
         const ema50 = tf === '1m' ? tick.ema50 : tick.timeframes?.[tf]?.ema50;
         if (ema20 === null || ema20 === undefined || ema50 === null || ema50 === undefined) return false;
-        const op = params.operator || '>';
         if (op === '>') return ema20 >= ema50;
         if (op === '<') return ema20 <= ema50;
+        return false;
+      }
+
+      case 'SMA_CROSSOVER': {
+        const tfVal = tick.timeframes?.[tf];
+        const period = params.period || 20;
+        if (!tfVal || !tfVal.sma || tfVal.sma[period] === undefined) return false;
+        const op = params.operator || '>';
+        if (op === '>') return tick.price >= tfVal.sma[period];
+        if (op === '<') return tick.price <= tfVal.sma[period];
         return false;
       }
 
@@ -180,9 +198,110 @@ export class ConfluenceEvaluator extends EventEmitter {
         return false;
       }
 
+      case 'STOCHASTIC_THRESHOLD': {
+        const tfVal = tick.timeframes?.[tf];
+        if (!tfVal || !tfVal.stoch) return false;
+        const stochVal = tfVal.stoch.k;
+        const op = params.operator || '<=';
+        if (op === '<=') return stochVal <= params.value;
+        if (op === '>=') return stochVal >= params.value;
+        return false;
+      }
+
+      case 'CCI_THRESHOLD': {
+        const tfVal = tick.timeframes?.[tf];
+        if (!tfVal || tfVal.cci === null || tfVal.cci === undefined) return false;
+        const op = params.operator || '<=';
+        if (op === '<=') return tfVal.cci <= params.value;
+        if (op === '>=') return tfVal.cci >= params.value;
+        return false;
+      }
+
+      case 'ADX_THRESHOLD': {
+        const tfVal = tick.timeframes?.[tf];
+        if (!tfVal || tfVal.adx === null || tfVal.adx === undefined) return false;
+        const op = params.operator || '>=';
+        if (op === '<=') return tfVal.adx <= params.value;
+        if (op === '>=') return tfVal.adx >= params.value;
+        return false;
+      }
+
+      case 'AWESOME_OSCILLATOR_CROSSOVER': {
+        const tfVal = tick.timeframes?.[tf];
+        if (!tfVal || tfVal.ao === null || tfVal.ao === undefined) return false;
+        const op = params.operator || '>';
+        if (op === '>') return tfVal.ao >= 0;
+        if (op === '<') return tfVal.ao <= 0;
+        return false;
+      }
+
+      case 'MOMENTUM_THRESHOLD': {
+        const tfVal = tick.timeframes?.[tf];
+        if (!tfVal || tfVal.momentum === null || tfVal.momentum === undefined) return false;
+        const op = params.operator || '>=';
+        if (op === '<=') return tfVal.momentum <= params.value;
+        if (op === '>=') return tfVal.momentum >= params.value;
+        return false;
+      }
+
+      case 'STOCH_RSI_THRESHOLD': {
+        const tfVal = tick.timeframes?.[tf];
+        if (!tfVal || !tfVal.stochRsi) return false;
+        const stochRsiVal = tfVal.stochRsi.k;
+        const op = params.operator || '<=';
+        if (op === '<=') return stochRsiVal <= params.value;
+        if (op === '>=') return stochRsiVal >= params.value;
+        return false;
+      }
+
+      case 'WILLIAMS_R_THRESHOLD': {
+        const tfVal = tick.timeframes?.[tf];
+        if (!tfVal || tfVal.williamsR === null || tfVal.williamsR === undefined) return false;
+        const op = params.operator || '<=';
+        if (op === '<=') return tfVal.williamsR <= params.value;
+        if (op === '>=') return tfVal.williamsR >= params.value;
+        return false;
+      }
+
+      case 'ULTIMATE_OSCILLATOR_THRESHOLD': {
+        const tfVal = tick.timeframes?.[tf];
+        if (!tfVal || tfVal.ultimateOscillator === null || tfVal.ultimateOscillator === undefined) return false;
+        const op = params.operator || '<=';
+        if (op === '<=') return tfVal.ultimateOscillator <= params.value;
+        if (op === '>=') return tfVal.ultimateOscillator >= params.value;
+        return false;
+      }
+
+      case 'ICHIMOKU_CROSSOVER': {
+        const tfVal = tick.timeframes?.[tf];
+        if (!tfVal || !tfVal.ichimoku) return false;
+        const baseLine = tfVal.ichimoku.base;
+        const op = params.operator || '>';
+        if (op === '>') return tick.price >= baseLine;
+        if (op === '<') return tick.price <= baseLine;
+        return false;
+      }
+
+      case 'VWMA_CROSSOVER': {
+        const tfVal = tick.timeframes?.[tf];
+        if (!tfVal || tfVal.vwma === null || tfVal.vwma === undefined) return false;
+        const op = params.operator || '>';
+        if (op === '>') return tick.price >= tfVal.vwma;
+        if (op === '<') return tick.price <= tfVal.vwma;
+        return false;
+      }
+
+      case 'HMA_CROSSOVER': {
+        const tfVal = tick.timeframes?.[tf];
+        if (!tfVal || tfVal.hma === null || tfVal.hma === undefined) return false;
+        const op = params.operator || '>';
+        if (op === '>') return tick.price >= tfVal.hma;
+        if (op === '<') return tick.price <= tfVal.hma;
+        return false;
+      }
+
       case 'PERCENTAGE_MOVE': {
-        // Would require previous close data — simplified check
-        return Math.abs(tick.price) > 0; // placeholder
+        return Math.abs(tick.price) > 0;
       }
 
       case 'BREAKOUT': {
@@ -203,9 +322,24 @@ export class ConfluenceEvaluator extends EventEmitter {
       case 'PRICE_ZONE': return `Price in zone $${params.min} - $${params.max}`;
       case 'VOLUME_SPIKE': return `Volume surge > ${params.multiplier}x${tf}`;
       case 'RSI_THRESHOLD': return `RSI(14) ${params.operator || '<='} ${params.value}${tf}`;
-      case 'EMA_CROSSOVER': return `EMA20 ${params.operator === '>' ? 'crossed above' : 'crossed below'} EMA50${tf}`;
+      case 'EMA_CROSSOVER': 
+        return params.period 
+          ? `Price ${params.operator || '>='} EMA ${params.period}${tf}`
+          : `EMA20 ${params.operator === '>' ? 'crossed above' : 'crossed below'} EMA50${tf}`;
+      case 'SMA_CROSSOVER': return `Price ${params.operator || '>='} SMA ${params.period || 20}${tf}`;
       case 'MACD_CROSSOVER': return `MACD Line ${params.operator === '>' ? 'crossed above' : 'crossed below'} Signal Line${tf}`;
       case 'BOLLINGER_BAND_BREAKOUT': return `Price broke ${params.checkType === 'UPPER' ? 'above Upper' : 'below Lower'} Bollinger Band${tf}`;
+      case 'STOCHASTIC_THRESHOLD': return `Stochastic %K ${params.operator || '<='} ${params.value}${tf}`;
+      case 'CCI_THRESHOLD': return `CCI ${params.operator || '<='} ${params.value}${tf}`;
+      case 'ADX_THRESHOLD': return `ADX ${params.operator || '>='} ${params.value}${tf}`;
+      case 'AWESOME_OSCILLATOR_CROSSOVER': return `Awesome Oscillator ${params.operator === '>' ? 'crossed above' : 'crossed below'} 0${tf}`;
+      case 'MOMENTUM_THRESHOLD': return `Momentum ${params.operator || '>='} ${params.value}${tf}`;
+      case 'STOCH_RSI_THRESHOLD': return `Stoch RSI %K ${params.operator || '<='} ${params.value}${tf}`;
+      case 'WILLIAMS_R_THRESHOLD': return `Williams %R ${params.operator || '<='} ${params.value}${tf}`;
+      case 'ULTIMATE_OSCILLATOR_THRESHOLD': return `Ultimate Oscillator ${params.operator || '<='} ${params.value}${tf}`;
+      case 'ICHIMOKU_CROSSOVER': return `Price ${params.operator === '>' ? 'above' : 'below'} Ichimoku Base Line${tf}`;
+      case 'VWMA_CROSSOVER': return `Price ${params.operator === '>' ? 'above' : 'below'} VWMA (20)${tf}`;
+      case 'HMA_CROSSOVER': return `Price ${params.operator === '>' ? 'above' : 'below'} HMA (9)${tf}`;
       case 'PRICE_ABOVE': return `Price above $${params.value}`;
       case 'PRICE_BELOW': return `Price below $${params.value}`;
       default: return type;

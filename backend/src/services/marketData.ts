@@ -9,7 +9,12 @@ import WebSocket from 'ws';
 import { EventEmitter } from 'events';
 import { config } from '../config/index.js';
 import type { MarketTick } from '../types/index.js';
-import { calculateRSI, calculateEMA, calculateMACD, calculateBollingerBands } from '../utils/technicals.js';
+import {
+  calculateRSI, calculateEMA, calculateMACD, calculateBollingerBands,
+  calculateStochastic, calculateCCI, calculateADX, calculateAO,
+  calculateStochRSI, calculateWilliamsR, calculateUltimateOscillator,
+  calculateIchimokuBaseLine, calculateVWMA, calculateHMA, calculateSMA
+} from '../utils/technicals.js';
 
 export class MarketDataService extends EventEmitter {
   private ws: WebSocket | null = null;
@@ -20,6 +25,8 @@ export class MarketDataService extends EventEmitter {
   private candleVolumeHistory: Map<string, number[]> = new Map();
   private candleBuyVolumeHistory: Map<string, number[]> = new Map();
   private candleSellVolumeHistory: Map<string, number[]> = new Map();
+  private candleHighHistory: Map<string, number[]> = new Map();
+  private candleLowHistory: Map<string, number[]> = new Map();
   private subscribedSymbols: Set<string> = new Set();
 
   constructor() {
@@ -397,20 +404,26 @@ export class MarketDataService extends EventEmitter {
         const key = `${symbol}_${tf}`;
         if (!this.candlePriceHistory.has(key) || this.candlePriceHistory.get(key)!.length === 0) {
           const prices: number[] = [];
+          const highs: number[] = [];
+          const lows: number[] = [];
           const volumes: number[] = [];
           const buyVolumes: number[] = [];
           const sellVolumes: number[] = [];
-          for (let i = 0; i < 50; i++) {
+          for (let i = 0; i < 300; i++) {
             const p = base + (Math.random() * 2 - 1) * base * 0.01;
             const v = 50000 + Math.random() * 100000;
             const bv = v * (0.4 + Math.random() * 0.2); // 50/50 buy/sell split approx
             const sv = v - bv;
             prices.push(p);
+            highs.push(p * (1 + Math.random() * 0.005));
+            lows.push(p * (1 - Math.random() * 0.005));
             volumes.push(v);
             buyVolumes.push(bv);
             sellVolumes.push(sv);
           }
           this.candlePriceHistory.set(key, prices);
+          this.candleHighHistory.set(key, highs);
+          this.candleLowHistory.set(key, lows);
           this.candleVolumeHistory.set(key, volumes);
           this.candleBuyVolumeHistory.set(key, buyVolumes);
           this.candleSellVolumeHistory.set(key, sellVolumes);
@@ -427,10 +440,12 @@ export class MarketDataService extends EventEmitter {
             const key = `${symbol}_${tf}`;
             if (!this.candlePriceHistory.has(key)) {
               const base = basePrices[symbol] || 100;
-              this.candlePriceHistory.set(key, Array(50).fill(base));
-              this.candleVolumeHistory.set(key, Array(50).fill(75000));
-              this.candleBuyVolumeHistory.set(key, Array(50).fill(37500));
-              this.candleSellVolumeHistory.set(key, Array(50).fill(37500));
+              this.candlePriceHistory.set(key, Array(300).fill(base));
+              this.candleHighHistory.set(key, Array(300).fill(base * 1.002));
+              this.candleLowHistory.set(key, Array(300).fill(base * 0.998));
+              this.candleVolumeHistory.set(key, Array(300).fill(75000));
+              this.candleBuyVolumeHistory.set(key, Array(300).fill(37500));
+              this.candleSellVolumeHistory.set(key, Array(300).fill(37500));
             }
           }
         }
@@ -462,6 +477,8 @@ export class MarketDataService extends EventEmitter {
     for (const tf of timeframes) {
       const key = `${symbol}_${tf}`;
       if (!this.candlePriceHistory.has(key)) this.candlePriceHistory.set(key, []);
+      if (!this.candleHighHistory.has(key)) this.candleHighHistory.set(key, []);
+      if (!this.candleLowHistory.has(key)) this.candleLowHistory.set(key, []);
       if (!this.candleVolumeHistory.has(key)) this.candleVolumeHistory.set(key, []);
       if (!this.candleBuyVolumeHistory.has(key)) this.candleBuyVolumeHistory.set(key, []);
       if (!this.candleSellVolumeHistory.has(key)) this.candleSellVolumeHistory.set(key, []);
@@ -477,6 +494,8 @@ export class MarketDataService extends EventEmitter {
 
       let active = this.activeCandles.get(key);
       const priceHist = this.candlePriceHistory.get(key)!;
+      const highHist = this.candleHighHistory.get(key)!;
+      const lowHist = this.candleLowHistory.get(key)!;
       const volumeHist = this.candleVolumeHistory.get(key)!;
       const buyHist = this.candleBuyVolumeHistory.get(key)!;
       const sellHist = this.candleSellVolumeHistory.get(key)!;
@@ -499,14 +518,18 @@ export class MarketDataService extends EventEmitter {
       } else if (candleStart > active.timestamp) {
         // Close active candle and push to history
         priceHist.push(active.close);
+        highHist.push(active.high);
+        lowHist.push(active.low);
         volumeHist.push(active.volume);
         buyHist.push(active.buyVolume);
         sellHist.push(active.sellVolume);
 
-        if (priceHist.length > 200) priceHist.shift();
-        if (volumeHist.length > 200) volumeHist.shift();
-        if (buyHist.length > 200) buyHist.shift();
-        if (sellHist.length > 200) sellHist.shift();
+        if (priceHist.length > 300) priceHist.shift();
+        if (highHist.length > 300) highHist.shift();
+        if (lowHist.length > 300) lowHist.shift();
+        if (volumeHist.length > 300) volumeHist.shift();
+        if (buyHist.length > 300) buyHist.shift();
+        if (sellHist.length > 300) sellHist.shift();
 
         // Start new candle
         active = { 
@@ -531,6 +554,8 @@ export class MarketDataService extends EventEmitter {
       }
 
       const candlePrices = [...priceHist, active.close];
+      const candleHighs = [...highHist, active.high];
+      const candleLows = [...lowHist, active.low];
       const candleVolumes = [...volumeHist, active.volume];
 
       const rsi14 = candlePrices.length >= 14 ? calculateRSI(candlePrices, 14) : null;
@@ -551,6 +576,30 @@ export class MarketDataService extends EventEmitter {
       const macd = calculateMACD(candlePrices);
       const bb = calculateBollingerBands(candlePrices);
 
+      // Advanced Technical Indicators
+      const stoch = calculateStochastic(candleHighs, candleLows, candlePrices);
+      const cci = calculateCCI(candleHighs, candleLows, candlePrices);
+      const adx = calculateADX(candleHighs, candleLows, candlePrices);
+      const ao = calculateAO(candleHighs, candleLows);
+      const momentum = candlePrices.length >= 10 ? candlePrices[candlePrices.length - 1] - candlePrices[candlePrices.length - 10] : null;
+      const stochRsi = calculateStochRSI(candlePrices);
+      const williamsR = calculateWilliamsR(candleHighs, candleLows, candlePrices);
+      const ultimateOscillator = calculateUltimateOscillator(candleHighs, candleLows, candlePrices);
+      const ichimoku = calculateIchimokuBaseLine(candleHighs, candleLows);
+      const vwma = calculateVWMA(candlePrices, candleVolumes, 20);
+      const hma = calculateHMA(candlePrices, 9);
+
+      // Dynamic Simple / Exponential Moving Averages
+      const periods = [10, 20, 30, 50, 100, 200];
+      const smaValues: Record<number, number> = {};
+      const emaValues: Record<number, number> = {};
+      for (const p of periods) {
+        if (candlePrices.length >= p) {
+          smaValues[p] = calculateSMA(candlePrices, p);
+          emaValues[p] = calculateEMA(candlePrices, p);
+        }
+      }
+
       tfData[tf] = {
         rsi14,
         ema20,
@@ -559,7 +608,20 @@ export class MarketDataService extends EventEmitter {
         volume: `${surgeRatio.toFixed(1)}x`,
         buyerSellerControl,
         macd,
-        bb
+        bb,
+        stoch,
+        cci,
+        adx,
+        ao,
+        momentum,
+        stochRsi,
+        williamsR,
+        ultimateOscillator,
+        ichimoku,
+        vwma,
+        hma,
+        sma: smaValues,
+        ema: emaValues
       };
     }
 

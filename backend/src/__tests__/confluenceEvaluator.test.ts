@@ -422,4 +422,191 @@ export async function runEvaluatorTests() {
       throw new Error('❌ Test 8 Failed: BOLLINGER_BAND_BREAKOUT condition did not match.');
     }
   }
+
+  // Test Case 9: Stochastic & CCI indicators check
+  {
+    const evaluator = new ConfluenceEvaluator();
+    const stochCciRule: AlertRule = {
+      id: 'test-rule-9',
+      userId: 'test-user',
+      assetSymbol: 'ADAUSDT',
+      name: 'ADA Stochastic & CCI',
+      isEnabled: true,
+      confluenceOperator: 'AND',
+      conditions: [
+        { type: 'STOCHASTIC_THRESHOLD', params: { value: 20, operator: '<=', timeframe: '1h' } },
+        { type: 'CCI_THRESHOLD', params: { value: -100, operator: '<=', timeframe: '1h' } }
+      ],
+      channels: ['IN_APP'],
+      cooldownMinutes: 1,
+      lastTriggeredAt: null,
+      triggerCount: 0,
+      createdAt: new Date()
+    };
+    evaluator.loadRules([stochCciRule]);
+
+    let triggered = false;
+    evaluator.on('confluence:triggered', () => {
+      triggered = true;
+    });
+
+    const tick: MarketTick = {
+      assetId: 'ADAUSDT',
+      price: 0.35,
+      volume: 10000,
+      high: 0.36,
+      low: 0.34,
+      rsi14: 30,
+      ema20: 0.35,
+      ema50: 0.35,
+      smaVolume20: 10000,
+      timeframes: {
+        '1h': {
+          rsi14: 30,
+          ema20: 0.35,
+          ema50: 0.35,
+          smaVolume20: 10000,
+          volume: '1.0x',
+          buyerSellerControl: 'NEUTRAL',
+          stoch: { k: 15, d: 18 },
+          cci: -120
+        }
+      },
+      timestamp: new Date()
+    };
+
+    evaluator.onTick(tick);
+
+    if (triggered) {
+      console.log('✅ Test 9 Passed: Stochastic and CCI condition match triggered correctly.');
+    } else {
+      throw new Error('❌ Test 9 Failed: Stochastic & CCI conditions did not match.');
+    }
+  }
+
+  // Test Case 10: AO & ADX & Momentum check
+  {
+    const evaluator = new ConfluenceEvaluator();
+    const rule: AlertRule = {
+      id: 'test-rule-10',
+      userId: 'test-user',
+      assetSymbol: 'XRPUSDT',
+      name: 'XRP AO & ADX',
+      isEnabled: true,
+      confluenceOperator: 'AND',
+      conditions: [
+        { type: 'AWESOME_OSCILLATOR_CROSSOVER', params: { operator: '>', timeframe: '1d' } },
+        { type: 'ADX_THRESHOLD', params: { value: 25, operator: '>=', timeframe: '1d' } }
+      ],
+      channels: ['IN_APP'],
+      cooldownMinutes: 1,
+      lastTriggeredAt: null,
+      triggerCount: 0,
+      createdAt: new Date()
+    };
+    evaluator.loadRules([rule]);
+
+    let triggered = false;
+    evaluator.on('confluence:triggered', () => {
+      triggered = true;
+    });
+
+    const tick: MarketTick = {
+      assetId: 'XRPUSDT',
+      price: 0.60,
+      volume: 50000,
+      high: 0.61,
+      low: 0.59,
+      rsi14: 55,
+      ema20: 0.58,
+      ema50: 0.57,
+      smaVolume20: 50000,
+      timeframes: {
+        '1d': {
+          rsi14: 55,
+          ema20: 0.58,
+          ema50: 0.57,
+          smaVolume20: 50000,
+          volume: '1.0x',
+          buyerSellerControl: 'NEUTRAL',
+          ao: 1.25,
+          adx: 28.5
+        }
+      },
+      timestamp: new Date()
+    };
+
+    evaluator.onTick(tick);
+
+    if (triggered) {
+      console.log('✅ Test 10 Passed: AO crossover and ADX strength conditions triggered correctly.');
+    } else {
+      throw new Error('❌ Test 10 Failed: AO & ADX conditions did not match.');
+    }
+  }
+
+  // Test Case 11: Dynamic EMA & SMA crossovers check
+  {
+    const evaluator = new ConfluenceEvaluator();
+    const rule: AlertRule = {
+      id: 'test-rule-11',
+      userId: 'test-user',
+      assetSymbol: 'LINKUSDT',
+      name: 'LINK Dynamic MA Cross',
+      isEnabled: true,
+      confluenceOperator: 'AND',
+      conditions: [
+        { type: 'EMA_CROSSOVER', params: { period: 100, operator: '>', timeframe: '1h' } },
+        { type: 'SMA_CROSSOVER', params: { period: 200, operator: '>', timeframe: '1h' } }
+      ],
+      channels: ['IN_APP'],
+      cooldownMinutes: 1,
+      lastTriggeredAt: null,
+      triggerCount: 0,
+      createdAt: new Date()
+    };
+    evaluator.loadRules([rule]);
+
+    let triggered = false;
+    evaluator.on('confluence:triggered', () => {
+      triggered = true;
+    });
+
+    const tick: MarketTick = {
+      assetId: 'LINKUSDT',
+      price: 15.5,
+      volume: 20000,
+      high: 16.0,
+      low: 15.0,
+      rsi14: 50,
+      ema20: 15.0,
+      ema50: 14.5,
+      smaVolume20: 20000,
+      timeframes: {
+        '1h': {
+          rsi14: 50,
+          ema20: 15.0,
+          ema50: 14.5,
+          smaVolume20: 20000,
+          volume: '1.0x',
+          buyerSellerControl: 'NEUTRAL',
+          ema: {
+            100: 14.2
+          },
+          sma: {
+            200: 13.8
+          }
+        }
+      },
+      timestamp: new Date()
+    };
+
+    evaluator.onTick(tick);
+
+    if (triggered) {
+      console.log('✅ Test 11 Passed: Dynamic EMA and SMA crossover conditions verified.');
+    } else {
+      throw new Error('❌ Test 11 Failed: Dynamic EMA & SMA conditions did not match.');
+    }
+  }
 }
