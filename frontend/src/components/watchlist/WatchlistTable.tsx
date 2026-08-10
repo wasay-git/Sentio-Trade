@@ -117,16 +117,21 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                 <tr
                   key={a.symbol}
                   onClick={() => setSelectedAsset(a)}
-                  className="border-b border-white/[0.02] transition hover:bg-[rgba(20,27,41,0.95)] cursor-pointer"
+                  className="group border-b border-white/[0.02] transition hover:bg-[rgba(20,27,41,0.95)] cursor-pointer"
                 >
                   {/* Symbol */}
                   <td className="px-3 py-3">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-[0.7rem] font-bold">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-[0.7rem] font-bold group-hover:bg-cyan-500/10 group-hover:text-cyan-400 group-hover:border group-hover:border-cyan-500/20 transition-all duration-300">
                         {a.symbol.substring(0, 2)}
                       </div>
                       <div>
-                        <div className="font-bold text-white">{a.symbol}</div>
+                        <div className="font-bold text-white flex items-center gap-1.5">
+                          <span>{a.symbol}</span>
+                          <span className="text-[9px] font-bold text-cyan-400 opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 bg-cyan-500/10 px-1.5 py-0.5 rounded border border-cyan-500/20">
+                            Technicals →
+                          </span>
+                        </div>
                         <div className="text-[0.72rem] text-slate-500">{a.name}</div>
                       </div>
                     </div>
@@ -264,7 +269,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
 
       {selectedAsset && (
         <AssetTechnicalDetailModal
-          asset={selectedAsset}
+          asset={assets.find((item) => item.symbol === selectedAsset.symbol) || selectedAsset}
           timeframe={timeframe}
           onClose={() => setSelectedAsset(null)}
         />

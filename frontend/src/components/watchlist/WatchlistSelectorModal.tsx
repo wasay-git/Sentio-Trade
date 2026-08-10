@@ -214,14 +214,6 @@ export function WatchlistSelectorModal({
                         <div className="text-[0.68rem] text-slate-500 truncate">{asset.name}</div>
                       </div>
                       <div className="flex items-center gap-2.5">
-                        <button
-                          type="button"
-                          onClick={(e) => handleRemoveAsset(asset.symbol, e)}
-                          className="text-xs text-slate-600 hover:text-rose-400 transition"
-                          title="Remove ticker"
-                        >
-                          ✕
-                        </button>
                         <div
                           className={`h-4 w-4 rounded border flex items-center justify-center text-[0.65rem] ${
                             isChecked
