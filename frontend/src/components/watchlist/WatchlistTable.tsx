@@ -6,6 +6,7 @@
 
 import type { LiveAssetState } from "@/lib/types";
 import { useState, useEffect } from "react";
+import { AssetTechnicalDetailModal } from "./AssetTechnicalDetailModal";
 
 interface WatchlistTableProps {
   assets: LiveAssetState[];
@@ -21,6 +22,7 @@ const FILTERS: { label: string; value: string }[] = [
 
 export function WatchlistTable({ assets }: WatchlistTableProps) {
   const [timeframe, setTimeframe] = useState<string>("1m");
+  const [selectedAsset, setSelectedAsset] = useState<LiveAssetState | null>(null);
 
   useEffect(() => {
     try {
@@ -114,7 +116,8 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
               return (
                 <tr
                   key={a.symbol}
-                  className="border-b border-white/[0.02] transition hover:bg-[rgba(20,27,41,0.95)]"
+                  onClick={() => setSelectedAsset(a)}
+                  className="border-b border-white/[0.02] transition hover:bg-[rgba(20,27,41,0.95)] cursor-pointer"
                 >
                   {/* Symbol */}
                   <td className="px-3 py-3">
@@ -258,6 +261,14 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
           </tbody>
         </table>
       </div>
+
+      {selectedAsset && (
+        <AssetTechnicalDetailModal
+          asset={selectedAsset}
+          timeframe={timeframe}
+          onClose={() => setSelectedAsset(null)}
+        />
+      )}
     </div>
   );
 }
