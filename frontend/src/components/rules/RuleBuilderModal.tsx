@@ -490,11 +490,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -543,11 +556,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -609,11 +635,24 @@ export function RuleBuilderModal({
                           className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                         >
                           <option value="1m">1m</option>
+
                           <option value="5m">5m</option>
+
                           <option value="15m">15m</option>
+
+                          <option value="30m">30m</option>
+
                           <option value="1h">1h</option>
+
+                          <option value="2h">2h</option>
+
                           <option value="4h">4h</option>
+
                           <option value="1d">1d</option>
+
+                          <option value="1w">1w</option>
+
+                          <option value="1M">1M</option>
                         </select>
                       </div>
                     </div>
@@ -663,11 +702,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -707,11 +759,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -764,11 +829,24 @@ export function RuleBuilderModal({
                           className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                         >
                           <option value="1m">1m</option>
+
                           <option value="5m">5m</option>
+
                           <option value="15m">15m</option>
+
+                          <option value="30m">30m</option>
+
                           <option value="1h">1h</option>
+
+                          <option value="2h">2h</option>
+
                           <option value="4h">4h</option>
+
                           <option value="1d">1d</option>
+
+                          <option value="1w">1w</option>
+
+                          <option value="1M">1M</option>
                         </select>
                       </div>
                     </div>
@@ -809,11 +887,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -859,11 +950,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -909,11 +1013,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -959,11 +1076,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -1003,11 +1133,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -1053,11 +1196,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -1103,11 +1259,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -1153,11 +1322,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -1203,11 +1385,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -1247,11 +1442,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}
@@ -1291,11 +1499,24 @@ export function RuleBuilderModal({
                         className="rounded-lg border border-white/[0.07] bg-[var(--bg-input)] px-2 py-0.5 text-[11px] text-white outline-none font-bold"
                       >
                         <option value="1m">1m</option>
+
                         <option value="5m">5m</option>
+
                         <option value="15m">15m</option>
+
+                        <option value="30m">30m</option>
+
                         <option value="1h">1h</option>
+
+                        <option value="2h">2h</option>
+
                         <option value="4h">4h</option>
+
                         <option value="1d">1d</option>
+
+                        <option value="1w">1w</option>
+
+                        <option value="1M">1M</option>
                       </select>
                     </div>
                   )}

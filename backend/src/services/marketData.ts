@@ -145,7 +145,7 @@ export class MarketDataService extends EventEmitter {
     }
 
     // Pre-seed Binance candle history for all active timeframes concurrently
-    const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'];
+    const timeframes = ['1m', '5m', '15m', '30m', '1h', '2h', '4h', '1d', '1w', '1M'];
     for (const s of symbols) {
       const upper = s.toUpperCase();
       for (const tf of timeframes) {
@@ -405,7 +405,7 @@ export class MarketDataService extends EventEmitter {
 
     // Pre-seed mock history for active symbols across all timeframes
     const activeSymbolsList = Array.from(this.subscribedSymbols);
-    const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'];
+    const timeframes = ['1m', '5m', '15m', '30m', '1h', '2h', '4h', '1d', '1w', '1M'];
     for (const symbol of activeSymbolsList) {
       const base = basePrices[symbol] || 100;
       for (const tf of timeframes) {
@@ -479,7 +479,7 @@ export class MarketDataService extends EventEmitter {
    */
   private processTick(symbol: string, price: number, volume: number, isBuyerMaker: boolean = false): void {
     const now = Date.now();
-    const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'];
+    const timeframes = ['1m', '5m', '15m', '30m', '1h', '2h', '4h', '1d', '1w', '1M'];
     const tfData: Record<string, any> = {};
 
     for (const tf of timeframes) {
@@ -494,9 +494,13 @@ export class MarketDataService extends EventEmitter {
       let duration = 60000;
       if (tf === '5m') duration = 300000;
       else if (tf === '15m') duration = 900000;
+      else if (tf === '30m') duration = 1800000;
       else if (tf === '1h') duration = 3600000;
+      else if (tf === '2h') duration = 7200000;
       else if (tf === '4h') duration = 14400000;
       else if (tf === '1d') duration = 86400000;
+      else if (tf === '1w') duration = 604800000;
+      else if (tf === '1M') duration = 2592000000;
 
       const candleStart = Math.floor(now / duration) * duration;
 
