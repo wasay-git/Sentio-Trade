@@ -86,7 +86,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                 { label: "RSI (14)", tooltip: "Relative Strength Index. <30 is oversold (bullish reversal indicator); >70 is overbought (bearish correction indicator)." },
                 { label: "Trend (EMA)", tooltip: "Exponential Moving Average trend. Bullish when EMA 20 is above EMA 50; Bearish when EMA 20 is below EMA 50." },
                 { label: "MACD", tooltip: "Moving Average Convergence Divergence. Bullish when MACD Line is above Signal Line; Bearish when MACD Line is below Signal Line." },
-                { label: "Bollinger Bands", tooltip: "Measures volatility bands. Bullish breakout when price breaks above Upper Band; Bearish breakdown when price breaks below Lower Band." }
+                { label: "Actions" }
               ].map((h) => (
                 <th key={h.label} className="px-3 py-2.5 text-left text-[0.72rem] font-bold uppercase text-slate-500">
                   <div className="flex items-center gap-1.5">
@@ -126,11 +126,8 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                         {a.symbol.substring(0, 2)}
                       </div>
                       <div>
-                        <div className="font-bold text-white flex items-center gap-1.5">
-                          <span>{a.symbol}</span>
-                          <span className="text-[9px] font-bold text-cyan-400 opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 bg-cyan-500/10 px-1.5 py-0.5 rounded border border-cyan-500/20">
-                            Technicals →
-                          </span>
+                        <div className="font-bold text-white">
+                          {a.symbol}
                         </div>
                         <div className="text-[0.72rem] text-slate-500">{a.name}</div>
                       </div>
@@ -230,32 +227,12 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                     )}
                   </td>
 
-                  {/* Bollinger Bands */}
+                  {/* Actions */}
                   <td className="px-3 py-3">
-                    {tfInfo?.bb ? (
-                      <div className="flex flex-col gap-1">
-                        <span
-                          className={`w-max rounded px-2 py-0.5 text-[0.68rem] font-bold ${
-                            a.price >= tfInfo.bb.upper
-                              ? "bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.25)] animate-pulse"
-                              : a.price <= tfInfo.bb.lower
-                              ? "bg-rose-500/15 border border-rose-500/40 text-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.25)] animate-pulse"
-                              : "bg-white/[0.03] border border-white/[0.05] text-slate-400"
-                          }`}
-                        >
-                          {a.price >= tfInfo.bb.upper
-                            ? "▲ Breakout"
-                            : a.price <= tfInfo.bb.lower
-                            ? "▼ Breakdown"
-                            : "Inside Bands"}
-                        </span>
-                        <span className="text-[0.62rem] text-slate-500 font-mono">
-                          [{tfInfo.bb.lower.toFixed(1)} - {tfInfo.bb.upper.toFixed(1)}]
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-slate-600 font-bold">—</span>
-                    )}
+                    <span className="text-xs font-bold text-cyan-400 group-hover:text-cyan-300 transition duration-300 flex items-center gap-1">
+                      <span>Explore Technicals</span>
+                      <span className="transform group-hover:translate-x-1 transition-transform duration-300">→</span>
+                    </span>
                   </td>
 
 
