@@ -94,7 +94,7 @@ export class MarketDataService extends EventEmitter {
 
   private async seedHistoryFromBinance(symbol: string, timeframe: string): Promise<void> {
     try {
-      const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${timeframe}&limit=100`;
+      const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${timeframe}&limit=300`;
       const res = await fetch(url);
       if (!res.ok) {
         throw new Error(`Failed to fetch Binance klines: ${res.status}`);
@@ -102,17 +102,23 @@ export class MarketDataService extends EventEmitter {
       const data = await res.json() as any[];
       
       const prices: number[] = [];
+      const highs: number[] = [];
+      const lows: number[] = [];
       const volumes: number[] = [];
       const buyVolumes: number[] = [];
       const sellVolumes: number[] = [];
       
       for (const kline of data) {
+        const highPrice = parseFloat(kline[2]);
+        const lowPrice = parseFloat(kline[3]);
         const closePrice = parseFloat(kline[4]);
         const volume = parseFloat(kline[5]);
         const takerBuyVolume = parseFloat(kline[9]); // Taker buy base asset volume
         const takerSellVolume = volume - takerBuyVolume;
 
         if (!isNaN(closePrice)) prices.push(closePrice);
+        if (!isNaN(highPrice)) highs.push(highPrice);
+        if (!isNaN(lowPrice)) lows.push(lowPrice);
         if (!isNaN(volume)) {
           volumes.push(volume);
           buyVolumes.push(takerBuyVolume);
@@ -122,6 +128,8 @@ export class MarketDataService extends EventEmitter {
 
       const key = `${symbol}_${timeframe}`;
       this.candlePriceHistory.set(key, prices);
+      this.candleHighHistory.set(key, highs);
+      this.candleLowHistory.set(key, lows);
       this.candleVolumeHistory.set(key, volumes);
       this.candleBuyVolumeHistory.set(key, buyVolumes);
       this.candleSellVolumeHistory.set(key, sellVolumes);
