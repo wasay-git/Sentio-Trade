@@ -184,7 +184,12 @@ async function handleAlertTrigger({ rule, evaluation, payload }: any) {
 
 async function reloadEvaluatorRules() {
   try {
-    const rules = await query('SELECT * FROM alert_rules WHERE is_enabled = true');
+    const rules = await query(`
+      SELECT r.* 
+      FROM alert_rules r
+      JOIN users u ON r.user_id = u.id
+      WHERE r.is_enabled = true AND u.tier != 'OBSERVER'
+    `);
     const mappedRules = rules.map(r => ({
       id: r.id,
       userId: r.user_id,

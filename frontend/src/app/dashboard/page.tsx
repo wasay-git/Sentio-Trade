@@ -13,6 +13,7 @@ import { RuleList } from "@/components/rules/RuleList";
 import { RuleBuilderModal } from "@/components/rules/RuleBuilderModal";
 import { AlertFeed } from "@/components/alerts/AlertFeed";
 import { SettingsPanel } from "@/components/settings/SettingsPanel";
+import { SubscriptionPanel } from "@/components/subscription/SubscriptionPanel";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { useWebSocket } from "@/lib/useWebSocket";
 import { api } from "@/lib/api";
@@ -32,6 +33,7 @@ const TABS = [
   { id: "rules", label: "Rule Manager" },
   { id: "alerts", label: "Alert Inbox" },
   { id: "settings", label: "Settings" },
+  { id: "subscription", label: "Subscription" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -463,6 +465,11 @@ export default function Dashboard() {
               onToggle={handleToggleRule}
               onDelete={handleDeleteRule}
               onCreateNew={() => {
+                if (user?.tier === 'OBSERVER') {
+                  alert("Confluence rules are a premium feature. Redirecting you to subscription options.");
+                  setActiveTab("subscription");
+                  return;
+                }
                 setRuleDefaultSymbol(undefined);
                 setIsRuleModalOpen(true);
               }}
@@ -475,8 +482,13 @@ export default function Dashboard() {
             <SettingsPanel 
               initialPreferences={preferences} 
               onSave={handleSavePreferences} 
-              user={user}
-              onRefreshUser={loadUserData}
+            />
+          )}
+
+          {activeTab === "subscription" && (
+            <SubscriptionPanel 
+              user={user} 
+              onRefreshUser={loadUserData} 
             />
           )}
         </div>

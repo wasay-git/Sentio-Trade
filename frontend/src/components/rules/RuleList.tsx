@@ -64,20 +64,12 @@ export function RuleList({ rules, onToggle, onDelete, onCreateNew }: RuleListPro
             <div className="flex items-center justify-between">
               <div className="font-extrabold text-cyan-400">{r.assetSymbol} Confluence Block</div>
               <div className="flex items-center gap-3">
-                <label className="flex cursor-pointer items-center gap-1.5 text-xs text-slate-500">
-                  <input
-                    type="checkbox"
-                    checked={r.isEnabled}
-                    onChange={() => onToggle(r.id, !r.isEnabled)}
-                    className="accent-cyan-500"
-                  />
-                  Active
-                </label>
                 <button
                   onClick={() => onDelete(r.id)}
-                  className="text-xs text-slate-600 transition hover:text-rose-400"
+                  className="text-xs text-slate-600 transition hover:text-rose-400 bg-white/[0.04] hover:bg-rose-500/10 border border-white/[0.08] hover:border-rose-500/20 px-2.5 py-1 rounded-md"
+                  title="Delete Rule"
                 >
-                  ✕
+                  ✕ Delete
                 </button>
               </div>
             </div>
