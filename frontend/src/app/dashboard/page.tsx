@@ -14,6 +14,7 @@ import { RuleBuilderModal } from "@/components/rules/RuleBuilderModal";
 import { AlertFeed } from "@/components/alerts/AlertFeed";
 import { SettingsPanel } from "@/components/settings/SettingsPanel";
 import { SubscriptionPanel } from "@/components/subscription/SubscriptionPanel";
+import { SubscriptionPromptModal } from "@/components/subscription/SubscriptionPromptModal";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { useWebSocket } from "@/lib/useWebSocket";
 import { api } from "@/lib/api";
@@ -93,6 +94,7 @@ export default function Dashboard() {
   const [watchlistSymbols, setWatchlistSymbols] = useState<string[]>([]);
   const [isWatchlistModalOpen, setIsWatchlistModalOpen] = useState(false);
   const [preferences, setPreferences] = useState<any>(null);
+  const [isSubscriptionPromptOpen, setIsSubscriptionPromptOpen] = useState(false);
 
   const loadUserData = useCallback(async () => {
     try {
@@ -466,8 +468,7 @@ export default function Dashboard() {
               onDelete={handleDeleteRule}
               onCreateNew={() => {
                 if (user?.tier === 'OBSERVER') {
-                  alert("Confluence rules are a premium feature. Redirecting you to subscription options.");
-                  setActiveTab("subscription");
+                  setIsSubscriptionPromptOpen(true);
                   return;
                 }
                 setRuleDefaultSymbol(undefined);
@@ -503,6 +504,16 @@ export default function Dashboard() {
         watchlistSymbols={watchlistSymbols}
         existingRuleSymbols={rules.map((r) => r.assetSymbol)}
         userTier={user?.tier || 'OBSERVER'}
+      />
+
+      {/* Subscription Upgrade Prompt Modal */}
+      <SubscriptionPromptModal
+        isOpen={isSubscriptionPromptOpen}
+        onClose={() => setIsSubscriptionPromptOpen(false)}
+        onUpgradeClick={() => {
+          setIsSubscriptionPromptOpen(false);
+          setActiveTab("subscription");
+        }}
       />
 
       {/* Auth Modal */}
