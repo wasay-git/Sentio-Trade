@@ -4,7 +4,7 @@
 
 export type AssetClass = 'EQUITY' | 'CRYPTO' | 'FOREX' | 'COMMODITY';
 export type Urgency = 'BREAKING' | 'WATCH' | 'LOW';
-export type UserTier = 'STARTER' | 'PRO' | 'VIP';
+export type UserTier = 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER';
 export type ChannelType = 'TELEGRAM' | 'WHATSAPP' | 'EMAIL' | 'DISCORD' | 'IN_APP';
 export type ConditionType =
   | 'PRICE_ABOVE'

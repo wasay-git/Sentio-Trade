@@ -472,7 +472,12 @@ export default function Dashboard() {
           {activeTab === "alerts" && <AlertFeed alerts={alerts} rules={rules} />}
 
           {activeTab === "settings" && (
-            <SettingsPanel initialPreferences={preferences} onSave={handleSavePreferences} />
+            <SettingsPanel 
+              initialPreferences={preferences} 
+              onSave={handleSavePreferences} 
+              user={user}
+              onRefreshUser={loadUserData}
+            />
           )}
         </div>
       </main>
@@ -485,6 +490,7 @@ export default function Dashboard() {
         defaultSymbol={ruleDefaultSymbol}
         watchlistSymbols={watchlistSymbols}
         existingRuleSymbols={rules.map((r) => r.assetSymbol)}
+        userTier={user?.tier || 'OBSERVER'}
       />
 
       {/* Auth Modal */}

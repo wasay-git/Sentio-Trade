@@ -21,6 +21,7 @@ interface RuleBuilderModalProps {
   defaultSymbol?: string;
   watchlistSymbols?: string[];
   existingRuleSymbols?: string[];
+  userTier?: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER';
 }
 
 export function RuleBuilderModal({
@@ -30,9 +31,13 @@ export function RuleBuilderModal({
   defaultSymbol,
   watchlistSymbols = [],
   existingRuleSymbols = [],
+  userTier = 'OBSERVER',
 }: RuleBuilderModalProps) {
-  // Only display symbols in user's watchlist that do NOT already have rules configured
-  const symbols = watchlistSymbols.filter((sym) => !existingRuleSymbols.includes(sym));
+  // Only display symbols in user's watchlist that do NOT already have rules configured (for Strategist)
+  const isMarketMaker = userTier === 'MARKET_MAKER';
+  const symbols = isMarketMaker 
+    ? watchlistSymbols 
+    : watchlistSymbols.filter((sym) => !existingRuleSymbols.includes(sym));
 
   const [symbol, setSymbol] = useState("");
   
@@ -317,6 +322,16 @@ export function RuleBuilderModal({
     // We store all channels on creation to keep them compatible, settings router does the routing.
     const defaultChannels: ChannelType[] = ["TELEGRAM", "WHATSAPP", "EMAIL", "DISCORD", "IN_APP"];
 
+    if (userTier === 'OBSERVER') {
+      alert("Rules creation is locked on the Observer plan. Please upgrade in Settings.");
+      return;
+    }
+
+    if (userTier === 'STRATEGIST' && conditions.length > 5) {
+      alert(`The Strategist plan is limited to a maximum of 5 conditions per rule (you have configured ${conditions.length}). Please upgrade to Market Maker to configure unlimited confluences.`);
+      return;
+    }
+
     onSave({
       assetSymbol: symbol,
       name: `${symbol} Confluence Rule`,
@@ -335,12 +350,21 @@ export function RuleBuilderModal({
           <button onClick={onClose} className="text-xl text-white hover:text-rose-400">X</button>
         </div>
 
+        {userTier === 'OBSERVER' && (
+          <div className="mb-4 rounded-xl border border-cyan-500/20 bg-cyan-500/10 p-3.5 text-xs font-bold text-cyan-400 flex flex-col gap-1">
+            <span>🔒 Observer Plan Rules Lock</span>
+            <span className="text-[11px] text-slate-400 font-medium">Rules creation is locked on the Observer plan. Please upgrade to the Strategist or Market Maker plan in your settings panel to unlock automated confluences.</span>
+          </div>
+        )}
+
         {symbols.length === 0 ? (
           <div className="space-y-4">
             <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-5 text-center text-sm text-slate-300">
               No available assets for new rules. 
               <br />
-              Either your watchlist is empty, or every watched asset already has a rule configured. (1 rule per asset limit).
+              {userTier === 'MARKET_MAKER' 
+                ? "Your watchlist is empty. Please add coins to your watchlist first." 
+                : "Either your watchlist is empty, or every watched asset already has a rule configured. (1 rule per asset limit on Strategist plan)."}
             </div>
             <div className="flex justify-end">
               <button

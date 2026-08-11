@@ -26,6 +26,7 @@ import alertRoutes from './routes/alerts.js';
 import authRoutes from './routes/auth.js';
 import watchlistRoutes from './routes/watchlists.js';
 import preferenceRoutes from './routes/preferences.js';
+import billingRoutes from './routes/billing.js';
 
 import type { MarketTick } from './types/index.js';
 
@@ -35,7 +36,13 @@ const app = express();
 const httpServer = createServer(app);
 
 app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:3000' }));
-app.use(express.json());
+app.use(express.json({
+  verify: (req: any, res, buf) => {
+    if (req.originalUrl && req.originalUrl.includes('/webhook')) {
+      req.rawBody = buf;
+    }
+  }
+}));
 app.use(authMiddleware);
 
 // Health check
@@ -62,6 +69,7 @@ app.use('/api/rules', ruleRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/watchlists', watchlistRoutes);
 app.use('/api/preferences', preferenceRoutes);
+app.use('/api/billing', billingRoutes);
 
 // ── WebSocket Server (Real-time tick stream to frontend clients) ───────────
 
@@ -310,6 +318,31 @@ async function boot(): Promise<void> {
         `ALTER TABLE trigger_logs 
          ADD COLUMN IF NOT EXISTS user_feedback VARCHAR(50)`
       );
+
+      // 7. Add Stripe tracking columns to users table
+      await query(
+        `ALTER TABLE users 
+         ADD COLUMN IF NOT EXISTS stripe_customer_id VARCHAR(255),
+         ADD COLUMN IF NOT EXISTS stripe_subscription_id VARCHAR(255),
+         ADD COLUMN IF NOT EXISTS subscription_status VARCHAR(50) DEFAULT 'inactive'`
+      );
+
+      // 8. Migrate legacy user tiers to the new trading tier names
+      await query(`UPDATE users SET tier = 'OBSERVER' WHERE tier = 'STARTER'`);
+      await query(`UPDATE users SET tier = 'STRATEGIST' WHERE tier = 'PRO'`);
+      await query(`UPDATE users SET tier = 'MARKET_MAKER' WHERE tier = 'VIP'`);
+
+      // 9. Drop and recreate users_tier_check constraint to enforce the new Observer / Strategist / Market Maker tiers
+      try {
+        await query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_tier_check`);
+        await query(
+          `ALTER TABLE users 
+           ADD CONSTRAINT users_tier_check 
+           CHECK (tier IN ('OBSERVER', 'STRATEGIST', 'MARKET_MAKER'))`
+        );
+      } catch (constraintErr: any) {
+        console.warn('[Boot] Failed to recreate users_tier_check constraint:', constraintErr.message);
+      }
 
       console.log('[Boot] Database cleanup and crypto seeding complete.');
     } catch (cleanupErr: any) {

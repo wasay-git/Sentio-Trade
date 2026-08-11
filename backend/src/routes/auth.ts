@@ -29,7 +29,7 @@ router.post('/register', async (req: Request, res: Response) => {
 
     await query(
       `INSERT INTO users (id, email, password_hash, full_name, tier)
-       VALUES ($1, $2, $3, $4, 'STARTER')`,
+       VALUES ($1, $2, $3, $4, 'OBSERVER')`,
       [id, email, passwordHash, fullName || null]
     );
 
@@ -46,12 +46,12 @@ router.post('/register', async (req: Request, res: Response) => {
       [id]
     );
 
-    const token = signJWT({ userId: id, email, tier: 'STARTER' });
+    const token = signJWT({ userId: id, email, tier: 'OBSERVER' });
 
     res.status(201).json({
       data: {
         token,
-        user: { id, email, fullName, tier: 'STARTER' },
+        user: { id, email, fullName, tier: 'OBSERVER' },
       },
     });
   } catch (err: any) {

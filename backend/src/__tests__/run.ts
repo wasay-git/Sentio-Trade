@@ -1,4 +1,5 @@
 import { runEvaluatorTests } from './confluenceEvaluator.test.js';
+import { runTierEnforceTests } from './tierEnforce.test.js';
 
 async function runAll() {
   console.log('🧪 ==================================================');
@@ -7,6 +8,7 @@ async function runAll() {
 
   try {
     await runEvaluatorTests();
+    await runTierEnforceTests();
     console.log('\n🎉 ALL TESTS PASSED SUCCESSFULLY! 🎉\n');
     process.exit(0);
   } catch (err: any) {

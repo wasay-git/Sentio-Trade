@@ -7,6 +7,7 @@ import { query, queryOne } from '../config/database.js';
 import { v4 as uuid } from 'uuid';
 import type { CreateRuleRequest } from '../types/index.js';
 import { eventBus } from '../services/eventBus.js';
+import { checkTierLimits } from '../middleware/tierEnforce.js';
 
 const router = Router();
 
@@ -26,7 +27,7 @@ router.get('/', async (req: Request, res: Response) => {
 });
 
 // POST /api/rules — Create a new confluence rule
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', checkTierLimits, async (req: Request, res: Response) => {
   try {
     const body = req.body as CreateRuleRequest;
     const userId = req.body.userId || 'demo-user';

@@ -70,6 +70,16 @@ export const api = {
 
   getCryptoSymbols: () => request<string[]>('/assets/crypto-symbols'),
 
+  // Billing & Subscriptions
+  createCheckoutSession: (tier: 'STRATEGIST' | 'MARKET_MAKER') =>
+    request<{ url: string }>('/billing/checkout-session', { method: 'POST', body: JSON.stringify({ tier }) }),
+
+  createPortalSession: () =>
+    request<{ url: string }>('/billing/portal-session', { method: 'POST' }),
+
+  mockUpgrade: (tier: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER') =>
+    request<any>('/billing/mock-upgrade', { method: 'POST', body: JSON.stringify({ tier }) }),
+
   // Health
   health: () => request<any>('/health'),
 };
