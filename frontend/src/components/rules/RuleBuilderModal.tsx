@@ -175,10 +175,7 @@ export function RuleBuilderModal({
   const isStrategistLimitReached = userTier === 'STRATEGIST' && activeConditionsCount >= 5;
 
   const handleToggle = (currentVal: boolean, setter: (val: boolean) => void) => {
-    if (!currentVal && isStrategistLimitReached) {
-      alert("The Strategist plan is limited to a maximum of 5 confluence conditions per rule. Please uncheck an existing condition first or upgrade to Market Maker to configure unlimited confluences.");
-      return;
-    }
+    if (!currentVal && isStrategistLimitReached) return;
     setter(!currentVal);
   };
 
@@ -358,16 +355,11 @@ export function RuleBuilderModal({
     const defaultChannels: ChannelType[] = ["TELEGRAM", "WHATSAPP", "EMAIL", "DISCORD", "IN_APP"];
 
     if (userTier === 'OBSERVER' || (userTier as string) === 'STARTER') {
-      if (onUpgradeRequired) {
-        onUpgradeRequired();
-      } else {
-        alert("Rules creation is locked on the Observer plan. Please upgrade in Settings.");
-      }
+      if (onUpgradeRequired) onUpgradeRequired();
       return;
     }
 
     if (userTier === 'STRATEGIST' && conditions.length > 5) {
-      alert(`The Strategist plan is limited to a maximum of 5 conditions per rule (you have configured ${conditions.length}). Please upgrade to Market Maker to configure unlimited confluences.`);
       return;
     }
 
@@ -465,7 +457,27 @@ export function RuleBuilderModal({
 
             {/* Indicator List */}
             <div className="space-y-4">
-              <label className="block text-sm font-bold text-slate-400">Confluence Indicators</label>
+              <div className="flex items-center justify-between">
+                <label className="block text-sm font-bold text-slate-400">Confluence Indicators</label>
+                {userTier === 'STRATEGIST' && (
+                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/25 text-indigo-400">
+                    Selected: {activeConditionsCount} / 5 limit
+                  </span>
+                )}
+              </div>
+              
+              {isStrategistLimitReached && (
+                <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/10 p-3 text-xs text-indigo-300 font-semibold flex items-center justify-between fade-in mb-3">
+                  <span>💡 Strategist limit (5 confluences) reached. Uncheck one to add another.</span>
+                  <button
+                    type="button"
+                    onClick={onUpgradeRequired}
+                    className="underline text-white font-extrabold hover:text-indigo-200 transition"
+                  >
+                    Upgrade Now
+                  </button>
+                </div>
+              )}
 
               {/* Price Constraint card */}
               <div className={`rounded-xl border p-4 transition-all duration-300 ${priceEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
@@ -475,7 +487,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={priceEnabled}
                       onChange={() => handleToggle(priceEnabled, setPriceEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!priceEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">1. Price Thresholds</span>
                   </label>
@@ -535,7 +548,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={volumeEnabled}
                       onChange={() => handleToggle(volumeEnabled, setVolumeEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!volumeEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">2. Volume Surge Multiplier</span>
                   </label>
@@ -601,7 +615,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={rsiEnabled}
                       onChange={() => handleToggle(rsiEnabled, setRsiEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!rsiEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">3. RSI (14) Threshold</span>
                   </label>
@@ -666,7 +681,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={emaEnabled}
                       onChange={() => handleToggle(emaEnabled, setEmaEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!emaEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">4. Exponential Moving Average (EMA)</span>
                   </label>
@@ -747,7 +763,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={macdEnabled}
                       onChange={() => handleToggle(macdEnabled, setMacdEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!macdEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">5. MACD Momentum Crossover</span>
                   </label>
@@ -804,7 +821,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={bbEnabled}
                       onChange={() => handleToggle(bbEnabled, setBbEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!bbEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">6. Bollinger Bands Breakout</span>
                   </label>
@@ -861,7 +879,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={smaEnabled}
                       onChange={() => handleToggle(smaEnabled, setSmaEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!smaEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">7. Simple Moving Average (SMA)</span>
                   </label>
@@ -932,7 +951,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={stochEnabled}
                       onChange={() => handleToggle(stochEnabled, setStochEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!stochEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">8. Stochastic %K Threshold</span>
                   </label>
@@ -995,7 +1015,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={cciEnabled}
                       onChange={() => handleToggle(cciEnabled, setCciEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!cciEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">9. Commodity Channel Index (CCI)</span>
                   </label>
@@ -1058,7 +1079,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={adxEnabled}
                       onChange={() => handleToggle(adxEnabled, setAdxEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!adxEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">10. Average Directional Index (ADX)</span>
                   </label>
@@ -1121,7 +1143,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={aoEnabled}
                       onChange={() => handleToggle(aoEnabled, setAoEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!aoEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">11. Awesome Oscillator (AO) Crossover</span>
                   </label>
@@ -1178,7 +1201,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={momEnabled}
                       onChange={() => handleToggle(momEnabled, setMomEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!momEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">12. Momentum Indicator (10)</span>
                   </label>
@@ -1241,7 +1265,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={stochRsiEnabled}
                       onChange={() => handleToggle(stochRsiEnabled, setStochRsiEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!stochRsiEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">13. Stochastic RSI Threshold</span>
                   </label>
@@ -1304,7 +1329,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={williamsEnabled}
                       onChange={() => handleToggle(williamsEnabled, setWilliamsEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!williamsEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">14. Williams Percent Range (%R)</span>
                   </label>
@@ -1367,7 +1393,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={uoEnabled}
                       onChange={() => handleToggle(uoEnabled, setUoEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!uoEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">15. Ultimate Oscillator (UO)</span>
                   </label>
@@ -1430,7 +1457,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={ichimokuEnabled}
                       onChange={() => handleToggle(ichimokuEnabled, setIchimokuEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!ichimokuEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">16. Ichimoku Base Line (Kijun-Sen)</span>
                   </label>
@@ -1487,7 +1515,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={vwmaEnabled}
                       onChange={() => handleToggle(vwmaEnabled, setVwmaEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!vwmaEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">17. Volume Weighted Moving Average (VWMA)</span>
                   </label>
@@ -1544,7 +1573,8 @@ export function RuleBuilderModal({
                       type="checkbox"
                       checked={hmaEnabled}
                       onChange={() => handleToggle(hmaEnabled, setHmaEnabled)}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
+                      disabled={!hmaEnabled && isStrategistLimitReached}
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">18. Hull Moving Average (HMA)</span>
                   </label>

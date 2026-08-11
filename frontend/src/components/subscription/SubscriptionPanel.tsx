@@ -16,10 +16,12 @@ interface SubscriptionPanelProps {
 export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProps) {
   const [loadingTier, setLoadingTier] = useState<string | null>(null);
   const [billingError, setBillingError] = useState<string | null>(null);
+  const [billingSuccess, setBillingSuccess] = useState<string | null>(null);
 
   async function handleUpgrade(targetTier: 'STRATEGIST' | 'MARKET_MAKER') {
     setLoadingTier(targetTier);
     setBillingError(null);
+    setBillingSuccess(null);
     try {
       const res = await api.createCheckoutSession(targetTier);
       if (res && res.url) {
@@ -33,7 +35,7 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
             localStorage.setItem("sentio_user", JSON.stringify(u));
           }
           if (onRefreshUser) onRefreshUser();
-          alert(`[MOCK BILLING] Successfully upgraded to ${targetTier}!`);
+          setBillingSuccess(`Successfully upgraded to ${targetTier}! Welcome to premium features.`);
         } else {
           window.location.href = res.url;
         }
@@ -49,6 +51,7 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
   async function handleManageBilling() {
     setLoadingTier('MANAGE');
     setBillingError(null);
+    setBillingSuccess(null);
     try {
       const res = await api.createPortalSession();
       if (res && res.url) {
@@ -62,7 +65,7 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
             localStorage.setItem("sentio_user", JSON.stringify(u));
           }
           if (onRefreshUser) onRefreshUser();
-          alert('[MOCK BILLING] Subscription reset back to Observer plan.');
+          setBillingSuccess('Subscription successfully downgraded back to Observer (Free) tier.');
         } else {
           window.location.href = res.url;
         }
@@ -84,6 +87,19 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
           Manage your account pricing tier. Upgrade to unlock multi-timeframe confluence rule engines, expanded conditions count, and priority notification updates.
         </p>
       </div>
+
+      {billingSuccess && (
+        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs font-semibold text-emerald-400 flex items-center justify-between fade-in">
+          <span>🎉 {billingSuccess}</span>
+          <button 
+            type="button" 
+            onClick={() => setBillingSuccess(null)} 
+            className="text-emerald-400 font-extrabold hover:text-white transition px-2"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {billingError && (
         <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-4 text-xs font-semibold text-rose-400">
