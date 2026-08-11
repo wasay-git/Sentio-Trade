@@ -69,7 +69,7 @@ router.post('/checkout-session', requireAuth, async (req: Request, res: Response
       // Mock mode checkout session path
       console.log(`[Billing] [MOCK] Creating mock checkout session for ${tier}`);
       const mockCheckoutUrl = `${frontendUrl}/dashboard?mock-checkout=success&tier=${tier}`;
-      return res.json({ url: mockCheckoutUrl });
+      return res.json({ data: { url: mockCheckoutUrl } });
     }
 
     // Live Stripe integration checkout path
@@ -101,7 +101,7 @@ router.post('/checkout-session', requireAuth, async (req: Request, res: Response
       },
     });
 
-    res.json({ url: session.url });
+    res.json({ data: { url: session.url } });
   } catch (err: any) {
     console.error('[Billing] Checkout session error:', err.message);
     res.status(500).json({ error: err.message });
@@ -126,7 +126,7 @@ router.post('/portal-session', requireAuth, async (req: Request, res: Response) 
       // Mock mode customer portal path
       console.log(`[Billing] [MOCK] Opening mock customer billing portal`);
       const mockPortalUrl = `${frontendUrl}/dashboard?mock-portal=success`;
-      return res.json({ url: mockPortalUrl });
+      return res.json({ data: { url: mockPortalUrl } });
     }
 
     // Live customer portal session path
@@ -139,7 +139,7 @@ router.post('/portal-session', requireAuth, async (req: Request, res: Response) 
       return_url: `${frontendUrl}/dashboard`,
     });
 
-    res.json({ url: session.url });
+    res.json({ data: { url: session.url } });
   } catch (err: any) {
     console.error('[Billing] Portal session error:', err.message);
     res.status(500).json({ error: err.message });
@@ -164,7 +164,7 @@ router.post('/mock-upgrade', requireAuth, async (req: Request, res: Response) =>
       tier
     );
 
-    res.json({ success: true, message: `Successfully mocked upgrade/downgrade to ${tier}` });
+    res.json({ data: { success: true, message: `Successfully mocked upgrade/downgrade to ${tier}` } });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
