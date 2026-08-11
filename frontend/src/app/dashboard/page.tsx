@@ -103,6 +103,22 @@ export default function Dashboard() {
         const u = JSON.parse(storedUser);
         setUser(u);
 
+        // Fetch fresh profile in the background to keep user tier in sync
+        api.getMe().then((profile) => {
+          if (profile && profile.user) {
+            const freshUser = {
+              id: profile.user.id,
+              email: profile.user.email,
+              fullName: profile.user.full_name,
+              tier: profile.user.tier,
+            };
+            setUser(freshUser);
+            localStorage.setItem("sentio_user", JSON.stringify(freshUser));
+          }
+        }).catch((err) => {
+          console.warn("[Auth] Failed to sync current user profile:", err);
+        });
+
         // Reset symbols to avoid leakage from previous guest session
         setWatchlistSymbols([]);
 

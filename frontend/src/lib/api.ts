@@ -80,6 +80,9 @@ export const api = {
   mockUpgrade: (tier: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER') =>
     request<any>('/billing/mock-upgrade', { method: 'POST', body: JSON.stringify({ tier }) }),
 
+  getMe: () =>
+    request<{ user: any; preferences: any }>('/auth/me'),
+
   // Health
   health: () => request<any>('/health'),
 };

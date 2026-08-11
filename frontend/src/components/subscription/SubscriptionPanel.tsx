@@ -25,6 +25,13 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
       if (res && res.url) {
         if (res.url.includes('mock-checkout=success')) {
           await api.mockUpgrade(targetTier);
+          // Sync localStorage instantly
+          const storedUser = localStorage.getItem("sentio_user");
+          if (storedUser) {
+            const u = JSON.parse(storedUser);
+            u.tier = targetTier;
+            localStorage.setItem("sentio_user", JSON.stringify(u));
+          }
           if (onRefreshUser) onRefreshUser();
           alert(`[MOCK BILLING] Successfully upgraded to ${targetTier}!`);
         } else {
@@ -47,6 +54,13 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
       if (res && res.url) {
         if (res.url.includes('mock-portal=success')) {
           await api.mockUpgrade('OBSERVER');
+          // Sync localStorage instantly
+          const storedUser = localStorage.getItem("sentio_user");
+          if (storedUser) {
+            const u = JSON.parse(storedUser);
+            u.tier = 'OBSERVER';
+            localStorage.setItem("sentio_user", JSON.stringify(u));
+          }
           if (onRefreshUser) onRefreshUser();
           alert('[MOCK BILLING] Subscription reset back to Observer plan.');
         } else {
