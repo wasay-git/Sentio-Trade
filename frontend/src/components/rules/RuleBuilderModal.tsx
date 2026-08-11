@@ -22,6 +22,7 @@ interface RuleBuilderModalProps {
   watchlistSymbols?: string[];
   existingRuleSymbols?: string[];
   userTier?: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER';
+  onUpgradeRequired?: () => void;
 }
 
 export function RuleBuilderModal({
@@ -32,6 +33,7 @@ export function RuleBuilderModal({
   watchlistSymbols = [],
   existingRuleSymbols = [],
   userTier = 'OBSERVER',
+  onUpgradeRequired,
 }: RuleBuilderModalProps) {
   // Only display symbols in user's watchlist that do NOT already have rules configured (for Strategist)
   const isMarketMaker = userTier === 'MARKET_MAKER';
@@ -322,8 +324,12 @@ export function RuleBuilderModal({
     // We store all channels on creation to keep them compatible, settings router does the routing.
     const defaultChannels: ChannelType[] = ["TELEGRAM", "WHATSAPP", "EMAIL", "DISCORD", "IN_APP"];
 
-    if (userTier === 'OBSERVER') {
-      alert("Rules creation is locked on the Observer plan. Please upgrade in Settings.");
+    if (userTier === 'OBSERVER' || (userTier as string) === 'STARTER') {
+      if (onUpgradeRequired) {
+        onUpgradeRequired();
+      } else {
+        alert("Rules creation is locked on the Observer plan. Please upgrade in Settings.");
+      }
       return;
     }
 

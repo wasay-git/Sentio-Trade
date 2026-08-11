@@ -316,8 +316,14 @@ export default function Dashboard() {
           cooldownMinutes: dbRule.cooldown_minutes,
         };
         setRules((prev) => [formatted, ...prev]);
-      } catch (err) {
-        console.error("[Rules] Save failed:", err);
+      } catch (err: any) {
+        console.warn("[Rules] Save blocked by subscription limits:", err.message);
+        const errMessage = err.message || "";
+        if (errMessage.includes("Observer") || errMessage.includes("locked") || errMessage.includes("limit")) {
+          setIsSubscriptionPromptOpen(true);
+        } else {
+          alert(`Failed to save rule: ${errMessage}`);
+        }
       }
     } else {
       const newRule: AlertRule = {
@@ -467,7 +473,8 @@ export default function Dashboard() {
               onToggle={handleToggleRule}
               onDelete={handleDeleteRule}
               onCreateNew={() => {
-                if (user?.tier === 'OBSERVER') {
+                const tier = user?.tier === 'STARTER' ? 'OBSERVER' : (user?.tier || 'OBSERVER');
+                if (tier === 'OBSERVER') {
                   setIsSubscriptionPromptOpen(true);
                   return;
                 }
@@ -503,7 +510,11 @@ export default function Dashboard() {
         defaultSymbol={ruleDefaultSymbol}
         watchlistSymbols={watchlistSymbols}
         existingRuleSymbols={rules.map((r) => r.assetSymbol)}
-        userTier={user?.tier || 'OBSERVER'}
+        userTier={user?.tier === 'STARTER' ? 'OBSERVER' : (user?.tier || 'OBSERVER')}
+        onUpgradeRequired={() => {
+          setIsRuleModalOpen(false);
+          setIsSubscriptionPromptOpen(true);
+        }}
       />
 
       {/* Subscription Upgrade Prompt Modal */}
