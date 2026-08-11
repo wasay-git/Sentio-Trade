@@ -473,14 +473,10 @@ export default function Dashboard() {
               onToggle={handleToggleRule}
               onDelete={handleDeleteRule}
               onCreateNew={() => {
-                const tier = user?.tier === 'STARTER' ? 'OBSERVER' : (user?.tier || 'OBSERVER');
-                if (tier === 'OBSERVER') {
-                  setIsSubscriptionPromptOpen(true);
-                  return;
-                }
                 setRuleDefaultSymbol(undefined);
                 setIsRuleModalOpen(true);
               }}
+              userTier={user?.tier === 'STARTER' ? 'OBSERVER' : (user?.tier || 'OBSERVER')}
             />
           )}
 

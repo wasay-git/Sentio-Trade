@@ -41,6 +41,7 @@ export function RuleBuilderModal({
     ? watchlistSymbols 
     : watchlistSymbols.filter((sym) => !existingRuleSymbols.includes(sym));
 
+  
   const [symbol, setSymbol] = useState("");
   
   // Price Condition State
@@ -148,6 +149,38 @@ export function RuleBuilderModal({
   const [cooldown, setCooldown] = useState("60");
   const [operator, setOperator] = useState<"AND" | "OR">("AND");
   const [errorMsg, setErrorMsg] = useState("");
+
+  // Dynamically calculate active conditions to enforce Strategist 5-condition cap
+  const activeConditionsCount = [
+    priceEnabled,
+    volumeEnabled,
+    rsiEnabled,
+    emaEnabled,
+    smaEnabled,
+    macdEnabled,
+    bbEnabled,
+    stochEnabled,
+    cciEnabled,
+    adxEnabled,
+    aoEnabled,
+    momEnabled,
+    stochRsiEnabled,
+    williamsEnabled,
+    uoEnabled,
+    ichimokuEnabled,
+    vwmaEnabled,
+    hmaEnabled
+  ].filter(Boolean).length;
+
+  const isStrategistLimitReached = userTier === 'STRATEGIST' && activeConditionsCount >= 5;
+
+  const handleToggle = (currentVal: boolean, setter: (val: boolean) => void) => {
+    if (!currentVal && isStrategistLimitReached) {
+      alert("The Strategist plan is limited to a maximum of 5 confluence conditions per rule. Please uncheck an existing condition first or upgrade to Market Maker to configure unlimited confluences.");
+      return;
+    }
+    setter(!currentVal);
+  };
 
   // Keep target symbol select in sync with available and default symbol selection
   useEffect(() => {
@@ -356,12 +389,7 @@ export function RuleBuilderModal({
           <button onClick={onClose} className="text-xl text-white hover:text-rose-400">X</button>
         </div>
 
-        {userTier === 'OBSERVER' && (
-          <div className="mb-4 rounded-xl border border-cyan-500/20 bg-cyan-500/10 p-3.5 text-xs font-bold text-cyan-400 flex flex-col gap-1">
-            <span>🔒 Observer Plan Rules Lock</span>
-            <span className="text-[11px] text-slate-400 font-medium">Rules creation is locked on the Observer plan. Please upgrade to the Strategist or Market Maker plan in your settings panel to unlock automated confluences.</span>
-          </div>
-        )}
+
 
         {symbols.length === 0 ? (
           <div className="space-y-4">
@@ -446,7 +474,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={priceEnabled}
-                      onChange={(e) => setPriceEnabled(e.target.checked)}
+                      onChange={() => handleToggle(priceEnabled, setPriceEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">1. Price Thresholds</span>
@@ -506,7 +534,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={volumeEnabled}
-                      onChange={(e) => setVolumeEnabled(e.target.checked)}
+                      onChange={() => handleToggle(volumeEnabled, setVolumeEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">2. Volume Surge Multiplier</span>
@@ -572,7 +600,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={rsiEnabled}
-                      onChange={(e) => setRsiEnabled(e.target.checked)}
+                      onChange={() => handleToggle(rsiEnabled, setRsiEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">3. RSI (14) Threshold</span>
@@ -637,7 +665,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={emaEnabled}
-                      onChange={(e) => setEmaEnabled(e.target.checked)}
+                      onChange={() => handleToggle(emaEnabled, setEmaEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">4. Exponential Moving Average (EMA)</span>
@@ -718,7 +746,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={macdEnabled}
-                      onChange={(e) => setMacdEnabled(e.target.checked)}
+                      onChange={() => handleToggle(macdEnabled, setMacdEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">5. MACD Momentum Crossover</span>
@@ -775,7 +803,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={bbEnabled}
-                      onChange={(e) => setBbEnabled(e.target.checked)}
+                      onChange={() => handleToggle(bbEnabled, setBbEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">6. Bollinger Bands Breakout</span>
@@ -832,7 +860,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={smaEnabled}
-                      onChange={(e) => setSmaEnabled(e.target.checked)}
+                      onChange={() => handleToggle(smaEnabled, setSmaEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">7. Simple Moving Average (SMA)</span>
@@ -903,7 +931,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={stochEnabled}
-                      onChange={(e) => setStochEnabled(e.target.checked)}
+                      onChange={() => handleToggle(stochEnabled, setStochEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">8. Stochastic %K Threshold</span>
@@ -966,7 +994,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={cciEnabled}
-                      onChange={(e) => setCciEnabled(e.target.checked)}
+                      onChange={() => handleToggle(cciEnabled, setCciEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">9. Commodity Channel Index (CCI)</span>
@@ -1029,7 +1057,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={adxEnabled}
-                      onChange={(e) => setAdxEnabled(e.target.checked)}
+                      onChange={() => handleToggle(adxEnabled, setAdxEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">10. Average Directional Index (ADX)</span>
@@ -1092,7 +1120,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={aoEnabled}
-                      onChange={(e) => setAoEnabled(e.target.checked)}
+                      onChange={() => handleToggle(aoEnabled, setAoEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">11. Awesome Oscillator (AO) Crossover</span>
@@ -1149,7 +1177,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={momEnabled}
-                      onChange={(e) => setMomEnabled(e.target.checked)}
+                      onChange={() => handleToggle(momEnabled, setMomEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">12. Momentum Indicator (10)</span>
@@ -1212,7 +1240,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={stochRsiEnabled}
-                      onChange={(e) => setStochRsiEnabled(e.target.checked)}
+                      onChange={() => handleToggle(stochRsiEnabled, setStochRsiEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">13. Stochastic RSI Threshold</span>
@@ -1275,7 +1303,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={williamsEnabled}
-                      onChange={(e) => setWilliamsEnabled(e.target.checked)}
+                      onChange={() => handleToggle(williamsEnabled, setWilliamsEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">14. Williams Percent Range (%R)</span>
@@ -1338,7 +1366,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={uoEnabled}
-                      onChange={(e) => setUoEnabled(e.target.checked)}
+                      onChange={() => handleToggle(uoEnabled, setUoEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">15. Ultimate Oscillator (UO)</span>
@@ -1401,7 +1429,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={ichimokuEnabled}
-                      onChange={(e) => setIchimokuEnabled(e.target.checked)}
+                      onChange={() => handleToggle(ichimokuEnabled, setIchimokuEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">16. Ichimoku Base Line (Kijun-Sen)</span>
@@ -1458,7 +1486,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={vwmaEnabled}
-                      onChange={(e) => setVwmaEnabled(e.target.checked)}
+                      onChange={() => handleToggle(vwmaEnabled, setVwmaEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">17. Volume Weighted Moving Average (VWMA)</span>
@@ -1515,7 +1543,7 @@ export function RuleBuilderModal({
                     <input
                       type="checkbox"
                       checked={hmaEnabled}
-                      onChange={(e) => setHmaEnabled(e.target.checked)}
+                      onChange={() => handleToggle(hmaEnabled, setHmaEnabled)}
                       className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer"
                     />
                     <span className="text-xs font-bold text-slate-200">18. Hull Moving Average (HMA)</span>
