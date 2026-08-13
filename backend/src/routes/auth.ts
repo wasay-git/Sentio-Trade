@@ -51,7 +51,16 @@ router.post('/register', async (req: Request, res: Response) => {
     res.status(201).json({
       data: {
         token,
-        user: { id, email, fullName, tier: 'OBSERVER' },
+        user: { 
+          id, 
+          email, 
+          fullName, 
+          tier: 'OBSERVER',
+          stripeCustomerId: null,
+          stripeSubscriptionId: null,
+          subscriptionStatus: 'inactive',
+          cancelAtPeriodEnd: false
+        },
       },
     });
   } catch (err: any) {
@@ -69,7 +78,7 @@ router.post('/login', async (req: Request, res: Response) => {
     }
 
     const user = await queryOne<any>(
-      'SELECT id, email, password_hash, full_name, tier FROM users WHERE email = $1 AND is_active = true',
+      'SELECT id, email, password_hash, full_name, tier, stripe_customer_id, stripe_subscription_id, subscription_status, cancel_at_period_end FROM users WHERE email = $1 AND is_active = true',
       [email]
     );
 
@@ -92,6 +101,10 @@ router.post('/login', async (req: Request, res: Response) => {
           email: user.email,
           fullName: user.full_name,
           tier: user.tier,
+          stripeCustomerId: user.stripe_customer_id,
+          stripeSubscriptionId: user.stripe_subscription_id,
+          subscriptionStatus: user.subscription_status,
+          cancelAtPeriodEnd: user.cancel_at_period_end
         },
       },
     });
@@ -105,7 +118,7 @@ router.get('/me', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = (req as any).user.userId;
     const user = await queryOne<any>(
-      'SELECT id, email, full_name, tier, created_at FROM users WHERE id = $1',
+      'SELECT id, email, full_name, tier, stripe_customer_id, stripe_subscription_id, subscription_status, cancel_at_period_end, created_at FROM users WHERE id = $1',
       [userId]
     );
     if (!user) return res.status(404).json({ error: 'User not found' });
@@ -115,7 +128,22 @@ router.get('/me', requireAuth, async (req: Request, res: Response) => {
       [userId]
     );
 
-    res.json({ data: { user, preferences: prefs } });
+    res.json({ 
+      data: { 
+        user: {
+          id: user.id,
+          email: user.email,
+          fullName: user.full_name,
+          tier: user.tier,
+          stripeCustomerId: user.stripe_customer_id,
+          stripeSubscriptionId: user.stripe_subscription_id,
+          subscriptionStatus: user.subscription_status,
+          cancelAtPeriodEnd: user.cancel_at_period_end,
+          createdAt: user.created_at
+        }, 
+        preferences: prefs 
+      } 
+    });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

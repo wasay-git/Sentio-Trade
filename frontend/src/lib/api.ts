@@ -80,6 +80,15 @@ export const api = {
   mockUpgrade: (tier: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER') =>
     request<any>('/billing/mock-upgrade', { method: 'POST', body: JSON.stringify({ tier }) }),
 
+  cancelSubscription: () =>
+    request<{ success: boolean }>('/billing/cancel-subscription', { method: 'POST' }),
+
+  reactivateSubscription: () =>
+    request<{ success: boolean }>('/billing/reactivate-subscription', { method: 'POST' }),
+
+  changeTier: (targetTier: 'STRATEGIST' | 'MARKET_MAKER') =>
+    request<{ success: boolean }>('/billing/change-tier', { method: 'POST', body: JSON.stringify({ targetTier }) }),
+
   getMe: () =>
     request<{ user: any; preferences: any }>('/auth/me'),
 

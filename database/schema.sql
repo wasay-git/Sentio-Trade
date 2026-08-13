@@ -20,6 +20,7 @@ CREATE TABLE users (
   stripe_customer_id     VARCHAR(255),
   stripe_subscription_id VARCHAR(255),
   subscription_status    VARCHAR(50) DEFAULT 'inactive',
+  cancel_at_period_end   BOOLEAN DEFAULT FALSE,
   is_active              BOOLEAN NOT NULL DEFAULT TRUE,
   created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()

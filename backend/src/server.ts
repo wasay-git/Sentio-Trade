@@ -329,7 +329,8 @@ async function boot(): Promise<void> {
         `ALTER TABLE users 
          ADD COLUMN IF NOT EXISTS stripe_customer_id VARCHAR(255),
          ADD COLUMN IF NOT EXISTS stripe_subscription_id VARCHAR(255),
-         ADD COLUMN IF NOT EXISTS subscription_status VARCHAR(50) DEFAULT 'inactive'`
+         ADD COLUMN IF NOT EXISTS subscription_status VARCHAR(50) DEFAULT 'inactive',
+         ADD COLUMN IF NOT EXISTS cancel_at_period_end BOOLEAN DEFAULT FALSE`
       );
 
       // 8. Migrate legacy user tiers to the new trading tier names

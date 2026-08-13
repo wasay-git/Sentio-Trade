@@ -39,7 +39,8 @@ async function updateUserSubscription(
   customerId: string | null, 
   subscriptionId: string | null, 
   status: string, 
-  tier: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER'
+  tier: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER',
+  cancelAtPeriodEnd: boolean = false
 ) {
   await query(
     `UPDATE users 
@@ -47,11 +48,12 @@ async function updateUserSubscription(
          stripe_subscription_id = COALESCE($2, stripe_subscription_id),
          subscription_status = $3,
          tier = $4,
+         cancel_at_period_end = $5,
          updated_at = NOW()
-     WHERE id = $5`,
-    [customerId, subscriptionId, status, tier, userId]
+     WHERE id = $6`,
+    [customerId, subscriptionId, status, tier, cancelAtPeriodEnd, userId]
   );
-  console.log(`[Billing] Updated user ${userId} to ${tier} (Status: ${status})`);
+  console.log(`[Billing] Updated user ${userId} to ${tier} (Status: ${status}, CancelAtPeriodEnd: ${cancelAtPeriodEnd})`);
 }
 
 // POST /api/billing/checkout-session
@@ -170,6 +172,157 @@ router.post('/mock-upgrade', requireAuth, async (req: Request, res: Response) =>
   }
 });
 
+// POST /api/billing/cancel-subscription
+router.post('/cancel-subscription', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user.userId;
+    const userRow = await queryOne<any>(
+      'SELECT stripe_subscription_id, tier FROM users WHERE id = $1', 
+      [userId]
+    );
+
+    if (!userRow || userRow.tier === 'OBSERVER') {
+      return res.status(400).json({ error: 'No active paid subscription found.' });
+    }
+
+    if (isMockMode) {
+      console.log(`[Billing] [MOCK] Mocking cancel-subscription at period end for user ${userId}`);
+      await query(
+        'UPDATE users SET cancel_at_period_end = true, subscription_status = $1 WHERE id = $2',
+        ['canceling', userId]
+      );
+      return res.json({ data: { success: true, message: 'Mock subscription set to cancel at end of current billing cycle.' } });
+    }
+
+    const subId = userRow.stripe_subscription_id;
+    if (!subId) {
+      return res.status(400).json({ error: 'Stripe subscription ID not found on profile.' });
+    }
+
+    // Call live Stripe API to cancel at period end
+    await stripe!.subscriptions.update(subId, { cancel_at_period_end: true });
+    await query(
+      'UPDATE users SET cancel_at_period_end = true, subscription_status = $1 WHERE id = $2',
+      ['canceling', userId]
+    );
+
+    res.json({ data: { success: true, message: 'Subscription successfully set to cancel next month.' } });
+  } catch (err: any) {
+    console.error('[Billing] Cancel subscription error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/billing/reactivate-subscription
+router.post('/reactivate-subscription', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user.userId;
+    const userRow = await queryOne<any>(
+      'SELECT stripe_subscription_id, tier FROM users WHERE id = $1', 
+      [userId]
+    );
+
+    if (!userRow || userRow.tier === 'OBSERVER') {
+      return res.status(400).json({ error: 'No active paid subscription found.' });
+    }
+
+    if (isMockMode) {
+      console.log(`[Billing] [MOCK] Mocking reactivate-subscription for user ${userId}`);
+      await query(
+        'UPDATE users SET cancel_at_period_end = false, subscription_status = $1 WHERE id = $2',
+        ['active', userId]
+      );
+      return res.json({ data: { success: true, message: 'Mock subscription successfully reactivated.' } });
+    }
+
+    const subId = userRow.stripe_subscription_id;
+    if (!subId) {
+      return res.status(400).json({ error: 'Stripe subscription ID not found.' });
+    }
+
+    // Call Stripe to turn auto-renew back on
+    await stripe!.subscriptions.update(subId, { cancel_at_period_end: false });
+    await query(
+      'UPDATE users SET cancel_at_period_end = false, subscription_status = $1 WHERE id = $2',
+      ['active', userId]
+    );
+
+    res.json({ data: { success: true, message: 'Subscription successfully reactivated.' } });
+  } catch (err: any) {
+    console.error('[Billing] Reactivate subscription error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/billing/change-tier
+router.post('/change-tier', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const { targetTier } = req.body;
+    const userId = (req as any).user.userId;
+
+    if (targetTier !== 'STRATEGIST' && targetTier !== 'MARKET_MAKER') {
+      return res.status(400).json({ error: 'Invalid target tier selected.' });
+    }
+
+    const userRow = await queryOne<any>(
+      'SELECT stripe_subscription_id, stripe_customer_id, tier FROM users WHERE id = $1', 
+      [userId]
+    );
+
+    if (!userRow || userRow.tier === 'OBSERVER') {
+      return res.status(400).json({ error: 'No active subscription found to change tiers.' });
+    }
+
+    if (isMockMode) {
+      console.log(`[Billing] [MOCK] Changing mock subscription tier from ${userRow.tier} to ${targetTier}`);
+      await updateUserSubscription(
+        userId,
+        userRow.stripe_customer_id,
+        userRow.stripe_subscription_id,
+        'active',
+        targetTier,
+        false
+      );
+      return res.json({ data: { success: true, message: `Mock plan successfully updated to ${targetTier}.` } });
+    }
+
+    const subId = userRow.stripe_subscription_id;
+    if (!subId) {
+      return res.status(400).json({ error: 'Stripe subscription ID not found on profile.' });
+    }
+
+    // Retrieve active subscription and update its price items in Stripe
+    const subscription = await stripe!.subscriptions.retrieve(subId);
+    const priceId = PRICE_IDS[targetTier as keyof typeof PRICE_IDS];
+    if (!priceId || priceId.includes('mock')) {
+      return res.status(400).json({ error: `Price ID for tier ${targetTier} is not configured.` });
+    }
+
+    await stripe!.subscriptions.update(subId, {
+      items: [{
+        id: subscription.items.data[0].id,
+        price: priceId,
+      }],
+      proration_behavior: 'always_invoice',
+      cancel_at_period_end: false // Reset auto-renew if they downgrade/upgrade
+    });
+
+    await updateUserSubscription(
+      userId,
+      userRow.stripe_customer_id,
+      subId,
+      'active',
+      targetTier,
+      false
+    );
+
+    res.json({ data: { success: true, message: `Successfully updated plan to ${targetTier}.` } });
+  } catch (err: any) {
+    console.error('[Billing] Change tier error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // POST /api/billing/webhook
 // Note: Webhook endpoint requires raw body parsing for live verification
 router.post('/webhook', async (req: Request, res: Response) => {
@@ -199,7 +352,7 @@ router.post('/webhook', async (req: Request, res: Response) => {
         const tier = session.metadata?.tier as 'STRATEGIST' | 'MARKET_MAKER';
 
         if (userId && tier) {
-          await updateUserSubscription(userId, customerId, subscriptionId, 'active', tier);
+          await updateUserSubscription(userId, customerId, subscriptionId, 'active', tier, false);
         }
         break;
       }
@@ -220,7 +373,7 @@ router.post('/webhook', async (req: Request, res: Response) => {
           if (status === 'unpaid' || status === 'past_due' || status === 'canceled') {
             tier = 'OBSERVER'; // Fallback to free tier on billing failure
           }
-          await updateUserSubscription(user.id, customerId, subscription.id, status, tier);
+          await updateUserSubscription(user.id, customerId, subscription.id, status, tier, subscription.cancel_at_period_end);
         }
         break;
       }
@@ -235,7 +388,7 @@ router.post('/webhook', async (req: Request, res: Response) => {
         );
 
         if (user) {
-          await updateUserSubscription(user.id, customerId, subscription.id, 'canceled', 'OBSERVER');
+          await updateUserSubscription(user.id, customerId, subscription.id, 'canceled', 'OBSERVER', false);
         }
         break;
       }

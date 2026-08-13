@@ -109,8 +109,12 @@ export default function Dashboard() {
             const freshUser = {
               id: profile.user.id,
               email: profile.user.email,
-              fullName: profile.user.full_name,
+              fullName: profile.user.fullName,
               tier: profile.user.tier,
+              stripeCustomerId: profile.user.stripeCustomerId,
+              stripeSubscriptionId: profile.user.stripeSubscriptionId,
+              subscriptionStatus: profile.user.subscriptionStatus,
+              cancelAtPeriodEnd: profile.user.cancelAtPeriodEnd
             };
             setUser(freshUser);
             localStorage.setItem("sentio_user", JSON.stringify(freshUser));
