@@ -24,7 +24,6 @@ const stripe = !isMockMode ? new Stripe(stripeSecretKey, { apiVersion: '2024-06-
 // Pricing configurations (fallback sandbox prices)
 const PRICE_IDS = {
   STRATEGIST: process.env.STRIPE_STRATEGIST_PRICE_ID || 'price_strategist_mock',
-  MARKET_MAKER: process.env.STRIPE_MARKET_MAKER_PRICE_ID || 'price_market_maker_mock',
 };
 
 if (isMockMode) {
@@ -39,7 +38,7 @@ async function updateUserSubscription(
   customerId: string | null, 
   subscriptionId: string | null, 
   status: string, 
-  tier: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER',
+  tier: 'OBSERVER' | 'STRATEGIST',
   cancelAtPeriodEnd: boolean = false
 ) {
   await query(
@@ -63,7 +62,7 @@ router.post('/checkout-session', requireAuth, async (req: Request, res: Response
     const userId = (req as any).user.userId;
     const userEmail = (req as any).user.email;
 
-    if (tier !== 'STRATEGIST' && tier !== 'MARKET_MAKER') {
+    if (tier !== 'STRATEGIST') {
       return res.status(400).json({ error: 'Invalid subscription tier selected' });
     }
 
@@ -154,7 +153,7 @@ router.post('/mock-upgrade', requireAuth, async (req: Request, res: Response) =>
     const { tier } = req.body;
     const userId = (req as any).user.userId;
 
-    if (tier !== 'OBSERVER' && tier !== 'STRATEGIST' && tier !== 'MARKET_MAKER') {
+    if (tier !== 'OBSERVER' && tier !== 'STRATEGIST') {
       return res.status(400).json({ error: 'Invalid target tier' });
     }
 
@@ -260,7 +259,7 @@ router.post('/change-tier', requireAuth, async (req: Request, res: Response) => 
     const { targetTier } = req.body;
     const userId = (req as any).user.userId;
 
-    if (targetTier !== 'STRATEGIST' && targetTier !== 'MARKET_MAKER') {
+    if (targetTier !== 'STRATEGIST') {
       return res.status(400).json({ error: 'Invalid target tier selected.' });
     }
 
@@ -349,7 +348,7 @@ router.post('/webhook', async (req: Request, res: Response) => {
         const userId = session.client_reference_id;
         const customerId = session.customer as string;
         const subscriptionId = session.subscription as string;
-        const tier = session.metadata?.tier as 'STRATEGIST' | 'MARKET_MAKER';
+        const tier = session.metadata?.tier as 'STRATEGIST';
 
         if (userId && tier) {
           await updateUserSubscription(userId, customerId, subscriptionId, 'active', tier, false);
@@ -369,7 +368,7 @@ router.post('/webhook', async (req: Request, res: Response) => {
         );
 
         if (user) {
-          let tier: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER' = user.tier as any;
+          let tier: 'OBSERVER' | 'STRATEGIST' = user.tier as any;
           if (status === 'unpaid' || status === 'past_due' || status === 'canceled') {
             tier = 'OBSERVER'; // Fallback to free tier on billing failure
           }

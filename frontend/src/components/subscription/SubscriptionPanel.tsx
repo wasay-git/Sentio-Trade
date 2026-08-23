@@ -18,8 +18,7 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
   const [billingError, setBillingError] = useState<string | null>(null);
   const [billingSuccess, setBillingSuccess] = useState<string | null>(null);
 
-  // Upgrade or initiate Checkout session for Observer (Free) users
-  async function handleUpgrade(targetTier: 'STRATEGIST' | 'MARKET_MAKER') {
+  async function handleUpgrade(targetTier: 'STRATEGIST') {
     setLoadingTier(targetTier);
     setBillingError(null);
     setBillingSuccess(null);
@@ -101,8 +100,7 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
     }
   }
 
-  // Upgrade or Downgrade active premium tiers
-  async function handleChangeTier(targetTier: 'STRATEGIST' | 'MARKET_MAKER') {
+  async function handleChangeTier(targetTier: 'STRATEGIST') {
     setLoadingTier(targetTier);
     setBillingError(null);
     setBillingSuccess(null);
@@ -202,7 +200,7 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
       )}
 
       {/* Grid of pricing cards */}
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2 max-w-3xl mx-auto">
         {/* OBSERVER (Free) */}
         <div className={`relative flex flex-col justify-between rounded-2xl border p-6 transition duration-300 ${
           user?.tier === 'OBSERVER' 
@@ -215,32 +213,35 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
             </span>
           )}
           <div>
-            <h3 className="text-xs font-black uppercase tracking-widest text-slate-500">Observer</h3>
+            <h3 className="text-xs font-black uppercase tracking-widest text-slate-500">Observer (Free)</h3>
             <div className="my-3 flex items-baseline gap-1">
               <span className="text-3xl font-black text-white">$0</span>
               <span className="text-[10px] text-slate-500 font-bold">/ forever</span>
             </div>
             <ul className="mt-6 space-y-3.5 text-xs text-slate-400">
               <li className="flex items-center gap-2">
-                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Read-only watchlists
+                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Max 1 active rule
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Real-time indicators
+                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Multiple conditions &amp; timeframes
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> All delivery channels
+                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Unlimited assets in watchlist
               </li>
-              <li className="flex items-center gap-2 text-slate-600">
-                <span className="text-rose-500/50 font-extrabold text-[13px]">✕</span> No confluence rules
+              <li className="flex items-center gap-2">
+                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Access to all 18 indicators
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Telegram, Discord, WhatsApp &amp; Email
               </li>
             </ul>
           </div>
           <div className="mt-8">
             <button
               disabled
-              className="w-full rounded-xl bg-white/[0.02] border border-white/[0.04] py-2.5 text-xs font-black text-slate-600 cursor-not-allowed text-center"
+              className="w-full rounded-xl bg-white/[0.02] border border-white/[0.04] py-2.5 text-xs font-black text-slate-600 cursor-not-allowed text-center animate-pulse"
             >
-              {user?.tier === 'OBSERVER' ? 'Active Plan' : 'Free Tier'}
+              Active Plan
             </button>
           </div>
         </div>
@@ -257,23 +258,26 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
             </span>
           )}
           <div>
-            <h3 className="text-xs font-black uppercase tracking-widest text-indigo-400">Strategist</h3>
+            <h3 className="text-xs font-black uppercase tracking-widest text-indigo-400">Pro Trader (Strategist)</h3>
             <div className="my-3 flex items-baseline gap-1">
               <span className="text-3xl font-black text-white">$29</span>
               <span className="text-[10px] text-slate-500 font-bold">/ month</span>
             </div>
             <ul className="mt-6 space-y-3.5 text-xs text-slate-400">
               <li className="flex items-center gap-2">
+                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Everything in Free plan
+              </li>
+              <li className="flex items-center gap-2 font-bold text-indigo-300">
                 <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Unlimited alert rules
               </li>
-              <li className="flex items-center gap-2">
-                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Max 1 rule per asset
+              <li className="flex items-center gap-2 font-bold text-indigo-300">
+                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Multiple rules per asset
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Max 5 conditions / rule
+                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> No condition size caps
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> All active timeframes
+                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Dedicated priority execution queue
               </li>
             </ul>
           </div>
@@ -306,23 +310,6 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
                   </p>
                 </>
               )
-            ) : user?.tier === 'MARKET_MAKER' ? (
-              user?.cancelAtPeriodEnd ? (
-                <button
-                  disabled
-                  className="w-full rounded-xl bg-white/[0.02] border border-white/[0.04] py-2.5 text-xs font-bold text-slate-600 cursor-not-allowed text-center"
-                >
-                  Downgrade Locked
-                </button>
-              ) : (
-                <button
-                  onClick={() => handleChangeTier('STRATEGIST')}
-                  disabled={loadingTier !== null}
-                  className="w-full rounded-xl bg-white/[0.04] border border-white/[0.08] py-2.5 text-xs font-black text-indigo-300 hover:bg-white/[0.08] hover:text-white transition"
-                >
-                  {loadingTier === 'STRATEGIST' ? 'Downgrading...' : 'Downgrade to Strategist'}
-                </button>
-              )
             ) : (
               <button
                 onClick={() => handleUpgrade('STRATEGIST')}
@@ -330,96 +317,6 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
                 className="w-full rounded-xl bg-indigo-600 py-2.5 text-xs font-black text-white shadow-[var(--glow-indigo)] hover:bg-indigo-500 hover:-translate-y-0.5 transition"
               >
                 {loadingTier === 'STRATEGIST' ? 'Redirecting...' : 'Upgrade Now'}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* MARKET MAKER ($45) */}
-        <div className={`relative flex flex-col justify-between rounded-2xl border p-6 transition duration-300 ${
-          user?.tier === 'MARKET_MAKER' 
-            ? 'border-violet-500/40 bg-violet-950/5 shadow-[0_0_25px_rgba(139,92,246,0.08)]' 
-            : 'border-white/[0.06] bg-slate-900/25 hover:border-white/10'
-        }`}>
-          {user?.tier === 'MARKET_MAKER' && (
-            <span className="absolute -top-3 left-4 rounded-full bg-violet-500 px-3 py-0.5 text-[9px] font-black uppercase text-white tracking-wider shadow">
-              {user?.cancelAtPeriodEnd ? 'Canceling next month' : 'Active Plan'}
-            </span>
-          )}
-          <div>
-            <h3 className="text-xs font-black uppercase tracking-widest text-violet-400">Market Maker</h3>
-            <div className="my-3 flex items-baseline gap-1">
-              <span className="text-3xl font-black text-white">$45</span>
-              <span className="text-[10px] text-slate-500 font-bold">/ month</span>
-            </div>
-            <ul className="mt-6 space-y-3.5 text-xs text-slate-400">
-              <li className="flex items-center gap-2 font-bold text-violet-300">
-                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Unlimited rules per asset
-              </li>
-              <li className="flex items-center gap-2 font-bold text-violet-300">
-                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> No condition size caps
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> All indicators confluenced
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Priority delivery queues
-              </li>
-            </ul>
-          </div>
-          <div className="mt-8 space-y-2">
-            {user?.tier === 'MARKET_MAKER' ? (
-              user?.cancelAtPeriodEnd ? (
-                <>
-                  <button
-                    onClick={handleReactivateSubscription}
-                    disabled={loadingTier !== null}
-                    className="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-black text-white hover:bg-emerald-500 transition shadow-[0_0_15px_rgba(16,185,129,0.3)]"
-                  >
-                    {loadingTier === 'REACTIVATE' ? 'Reactivating...' : 'Reactivate Auto-Renew'}
-                  </button>
-                  <p className="text-[10px] text-amber-500 font-semibold text-center mt-1">
-                    ⚠️ Cancels on next renewal date
-                  </p>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={handleCancelSubscription}
-                    disabled={loadingTier !== null}
-                    className="w-full rounded-xl bg-rose-600/10 border border-rose-500/25 py-2.5 text-xs font-black text-rose-400 hover:bg-rose-600 hover:text-white transition"
-                  >
-                    {loadingTier === 'CANCEL' ? 'Canceling...' : 'Cancel Subscription'}
-                  </button>
-                  <p className="text-[10px] text-slate-500 font-semibold text-center mt-1">
-                    Renews at $45/mo
-                  </p>
-                </>
-              )
-            ) : user?.tier === 'STRATEGIST' ? (
-              user?.cancelAtPeriodEnd ? (
-                <button
-                  disabled
-                  className="w-full rounded-xl bg-white/[0.02] border border-white/[0.04] py-2.5 text-xs font-bold text-slate-600 cursor-not-allowed text-center"
-                >
-                  Upgrade Locked
-                </button>
-              ) : (
-                <button
-                  onClick={() => handleChangeTier('MARKET_MAKER')}
-                  disabled={loadingTier !== null}
-                  className="w-full rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 py-2.5 text-xs font-black text-white shadow-[0_0_15px_rgba(139,92,246,0.3)] hover:-translate-y-0.5 transition"
-                >
-                  {loadingTier === 'MARKET_MAKER' ? 'Upgrading...' : 'Upgrade to Market Maker'}
-                </button>
-              )
-            ) : (
-              <button
-                onClick={() => handleUpgrade('MARKET_MAKER')}
-                disabled={loadingTier !== null}
-                className="w-full rounded-xl bg-violet-600 py-2.5 text-xs font-black text-white shadow-[0_0_15px_rgba(139,92,246,0.3)] hover:bg-violet-500 hover:-translate-y-0.5 transition"
-              >
-                {loadingTier === 'MARKET_MAKER' ? 'Redirecting...' : 'Upgrade Now'}
               </button>
             )}
           </div>

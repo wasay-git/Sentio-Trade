@@ -71,13 +71,13 @@ export const api = {
   getCryptoSymbols: () => request<string[]>('/assets/crypto-symbols'),
 
   // Billing & Subscriptions
-  createCheckoutSession: (tier: 'STRATEGIST' | 'MARKET_MAKER') =>
+  createCheckoutSession: (tier: 'STRATEGIST') =>
     request<{ url: string }>('/billing/checkout-session', { method: 'POST', body: JSON.stringify({ tier }) }),
 
   createPortalSession: () =>
     request<{ url: string }>('/billing/portal-session', { method: 'POST' }),
 
-  mockUpgrade: (tier: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER') =>
+  mockUpgrade: (tier: 'OBSERVER' | 'STRATEGIST') =>
     request<any>('/billing/mock-upgrade', { method: 'POST', body: JSON.stringify({ tier }) }),
 
   cancelSubscription: () =>
@@ -86,7 +86,7 @@ export const api = {
   reactivateSubscription: () =>
     request<{ success: boolean }>('/billing/reactivate-subscription', { method: 'POST' }),
 
-  changeTier: (targetTier: 'STRATEGIST' | 'MARKET_MAKER') =>
+  changeTier: (targetTier: 'STRATEGIST') =>
     request<{ success: boolean }>('/billing/change-tier', { method: 'POST', body: JSON.stringify({ targetTier }) }),
 
   getMe: () =>

@@ -333,18 +333,17 @@ async function boot(): Promise<void> {
          ADD COLUMN IF NOT EXISTS cancel_at_period_end BOOLEAN DEFAULT FALSE`
       );
 
-      // 8. Migrate legacy user tiers to the new trading tier names
+      // 8. Migrate legacy user tiers to the new 2-tier system
       await query(`UPDATE users SET tier = 'OBSERVER' WHERE tier = 'STARTER'`);
-      await query(`UPDATE users SET tier = 'STRATEGIST' WHERE tier = 'PRO'`);
-      await query(`UPDATE users SET tier = 'MARKET_MAKER' WHERE tier = 'VIP'`);
+      await query(`UPDATE users SET tier = 'STRATEGIST' WHERE tier IN ('PRO', 'VIP', 'MARKET_MAKER')`);
 
-      // 9. Drop and recreate users_tier_check constraint to enforce the new Observer / Strategist / Market Maker tiers
+      // 9. Drop and recreate users_tier_check constraint to enforce the new Observer / Strategist 2-tier system
       try {
         await query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_tier_check`);
         await query(
           `ALTER TABLE users 
            ADD CONSTRAINT users_tier_check 
-           CHECK (tier IN ('OBSERVER', 'STRATEGIST', 'MARKET_MAKER'))`
+           CHECK (tier IN ('OBSERVER', 'STRATEGIST'))`
         );
       } catch (constraintErr: any) {
         console.warn('[Boot] Failed to recreate users_tier_check constraint:', constraintErr.message);

@@ -52,12 +52,7 @@ export function RuleList({ rules, onToggle, onDelete, onCreateNew, userTier }: R
         </button>
       </div>
 
-      {userTier === 'STRATEGIST' && (
-        <div className="mb-4 rounded-xl border border-indigo-500/20 bg-indigo-500/10 px-4 py-3 text-xs text-indigo-300 font-semibold flex items-center gap-2">
-          <span>💡</span>
-          <span>Upgrade to the <span className="font-bold text-white uppercase">Market Maker</span> plan to set multiple confluence rules for a single asset.</span>
-        </div>
-      )}
+
 
       {rules.length === 0 && (
         <p className="text-sm text-slate-500">No rules configured. Click &quot;+ New Rule&quot; to get started.</p>

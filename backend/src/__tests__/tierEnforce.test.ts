@@ -1,5 +1,5 @@
 // ============================================================================
-// SENTIO TRADE — TIER ENFORCEMENT UNIT TESTS
+// SENTIO TRADE — TIER ENFORCEMENT UNIT TESTS (2-TIER SYSTEM)
 // ============================================================================
 
 import { checkTierLimits } from '../middleware/tierEnforce.js';
@@ -23,10 +23,10 @@ export async function runTierEnforceTests() {
   await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_status VARCHAR(50) DEFAULT 'inactive'`);
   try {
     await query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_tier_check`);
-    await query(`ALTER TABLE users ADD CONSTRAINT users_tier_check CHECK (tier IN ('OBSERVER', 'STRATEGIST', 'MARKET_MAKER'))`);
+    await query(`ALTER TABLE users ADD CONSTRAINT users_tier_check CHECK (tier IN ('OBSERVER', 'STRATEGIST'))`);
   } catch (err) {}
 
-  // Setup: Clean up any existing test user
+  // Setup: Clean up any existing test user rules and the user
   await query('DELETE FROM alert_rules WHERE user_id = $1', [TEST_USER_ID]);
   await query('DELETE FROM users WHERE id = $1', [TEST_USER_ID]);
 
@@ -66,10 +66,11 @@ export async function runTierEnforceTests() {
     return { req, res, next, getResult: () => ({ status: statusVal, json: jsonVal, nextCalled }) };
   }
 
-  // TEST 1: OBSERVER tier should be blocked from creating rules
+  // TEST 1: OBSERVER tier should be allowed to create their first rule
   {
     await query("UPDATE users SET tier = 'OBSERVER', subscription_status = 'inactive' WHERE id = $1", [TEST_USER_ID]);
-    
+    await query('DELETE FROM alert_rules WHERE user_id = $1', [TEST_USER_ID]);
+
     const { req, res, next, getResult } = makeMockExpress({
       assetSymbol: 'BTCUSDT',
       conditions: [{ type: 'RSI', params: { value: 30 } }]
@@ -78,70 +79,50 @@ export async function runTierEnforceTests() {
     await checkTierLimits(req, res, next);
     const result = getResult();
 
-    if (result.status === 403 && result.json?.code === 'OBSERVER_LIMIT_REACHED') {
-      console.log('✅ Test 1 Passed: Observer tier blocked from rule creation correctly.');
+    if (result.nextCalled && result.status === 200) {
+      console.log('✅ Test 1 Passed: Observer tier permitted to configure first rule successfully.');
     } else {
-      throw new Error(`Test 1 Failed: Expected 403 OBSERVER_LIMIT_REACHED, got status ${result.status}`);
+      throw new Error(`Test 1 Failed: Expected next() bypass, got status ${result.status}`);
     }
   }
 
-  // TEST 2: STRATEGIST tier should be blocked from more than 5 conditions
+  // TEST 2: OBSERVER tier should be blocked from creating a second rule
   {
-    await query("UPDATE users SET tier = 'STRATEGIST', subscription_status = 'active' WHERE id = $1", [TEST_USER_ID]);
-
-    const { req, res, next, getResult } = makeMockExpress({
-      assetSymbol: 'BTCUSDT',
-      conditions: [
-        { type: 'RSI', params: {} },
-        { type: 'MACD', params: {} },
-        { type: 'EMA', params: {} },
-        { type: 'CCI', params: {} },
-        { type: 'ADX', params: {} },
-        { type: 'AO', params: {} } // 6 conditions
-      ]
-    });
-
-    await checkTierLimits(req, res, next);
-    const result = getResult();
-
-    if (result.status === 403 && result.json?.code === 'STRATEGIST_CONDITION_LIMIT') {
-      console.log('✅ Test 2 Passed: Strategist tier blocked from > 5 conditions.');
-    } else {
-      throw new Error(`Test 2 Failed: Expected 403 STRATEGIST_CONDITION_LIMIT, got status ${result.status}`);
-    }
-  }
-
-  // TEST 3: STRATEGIST tier should be blocked from setting > 1 rule per asset
-  {
-    // Clear rules
-    await query('DELETE FROM alert_rules WHERE user_id = $1', [TEST_USER_ID]);
-    
-    // Seed 1 existing rule for BTCUSDT
+    // Seed 1 active rule for this user
     await query(
-      `INSERT INTO alert_rules (user_id, asset_symbol, conditions)
-       VALUES ($1, 'BTCUSDT', '[]')`,
+      `INSERT INTO alert_rules (id, user_id, asset_symbol, conditions)
+       VALUES ('11111111-1111-1111-1111-111111111111', $1, 'BTCUSDT', '[]')`,
       [TEST_USER_ID]
     );
 
     const { req, res, next, getResult } = makeMockExpress({
-      assetSymbol: 'BTCUSDT',
-      conditions: [{ type: 'RSI', params: {} }]
+      assetSymbol: 'ETHUSDT',
+      conditions: [{ type: 'RSI', params: { value: 30 } }]
     });
 
     await checkTierLimits(req, res, next);
     const result = getResult();
 
-    if (result.status === 403 && result.json?.code === 'STRATEGIST_RULE_LIMIT') {
-      console.log('✅ Test 3 Passed: Strategist tier blocked from duplicate asset rules.');
+    if (result.status === 403 && result.json?.code === 'OBSERVER_RULE_LIMIT') {
+      console.log('✅ Test 2 Passed: Observer tier blocked from 2nd rule configuration correctly.');
     } else {
-      throw new Error(`Test 3 Failed: Expected 403 STRATEGIST_RULE_LIMIT, got status ${result.status}`);
+      throw new Error(`Test 2 Failed: Expected 403 OBSERVER_RULE_LIMIT, got status ${result.status}`);
     }
   }
 
-  // TEST 4: MARKET_MAKER tier should bypass all rule limits
+  // TEST 3: STRATEGIST tier should bypass condition and asset duplicate limits
   {
-    await query("UPDATE users SET tier = 'MARKET_MAKER', subscription_status = 'active' WHERE id = $1", [TEST_USER_ID]);
+    await query("UPDATE users SET tier = 'STRATEGIST', subscription_status = 'active' WHERE id = $1", [TEST_USER_ID]);
+    
+    // Seed a rule for BTCUSDT
+    await query('DELETE FROM alert_rules WHERE user_id = $1', [TEST_USER_ID]);
+    await query(
+      `INSERT INTO alert_rules (id, user_id, asset_symbol, conditions)
+       VALUES ('22222222-2222-2222-2222-222222222222', $1, 'BTCUSDT', '[]')`,
+      [TEST_USER_ID]
+    );
 
+    // Try setting a 2nd rule for the same asset with > 5 conditions (6 total)
     const { req, res, next, getResult } = makeMockExpress({
       assetSymbol: 'BTCUSDT',
       conditions: [
@@ -150,7 +131,7 @@ export async function runTierEnforceTests() {
         { type: 'EMA', params: {} },
         { type: 'CCI', params: {} },
         { type: 'ADX', params: {} },
-        { type: 'AO', params: {} } // 6 conditions
+        { type: 'AO', params: {} }
       ]
     });
 
@@ -158,9 +139,9 @@ export async function runTierEnforceTests() {
     const result = getResult();
 
     if (result.nextCalled && result.status === 200) {
-      console.log('✅ Test 4 Passed: Market Maker successfully bypassed rule condition limits.');
+      console.log('✅ Test 3 Passed: Paid Strategist tier bypassed all rule and condition limits.');
     } else {
-      throw new Error(`Test 4 Failed: Expected next() bypass, got status ${result.status}`);
+      throw new Error(`Test 3 Failed: Expected next() bypass, got status ${result.status}`);
     }
   }
 

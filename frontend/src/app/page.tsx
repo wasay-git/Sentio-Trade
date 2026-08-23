@@ -271,14 +271,15 @@ export default function LandingPage() {
             {/* Starter Plan */}
             <div className="border border-slate-800 bg-slate-900/90 p-6 flex flex-col justify-between rounded-xl">
               <div>
-                <h4 className="text-[10px] font-bold tracking-wider text-slate-300 uppercase mb-1 font-sans">Starter Plan</h4>
+                <h4 className="text-[10px] font-bold tracking-wider text-slate-300 uppercase mb-1 font-sans">Free Tier (Observer)</h4>
                 <div className="text-2xl font-bold text-white mb-4">$0</div>
                 <p className="text-[11px] text-slate-300 mb-6 leading-relaxed uppercase">Basic tier for standard trading parameters.</p>
                 <ul className="text-xs space-y-3 text-slate-300 font-sans">
-                  <li>- 1 Active Alert Rule</li>
-                  <li>- 3 Watched Symbols</li>
-                  <li>- 15m Timeframe Period</li>
-                  <li>- Standard In-App Logs</li>
+                  <li>- Max 1 Active Confluence Rule</li>
+                  <li>- Multiple Conditions & Timeframes</li>
+                  <li>- Unlimited Assets in Watchlist</li>
+                  <li>- Access to All 18 Technical Indicators</li>
+                  <li>- Telegram, Discord, WhatsApp & Email Alerts</li>
                 </ul>
               </div>
               <Link 
@@ -295,18 +296,18 @@ export default function LandingPage() {
                 RECOMMENDED
               </div>
               <div>
-                <h4 className="text-[10px] font-bold tracking-wider text-indigo-400 uppercase mb-1 font-sans">Pro Trader</h4>
+                <h4 className="text-[10px] font-bold tracking-wider text-indigo-400 uppercase mb-1 font-sans">Pro Trader (Strategist)</h4>
                 <div className="text-2xl font-bold text-white mb-4">
                   {billingPeriod === "monthly" ? "$29" : "$23"}{" "}
                   <span className="text-xs font-normal text-slate-500">/ mo</span>
                 </div>
                 <p className="text-[11px] text-slate-300 mb-6 leading-relaxed uppercase">Advanced settings and multi-channel routing.</p>
                 <ul className="text-xs space-y-3 text-slate-300 font-sans">
-                  <li>- Unlimited Alert Rules</li>
-                  <li>- 15 Watched Assets</li>
-                  <li>- 5m/1m Timeframe Period</li>
-                  <li>- Telegram, Discord & Email Gateways</li>
-                  <li>- Custom Webhook Integrations</li>
+                  <li>- Everything in Free plan</li>
+                  <li>- Unlimited Active Alert Rules</li>
+                  <li>- Multiple Rules per Asset</li>
+                  <li>- No Condition Caps</li>
+                  <li>- Dedicated Priority Execution Queue</li>
                 </ul>
               </div>
               <Link 
@@ -314,29 +315,6 @@ export default function LandingPage() {
                 className="mt-8 block text-center bg-indigo-600 py-2.5 text-xs font-bold text-white hover:bg-indigo-500 transition rounded-lg uppercase tracking-wider font-sans"
               >
                 Get Started
-              </Link>
-            </div>
-          </div>
-
-          {/* Institutional Plan: Full-width Banner below (Breaks the 3-column template) */}
-          <div className="max-w-3xl mx-auto border border-slate-800 bg-slate-900/60 p-6 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="space-y-2 text-center sm:text-left">
-              <span className="text-[8px] font-bold uppercase text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded tracking-widest font-mono">Market Maker Tier</span>
-              <h4 className="text-md font-bold text-white uppercase tracking-wider">Institutional Custom Platform</h4>
-              <p className="text-[11px] leading-relaxed text-slate-300 max-w-md">
-                Unlimited symbols, high frequency dedicated websocket pipeline, custom SMS alerts, and raw tick data ingestion interfaces.
-              </p>
-            </div>
-            <div className="flex flex-col items-center sm:items-end justify-center min-w-[150px]">
-              <div className="text-xl font-bold text-white mb-2">
-                {billingPeriod === "monthly" ? "$149" : "$119"}
-                <span className="text-xs font-normal text-slate-500"> / mo</span>
-              </div>
-              <Link 
-                href="/dashboard?action=signup"
-                className="rounded bg-white/[0.04] border border-slate-800 hover:bg-white/[0.08] hover:border-white/20 px-6 py-2.5 text-xs font-bold uppercase text-white tracking-wider transition whitespace-nowrap"
-              >
-                Inquire Access
               </Link>
             </div>
           </div>

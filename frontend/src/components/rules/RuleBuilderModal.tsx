@@ -35,9 +35,9 @@ export function RuleBuilderModal({
   userTier = 'OBSERVER',
   onUpgradeRequired,
 }: RuleBuilderModalProps) {
-  // Only display symbols in user's watchlist that do NOT already have rules configured (for Strategist)
-  const isMarketMaker = userTier === 'MARKET_MAKER';
-  const symbols = isMarketMaker 
+  // Paid tier (STRATEGIST) has unlimited rules, so they can set multiple rules per asset.
+  const isPaidTier = userTier === 'STRATEGIST';
+  const symbols = isPaidTier 
     ? watchlistSymbols 
     : watchlistSymbols.filter((sym) => !existingRuleSymbols.includes(sym));
 
@@ -172,10 +172,9 @@ export function RuleBuilderModal({
     hmaEnabled
   ].filter(Boolean).length;
 
-  const isStrategistLimitReached = userTier === 'STRATEGIST' && activeConditionsCount >= 5;
+  const isStrategistLimitReached = false;
 
   const handleToggle = (currentVal: boolean, setter: (val: boolean) => void) => {
-    if (!currentVal && isStrategistLimitReached) return;
     setter(!currentVal);
   };
 
@@ -355,12 +354,10 @@ export function RuleBuilderModal({
     const defaultChannels: ChannelType[] = ["TELEGRAM", "WHATSAPP", "EMAIL", "DISCORD", "IN_APP"];
 
     if (userTier === 'OBSERVER' || (userTier as string) === 'STARTER') {
-      if (onUpgradeRequired) onUpgradeRequired();
-      return;
-    }
-
-    if (userTier === 'STRATEGIST' && conditions.length > 5) {
-      return;
+      if (existingRuleSymbols.length >= 1) {
+        if (onUpgradeRequired) onUpgradeRequired();
+        return;
+      }
     }
 
     onSave({
@@ -388,9 +385,9 @@ export function RuleBuilderModal({
             <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-5 text-center text-sm text-slate-300">
               No available assets for new rules. 
               <br />
-              {userTier === 'MARKET_MAKER' 
+              {userTier === 'STRATEGIST' 
                 ? "Your watchlist is empty. Please add coins to your watchlist first." 
-                : "Either your watchlist is empty, or every watched asset already has a rule configured. (1 rule per asset limit on Strategist plan)."}
+                : "Either your watchlist is empty, or every watched asset already has a rule configured. (1 rule per asset limit on Free plan)."}
             </div>
             <div className="flex justify-end">
               <button
@@ -459,25 +456,10 @@ export function RuleBuilderModal({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <label className="block text-sm font-bold text-slate-400">Confluence Indicators</label>
-                {userTier === 'STRATEGIST' && (
-                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/25 text-indigo-400">
-                    Selected: {activeConditionsCount} / 5 limit
-                  </span>
-                )}
+                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/25 text-indigo-400">
+                  Selected: {activeConditionsCount} confluences
+                </span>
               </div>
-              
-              {isStrategistLimitReached && (
-                <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/10 p-3 text-xs text-indigo-300 font-semibold flex items-center justify-between fade-in mb-3">
-                  <span>💡 Strategist limit (5 confluences) reached. Uncheck one to add another.</span>
-                  <button
-                    type="button"
-                    onClick={onUpgradeRequired}
-                    className="underline text-white font-extrabold hover:text-indigo-200 transition"
-                  >
-                    Upgrade Now
-                  </button>
-                </div>
-              )}
 
               {/* Price Constraint card */}
               <div className={`rounded-xl border p-4 transition-all duration-300 ${priceEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>

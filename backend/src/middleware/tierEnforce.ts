@@ -35,40 +35,22 @@ export async function checkTierLimits(req: Request, res: Response, next: NextFun
 
     // 1. OBSERVER (Free) limit enforcement
     if (tier === 'OBSERVER') {
-      return res.status(403).json({
-        error: 'Confluence rules are locked on the Observer plan.',
-        code: 'OBSERVER_LIMIT_REACHED',
-        message: 'Upgrade to the Strategist or Market Maker plan to set automated confluence triggers.'
-      });
-    }
-
-    // 2. STRATEGIST ($29/mo) limit enforcement
-    if (tier === 'STRATEGIST') {
-      // Enforce Max 5 conditions per rule
-      if (Array.isArray(conditions) && conditions.length > 5) {
-        return res.status(403).json({
-          error: 'Condition limit exceeded.',
-          code: 'STRATEGIST_CONDITION_LIMIT',
-          message: 'Strategist tier is limited to a maximum of 5 conditions per rule. Upgrade to Market Maker for unlimited condition confluences.'
-        });
-      }
-
-      // Enforce Max 1 rule per asset
-      const existingRule = await queryOne<{ id: string }>(
-        'SELECT id FROM alert_rules WHERE user_id = $1 AND asset_symbol = $2 LIMIT 1',
-        [userId, assetSymbol]
+      // Enforce Max 1 active rule total across all assets
+      const existingRulesCount = await queryOne<{ count: string }>(
+        'SELECT COUNT(*) as count FROM alert_rules WHERE user_id = $1',
+        [userId]
       );
-
-      if (existingRule) {
+      const count = parseInt(existingRulesCount?.count || '0', 10);
+      if (count >= 1) {
         return res.status(403).json({
-          error: 'Rule configuration limit reached for this asset.',
-          code: 'STRATEGIST_RULE_LIMIT',
-          message: `You already have a rule active for ${assetSymbol}. The Strategist plan is restricted to 1 rule per asset. Upgrade to Market Maker to configure multiple concurrent rules for a single coin.`
+          error: 'Rule configuration limit reached.',
+          code: 'OBSERVER_RULE_LIMIT',
+          message: 'Observer (Free) tier is limited to a maximum of 1 active rule. Upgrade to the Pro plan for unlimited rules.'
         });
       }
     }
 
-    // 3. MARKET_MAKER ($45/mo) has no upper constraints
+    // 2. STRATEGIST (Paid) has no constraints
     next();
   } catch (err: any) {
     console.error('[TierEnforce] Middleware exception:', err.message);
