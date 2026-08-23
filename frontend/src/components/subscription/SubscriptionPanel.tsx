@@ -134,18 +134,7 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
       const res = await api.createPortalSession();
       if (res && res.url) {
         if (res.url.includes('mock-portal=success')) {
-          await api.mockUpgrade('OBSERVER');
-          // Sync localStorage instantly
-          const storedUser = localStorage.getItem("sentio_user");
-          if (storedUser) {
-            const u = JSON.parse(storedUser);
-            u.tier = 'OBSERVER';
-            u.cancelAtPeriodEnd = false;
-            u.subscriptionStatus = 'inactive';
-            localStorage.setItem("sentio_user", JSON.stringify(u));
-          }
-          if (onRefreshUser) onRefreshUser();
-          setBillingSuccess('Subscription reset back to Observer (Free) tier.');
+          setBillingSuccess('Mock Billing Portal: In a production environment, this button redirects you to Stripe\'s secure Customer Billing Portal to manage invoices, update payment methods, or modify subscriptions.');
         } else {
           window.location.href = res.url;
         }
