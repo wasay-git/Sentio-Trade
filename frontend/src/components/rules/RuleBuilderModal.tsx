@@ -178,19 +178,24 @@ export function RuleBuilderModal({
     setter(!currentVal);
   };
 
-  // Keep target symbol select in sync with available and default symbol selection
+  // Clear modal inputs when closed
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) {
+      setSymbol("");
+      setErrorMsg("");
+    }
+  }, [isOpen]);
+
+  // Initialize symbol only once when opening the modal or if no symbol is selected yet
+  useEffect(() => {
+    if (isOpen && !symbol) {
       if (defaultSymbol && symbols.includes(defaultSymbol)) {
         setSymbol(defaultSymbol);
       } else if (symbols.length > 0) {
         setSymbol(symbols[0]);
-      } else {
-        setSymbol("");
       }
-      setErrorMsg("");
     }
-  }, [isOpen, defaultSymbol, watchlistSymbols, existingRuleSymbols]);
+  }, [isOpen, defaultSymbol, symbols, symbol]);
 
   if (!isOpen) return null;
 
