@@ -124,20 +124,27 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-[rgba(3,5,9,0.85)] backdrop-blur-sm">
       <div className="border border-slate-800 bg-[#090d16]/95 w-[90%] max-w-[400px] p-6 shadow-2xl rounded-2xl relative">
         
-        {/* Close Button only on Profile view (login/register forms are block modals) */}
-        {tab === "profile" && (
+        {/* Close Button only on Profile view, Home link on authentication views */}
+        {tab === "profile" ? (
           <button 
             onClick={onClose} 
             className="absolute top-4 right-4 text-xs font-bold text-slate-500 hover:text-white uppercase font-mono transition"
           >
             ✕ Close
           </button>
+        ) : (
+          <a 
+            href="/" 
+            className="absolute top-4 right-4 text-[10px] font-bold text-slate-500 hover:text-white uppercase font-mono transition flex items-center gap-1"
+          >
+            ← Home
+          </a>
         )}
 
         {/* Header */}
         <div className="mb-6 border-b border-slate-800 pb-3">
           <h2 className="text-md sm:text-lg font-serif font-bold text-white uppercase tracking-wider">
-            {tab === "profile" ? "Trader Profile" : tab === "register" ? "Create Account" : "Access Sentio Engine"}
+            {tab === "profile" ? "Trader Profile" : tab === "register" ? "Create Account" : "Login to Sentio Trade"}
           </h2>
         </div>
 
