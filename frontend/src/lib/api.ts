@@ -92,6 +92,9 @@ export const api = {
   getMe: () =>
     request<{ user: any; preferences: any }>('/auth/me'),
 
+  updatePreferences: (preferences: any) =>
+    request<any>('/preferences', { method: 'PUT', body: JSON.stringify(preferences) }),
+
   // Health
   health: () => request<any>('/health'),
 };

@@ -8,14 +8,17 @@ import { v4 as uuid } from 'uuid';
 import type { CreateRuleRequest } from '../types/index.js';
 import { eventBus } from '../services/eventBus.js';
 import { checkTierLimits } from '../middleware/tierEnforce.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
+
+// Apply authentication to all rule endpoints
+router.use(requireAuth);
 
 // GET /api/rules — List all rules for a user
 router.get('/', async (req: Request, res: Response) => {
   try {
-    // In production, extract userId from JWT auth middleware
-    const userId = req.query.userId as string || 'demo-user';
+    const userId = (req as any).user.userId;
     const rules = await query(
       'SELECT * FROM alert_rules WHERE user_id = $1 ORDER BY created_at DESC',
       [userId]
@@ -30,7 +33,7 @@ router.get('/', async (req: Request, res: Response) => {
 router.post('/', checkTierLimits, async (req: Request, res: Response) => {
   try {
     const body = req.body as CreateRuleRequest;
-    const userId = req.body.userId || 'demo-user';
+    const userId = (req as any).user.userId;
     const id = uuid();
 
     await query(
@@ -66,9 +69,11 @@ router.post('/', checkTierLimits, async (req: Request, res: Response) => {
 router.patch('/:id', async (req: Request, res: Response) => {
   try {
     const { isEnabled } = req.body;
-    await query(
-      'UPDATE alert_rules SET is_enabled = $1, updated_at = NOW() WHERE id = $2',
-      [isEnabled, req.params.id]
+    const userId = (req as any).user.userId;
+
+    const result = await query(
+      'UPDATE alert_rules SET is_enabled = $1, updated_at = NOW() WHERE id = $2 AND user_id = $3',
+      [isEnabled, req.params.id, userId]
     );
 
     if (eventBus.isActive()) {
@@ -86,7 +91,9 @@ router.patch('/:id', async (req: Request, res: Response) => {
 // DELETE /api/rules/:id — Delete a rule
 router.delete('/:id', async (req: Request, res: Response) => {
   try {
-    await query('DELETE FROM alert_rules WHERE id = $1', [req.params.id]);
+    const userId = (req as any).user.userId;
+
+    await query('DELETE FROM alert_rules WHERE id = $1 AND user_id = $2', [req.params.id, userId]);
 
     if (eventBus.isActive()) {
       await eventBus.publish('sentio:rules:updated', {});

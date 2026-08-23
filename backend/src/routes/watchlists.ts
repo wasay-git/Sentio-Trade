@@ -6,13 +6,17 @@ import { Router, type Request, type Response } from 'express';
 import { query, queryOne } from '../config/database.js';
 import { v4 as uuid } from 'uuid';
 import { config } from '../config/index.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
+
+// Apply authentication to all watchlist endpoints
+router.use(requireAuth);
 
 // GET /api/watchlists — Get user's watchlists with items
 router.get('/', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).user?.userId || req.query.userId || 'demo-user';
+    const userId = (req as any).user.userId;
 
     const watchlists = await query(
       `SELECT w.id, w.name, w.created_at,
@@ -40,7 +44,7 @@ router.get('/', async (req: Request, res: Response) => {
 // POST /api/watchlists — Create a new watchlist
 router.post('/', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).user?.userId || req.body.userId || 'demo-user';
+    const userId = (req as any).user.userId;
     const { name } = req.body;
     const id = uuid();
 
@@ -58,14 +62,28 @@ router.post('/', async (req: Request, res: Response) => {
 // POST /api/watchlists/:id/items — Add asset to watchlist
 router.post('/:id/items', async (req: Request, res: Response) => {
   try {
+    const userId = (req as any).user.userId;
     const { assetSymbol } = req.body;
+
+    // Verify watchlist ownership
+    const watchlist = await queryOne<any>(
+      'SELECT id FROM watchlists WHERE id = $1 AND user_id = $2',
+      [req.params.id, userId]
+    );
+    if (!watchlist) return res.status(404).json({ error: 'Watchlist not found' });
+
+    // Validate crypto symbol
+    const upperSymbol = assetSymbol.toUpperCase();
+    if (!upperSymbol.endsWith('USDT') && !['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'ADAUSDT'].includes(upperSymbol)) {
+      return res.status(400).json({ error: 'Only cryptocurrency assets are supported.' });
+    }
 
     // Resolve asset by symbol
     const asset = await queryOne<any>(
-      'SELECT id FROM assets WHERE symbol = $1',
-      [assetSymbol.toUpperCase()]
+      "SELECT id FROM assets WHERE symbol = $1 AND asset_class = 'CRYPTO'",
+      [upperSymbol]
     );
-    if (!asset) return res.status(404).json({ error: `Asset ${assetSymbol} not found` });
+    if (!asset) return res.status(404).json({ error: `Crypto Asset ${assetSymbol} not found` });
 
     const itemId = uuid();
     await query(
@@ -82,6 +100,15 @@ router.post('/:id/items', async (req: Request, res: Response) => {
 // DELETE /api/watchlists/:id/items/:assetSymbol — Remove asset from watchlist
 router.delete('/:id/items/:assetSymbol', async (req: Request, res: Response) => {
   try {
+    const userId = (req as any).user.userId;
+
+    // Verify watchlist ownership
+    const watchlist = await queryOne<any>(
+      'SELECT id FROM watchlists WHERE id = $1 AND user_id = $2',
+      [req.params.id, userId]
+    );
+    if (!watchlist) return res.status(404).json({ error: 'Watchlist not found' });
+
     const asset = await queryOne<any>(
       'SELECT id FROM assets WHERE symbol = $1',
       [(req.params.assetSymbol as string).toUpperCase()]
@@ -102,11 +129,19 @@ router.delete('/:id/items/:assetSymbol', async (req: Request, res: Response) => 
 // PUT /api/watchlists — Sync/replace user's entire default watchlist
 router.put('/', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).user?.userId || req.body.userId || 'demo-user';
+    const userId = (req as any).user.userId;
     const { symbols } = req.body;
 
     if (!Array.isArray(symbols)) {
       return res.status(400).json({ error: 'symbols must be an array of strings' });
+    }
+
+    const upperSymbols = symbols.map(s => s.toUpperCase());
+
+    // Validate all symbols are crypto
+    const invalidSymbols = upperSymbols.filter(s => !s.endsWith('USDT') && !['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'ADAUSDT'].includes(s));
+    if (invalidSymbols.length > 0) {
+      return res.status(400).json({ error: `Only cryptocurrency assets are supported. Invalid symbols: ${invalidSymbols.join(', ')}` });
     }
 
     // 1. Find or create the default watchlist for the user
@@ -131,8 +166,6 @@ router.put('/', async (req: Request, res: Response) => {
 
     // 3. Insert new items if symbols array is not empty
     if (symbols.length > 0) {
-      const upperSymbols = symbols.map(s => s.toUpperCase());
-
       // Find symbols that are already registered
       const existingAssets = await query<any>(
         'SELECT symbol FROM assets WHERE symbol = ANY($1)',
@@ -143,90 +176,21 @@ router.put('/', async (req: Request, res: Response) => {
 
       // Resolve and seed any missing symbols
       for (const symbol of missingSymbols) {
-        let name = `${symbol} Stock`;
-        let assetClass = 'EQUITY';
-        let country = 'US';
-        let exchange = 'NASDAQ';
-        let isPk = false;
+        let name = `${symbol} Spot Crypto`;
+        const assetClass = 'CRYPTO';
 
-        // Auto-detect Commodities based on known default list
-        if (['GOLD', 'SILVER', 'USOIL', 'UKOIL'].includes(symbol)) {
-          assetClass = 'COMMODITY';
-        }
-
-        const provider = config.marketData.provider;
-        const polygonKey = config.marketData.polygon.apiKey;
-        const marketstackKey = config.marketData.marketstack.apiKey;
-
-        if (provider === 'binance') {
-          try {
-            const url = `https://api.binance.com/api/v3/exchangeInfo?symbol=${symbol}`;
-            const res = await fetch(url);
-            if (res.ok) {
-              const body = await res.json() as any;
-              if (body.symbols && body.symbols.length > 0) {
-                const match = body.symbols[0];
-                name = `${match.baseAsset}/${match.quoteAsset} Spot Crypto`;
-                assetClass = 'CRYPTO';
-                country = 'GLOBAL';
-                exchange = 'BINANCE';
-              } else {
-                console.warn(`[Watchlist Route] Symbol ${symbol} not found on Binance`);
-                continue;
-              }
-            } else {
-              console.warn(`[Watchlist Route] Symbol ${symbol} not found on Binance (status ${res.status})`);
-              continue;
+        try {
+          const url = `https://api.binance.com/api/v3/exchangeInfo?symbol=${symbol}`;
+          const res = await fetch(url);
+          if (res.ok) {
+            const body = await res.json() as any;
+            if (body.symbols && body.symbols.length > 0) {
+              const match = body.symbols[0];
+              name = `${match.baseAsset}/${match.quoteAsset} Spot Crypto`;
             }
-          } catch (err: any) {
-            console.error(`[Watchlist Route] Binance symbol lookup error for ${symbol}:`, err.message);
-            continue;
           }
-        } else if (provider === 'marketstack' && marketstackKey && assetClass === 'EQUITY') {
-          try {
-            const url = `https://api.marketstack.com/v2/tickers?access_key=${marketstackKey}&search=${symbol}`;
-            const res = await fetch(url);
-            if (res.ok) {
-              const body = await res.json() as any;
-              if (body.data && body.data.length > 0) {
-                const match = body.data.find((d: any) => d.symbol.toUpperCase() === symbol) || body.data[0];
-                name = match.name || name;
-                exchange = match.stock_exchange?.acronym || 'NASDAQ';
-              } else {
-                isPk = true;
-              }
-            } else {
-              isPk = true;
-            }
-          } catch {
-            isPk = true;
-          }
-        } else if (polygonKey && assetClass === 'EQUITY') {
-          try {
-            const url = `https://api.polygon.io/v3/reference/tickers?ticker=${symbol}&apiKey=${polygonKey}`;
-            const res = await fetch(url);
-            if (res.ok) {
-              const body = await res.json() as any;
-              if (body.results && body.results.length > 0) {
-                name = body.results[0].name || name;
-                exchange = body.results[0].primary_exchange || 'NASDAQ';
-              } else {
-                isPk = true;
-              }
-            } else {
-              isPk = true;
-            }
-          } catch {
-            isPk = true;
-          }
-        } else if (assetClass === 'EQUITY') {
-          isPk = true;
-        }
-
-        if (isPk) {
-          name = `${symbol} PSX Equity`;
-          country = 'PK';
-          exchange = 'PSX';
+        } catch (err: any) {
+          console.warn(`[Watchlist Route] Binance symbol lookup error for ${symbol}:`, err.message);
         }
 
         try {

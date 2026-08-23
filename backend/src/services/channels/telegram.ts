@@ -30,7 +30,6 @@ export class TelegramChannel implements NotificationChannel {
         body: JSON.stringify({
           chat_id: prefs.telegramChatId,
           text: message,
-          parse_mode: 'Markdown',
           disable_web_page_preview: true,
         }),
       });

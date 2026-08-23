@@ -1,113 +1,113 @@
-# Sentio Trade — Cross-Asset Intelligence & Confluence Engine
+# Sentio Trade — Cryptocurrency Confluence Alert Engine
 
 > **"Never miss your setup again."**
 
-A production-grade SaaS platform that combines real-time news sentiment, market-moving event alerts, and conditional trade triggers into one signal convergence engine. Alerts traders when Price, Volume, News Sentiment, and Technicals align across Stocks, Crypto, Forex, and Commodities.
+Sentio Trade is a production-grade SaaS alert engine designed specifically for cryptocurrency traders who want to monitor their trading setups 24/7 without being glued to screens. Users define logical multi-indicator conditions (AND/OR confluences) across watchlists, and the engine automatically triggers alerts dispatched directly to Telegram, Twilio WhatsApp, Discord webhooks, and SMTP Email.
 
 ---
 
-## Architecture
+## Technical Stack
+
+*   **Frontend:** React 19 + Next.js 16 (App Router) + TypeScript + TailwindCSS 4 + Lightweight Charts
+*   **Backend:** Node.js + Express + TypeScript + WebSockets (`ws`)
+*   **Databases:** PostgreSQL (user settings, rules, watchlist tracking) + Redis (Pub/Sub Event Bus & BullMQ queues)
+*   **Notifications:** Telegram Bot API, Twilio API (WhatsApp), SMTP Mailer, and Discord Webhooks
+
+---
+
+## Project Structure
 
 ```
 Sentio-Trade/
-├── frontend/               # Next.js 15 + TypeScript (React)
+├── frontend/               # Next.js 16 + TypeScript (React)
 │   └── src/
-│       ├── app/             # App Router pages & layout
-│       ├── components/      # Modular UI components
-│       │   ├── layout/      # Header, TickerTape
-│       │   ├── watchlist/   # WatchlistTable
-│       │   ├── clustering/  # ClusterFeed
-│       │   ├── rules/       # RuleList, RuleBuilderModal
-│       │   ├── alerts/      # AlertFeed (multi-channel previews)
-│       │   └── backtest/    # BacktestPanel
-│       └── lib/             # API client, types, WebSocket hook
+│       ├── app/             # App Router pages (dashboard, landing, layout)
+│       ├── components/      # Modular UI components (watchlist, rules, alerts, settings)
+│       └── lib/             # API client, Types, WebSocket hooks
 │
 ├── backend/                 # Node.js + Express + TypeScript
 │   └── src/
-│       ├── config/          # Environment config, PostgreSQL pool
-│       ├── routes/          # REST API endpoints
-│       ├── services/        # Core engine services
-│       │   ├── marketData.ts         # WebSocket tick ingestion
-│       │   ├── clusteringEngine.ts   # NLP story deduplication
-│       │   ├── confluenceEvaluator.ts # Multi-condition rule engine
-│       │   ├── notificationRouter.ts  # Channel dispatcher
-│       │   └── channels/             # Telegram, WhatsApp, Email, Discord
-│       ├── types/           # Shared TypeScript interfaces
-│       └── utils/           # RSI, EMA, SMA calculators
+│       ├── config/          # Environment configuration & PostgreSQL pool
+│       ├── middleware/      # JWT auth, billing tier limit validations
+│       ├── routes/          # REST API endpoints (auth, rules, watchlists, billing)
+│       ├── services/        # Core alert services
+│       │   ├── marketData.ts          # Live WebSocket tick ingestion (Binance)
+│       │   ├── confluenceEvaluator.ts # Logical multi-condition rule evaluator
+│       │   ├── notificationRouter.ts  # Channel dispatch routers
+│       │   └── channels/              # Integration channels (Telegram, WhatsApp, Email, Discord)
+│       ├── types/           # Shared interface definitions
+│       └── utils/           # Technical indicator math utilities (RSI, EMA, SMA, crossovers)
 │
 ├── database/
-│   └── schema.sql           # PostgreSQL + pgvector schema
+│   └── schema.sql           # PostgreSQL database schema & tables
 │
-├── docker-compose.yml       # PostgreSQL + Redis dev environment
-└── .env.example             # API key & credential placeholders
+├── docker-compose.yml       # PostgreSQL + Redis environment setup
+└── .env.example             # Config template & credentials
 ```
+
+---
 
 ## Data Pipeline
 
 ```
-Market WebSockets (Polygon/Binance)  ──┐
-                                       ├── Redis Pub/Sub ──> Confluence Evaluator ──> Notification Router
-News APIs (Benzinga/FMP/RSS)  ────────┘    │                       │                     │
-       │                                   │                       │                ┌────┴────┐
-       └── Embedding → Vector Clustering   │                       │           Telegram  WhatsApp
-                                      WebSocket to Frontend   Alert Logs        Email  Discord
+Binance WebSockets  ──────────┐
+                              ├──> Redis Pub/Sub ──> Confluence Evaluator ──> Notification Queue (BullMQ)
+Real-time Ticks  ─────────────┘                         │                                │
+                                                        v                                v
+                                                 WebSocket Stream                Telegram / WhatsApp
+                                                 (To Dashboard)                  Email / Discord
 ```
+
+---
 
 ## Quick Start
 
 ### 1. Start Infrastructure
 
+Use Docker to start the Postgres and Redis dependencies:
 ```bash
-docker compose up -d     # PostgreSQL + Redis
+docker compose up -d
 ```
 
-### 2. Start Backend
+### 2. Configure Environment Variables
+Copy `.env.example` to `.env` and fill in your custom credentials:
+```bash
+cp .env.example .env
+```
 
+### 3. Start Backend Services
 ```bash
 cd backend
-cp ../.env.example ../.env   # Edit with your API keys
 npm install
-npm run dev                   # Express API on http://localhost:4000
+npm run dev      # Server starts on http://localhost:4000
 ```
+*Note: If no custom Binance/market API keys are set, the backend operates in a **simulated tick mode** automatically.*
 
-### 3. Start Frontend
-
+### 4. Start Dashboard Terminal
 ```bash
 cd frontend
 npm install
-npm run dev                   # Next.js on http://localhost:3000
+npm run dev      # Next.js dashboard starts on http://localhost:3000
 ```
 
-### 4. Open Dashboard
-
-Navigate to [http://localhost:3000](http://localhost:3000)
-
-- The backend runs with a **simulated tick engine** if no market API keys are set.
-- Click **"⚡ Simulate Event"** to trigger a live breaking confluence event.
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | `/api/health` | Health check |
-| GET | `/api/assets` | List all supported assets |
-| GET | `/api/assets/:symbol` | Get asset details |
-| GET | `/api/rules` | List user's alert rules |
-| POST | `/api/rules` | Create confluence rule |
-| PATCH | `/api/rules/:id` | Toggle rule on/off |
-| DELETE | `/api/rules/:id` | Delete rule |
-| GET | `/api/clusters` | List news clusters |
-| GET | `/api/clusters/live` | In-memory active clusters |
-| GET | `/api/alerts` | Alert trigger history |
-| GET | `/api/alerts/stats` | Backtest win rate stats |
-| WS | `/ws` | Real-time tick & alert stream |
-
-## Environment Variables
-
-See [.env.example](.env.example) for all configurable API keys and credentials:
-
-- **Market Data**: Polygon.io, Alpaca, Binance
-- **News/NLP**: Benzinga, FMP, NewsAPI, OpenAI
-- **Channels**: Telegram Bot, Twilio WhatsApp, Gmail SMTP, Discord Webhooks
+### 5. Access Application
+Open [http://localhost:3000](http://localhost:3000) in your browser. Register an account and build your first confluence rules.
 
 ---
+
+## Core API Endpoints
+
+| Method | Endpoint | Description | Auth Required |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register` | Register new user profile | No |
+| POST | `/api/auth/login` | Login and retrieve JWT token | No |
+| GET | `/api/auth/me` | Fetch user info & preferences | Yes |
+| GET | `/api/rules` | List user's active confluence rules | Yes |
+| POST | `/api/rules` | Create a new confluence rule | Yes |
+| PATCH | `/api/rules/:id` | Toggle rule enabled state | Yes |
+| DELETE | `/api/rules/:id` | Delete confluence rule | Yes |
+| GET | `/api/watchlists` | Get user watchlists and items | Yes |
+| PUT | `/api/watchlists` | Sync user's default watchlist | Yes |
+| GET | `/api/alerts` | List triggered alert log history | Yes |
+| PUT | `/api/alerts/:id/feedback`| Update user feedback for alert log | Yes |
+| WS | `/ws` | Real-time tick & trigger stream | No |

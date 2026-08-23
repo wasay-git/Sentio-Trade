@@ -383,17 +383,9 @@ export default function Dashboard() {
     setPreferences(prefs);
     if (user) {
       try {
-        const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
-        await fetch(`${API_BASE}/preferences`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${localStorage.getItem("sentio_token")}`,
-          },
-          body: JSON.stringify({
-            ...prefs,
-            userId: user.id,
-          }),
+        await api.updatePreferences({
+          ...prefs,
+          userId: user.id,
         });
       } catch (err) {
         console.error("[Settings] Sync failed:", err);

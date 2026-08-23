@@ -4,13 +4,17 @@
 
 import { Router, type Request, type Response } from 'express';
 import { query, queryOne } from '../config/database.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
+
+// Apply authentication to all preferences endpoints
+router.use(requireAuth);
 
 // GET /api/preferences — Get user notification preferences
 router.get('/', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).user?.userId || req.query.userId || 'demo-user';
+    const userId = (req as any).user.userId;
 
     const prefs = await queryOne(
       'SELECT * FROM user_preferences WHERE user_id = $1',
@@ -38,7 +42,7 @@ router.get('/', async (req: Request, res: Response) => {
 // PUT /api/preferences — Update user notification preferences
 router.put('/', async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).user?.userId || req.body.userId || 'demo-user';
+    const userId = (req as any).user.userId;
     const {
       telegramChatId,
       telegramEnabled,

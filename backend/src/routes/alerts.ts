@@ -4,13 +4,17 @@
 
 import { Router, type Request, type Response } from 'express';
 import { query } from '../config/database.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
+
+// Apply authentication to all alert endpoints
+router.use(requireAuth);
 
 // GET /api/alerts — Get triggered alert history
 router.get('/', async (req: Request, res: Response) => {
   try {
-    const userId = req.query.userId as string || 'demo-user';
+    const userId = (req as any).user.userId;
     const limit = parseInt(req.query.limit as string || '50', 10);
 
     const alerts = await query(
@@ -29,10 +33,11 @@ router.put('/:id/feedback', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { feedback } = req.body; // 'MADE_MONEY' | 'SAVED_LOSS' | 'NOT_HELPFUL'
+    const userId = (req as any).user.userId;
 
     await query(
-      `UPDATE trigger_logs SET user_feedback = $1 WHERE id = $2`,
-      [feedback, id]
+      `UPDATE trigger_logs SET user_feedback = $1 WHERE id = $2 AND user_id = $3`,
+      [feedback, id, userId]
     );
 
     res.json({ message: 'Feedback updated successfully.' });

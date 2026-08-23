@@ -163,7 +163,7 @@ export class NotificationQueueService {
           rule.id.startsWith('r-') ? null : rule.id,
           rule.userId,
           rule.assetSymbol,
-          parseFloat(payload.priceState.replace('$', '')) || 0,
+          parseFloat(payload.priceState.replace('$', '').replace(/,/g, '')) || 0,
           null,
           null,
           null,
