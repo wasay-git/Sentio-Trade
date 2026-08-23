@@ -122,20 +122,20 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
 
   return (
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-[rgba(3,5,9,0.85)] backdrop-blur-sm">
-      <div className="border border-[#243e30] bg-[#070b09]/95 w-[90%] max-w-[400px] p-6 shadow-2xl rounded-2xl relative">
+      <div className="border border-slate-800 bg-[#090d16]/95 w-[90%] max-w-[400px] p-6 shadow-2xl rounded-2xl relative">
         
         {/* Close Button only on Profile view (login/register forms are block modals) */}
         {tab === "profile" && (
           <button 
             onClick={onClose} 
-            className="absolute top-4 right-4 text-xs font-bold text-[#adc1b1]/50 hover:text-white uppercase font-mono transition"
+            className="absolute top-4 right-4 text-xs font-bold text-slate-500 hover:text-white uppercase font-mono transition"
           >
             ✕ Close
           </button>
         )}
 
         {/* Header */}
-        <div className="mb-6 border-b border-[#243e30]/80 pb-3">
+        <div className="mb-6 border-b border-slate-800 pb-3">
           <h2 className="text-md sm:text-lg font-serif font-bold text-white uppercase tracking-wider">
             {tab === "profile" ? "Trader Profile" : tab === "register" ? "Create Account" : "Access Sentio Engine"}
           </h2>
@@ -150,18 +150,18 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
         {tab === "profile" && user ? (
           /* Profile view */
           <div className="space-y-5 text-sm">
-            <div className="rounded-xl border border-[#243e30]/80 bg-[#112017]/30 p-4 space-y-3">
+            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
               <div>
-                <span className="text-[#adc1b1]/50 text-[10px] font-bold block uppercase tracking-wider font-mono">Trader Name</span>
+                <span className="text-slate-500 text-[10px] font-bold block uppercase tracking-wider font-mono">Trader Name</span>
                 <span className="text-white font-serif text-sm font-semibold">{user.fullName || "User Account"}</span>
               </div>
               <div>
-                <span className="text-[#adc1b1]/50 text-[10px] font-bold block uppercase tracking-wider font-mono">Email Address</span>
+                <span className="text-slate-500 text-[10px] font-bold block uppercase tracking-wider font-mono">Email Address</span>
                 <span className="text-white font-mono text-xs">{user.email}</span>
               </div>
               <div>
-                <span className="text-[#adc1b1]/50 text-[10px] font-bold block uppercase tracking-wider font-mono">Membership Tier</span>
-                <span className="inline-block mt-1.5 rounded-full border border-[#a3b18a]/40 bg-[#a3b18a]/10 px-2.5 py-0.5 text-[9px] font-extrabold uppercase text-[#a3b18a] tracking-widest font-mono">
+                <span className="text-slate-500 text-[10px] font-bold block uppercase tracking-wider font-mono">Membership Tier</span>
+                <span className="inline-block mt-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-[9px] font-extrabold uppercase text-indigo-400 tracking-widest font-mono">
                   {user.tier} PLAN
                 </span>
               </div>
@@ -180,48 +180,48 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
             <form onSubmit={tab === "login" ? handleLogin : handleRegister} className="space-y-4">
               {tab === "register" && (
                 <div>
-                  <label className="mb-1.5 block text-[10px] font-bold text-[#adc1b1]/75 uppercase tracking-wider font-mono">Full Name</label>
+                  <label className="mb-1.5 block text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Full Name</label>
                   <input
                     type="text"
                     required
                     value={registerFullName}
                     onChange={(e) => setRegisterFullName(e.target.value)}
-                    className="w-full rounded-xl border border-[#243e30] bg-[#112017]/40 px-4 py-2.5 text-white outline-none focus:border-[#a3b18a]/80 transition text-sm font-sans placeholder-[#adc1b1]/30 font-semibold"
+                    className="w-full rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-2.5 text-white outline-none focus:border-indigo-500/80 transition text-sm font-sans placeholder-slate-600 font-semibold"
                     placeholder="Enter your name"
                   />
                 </div>
               )}
 
               <div>
-                <label className="mb-1.5 block text-[10px] font-bold text-[#adc1b1]/75 uppercase tracking-wider font-mono">Email Address</label>
+                <label className="mb-1.5 block text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Email Address</label>
                 <input
                   type="email"
                   required
                   value={tab === "login" ? loginEmail : registerEmail}
                   onChange={(e) => tab === "login" ? setLoginEmail(e.target.value) : setRegisterEmail(e.target.value)}
-                  className="w-full rounded-xl border border-[#243e30] bg-[#112017]/40 px-4 py-2.5 text-white outline-none focus:border-[#a3b18a]/80 transition text-sm font-sans placeholder-[#adc1b1]/30 font-semibold"
+                  className="w-full rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-2.5 text-white outline-none focus:border-indigo-500/80 transition text-sm font-sans placeholder-slate-600 font-semibold"
                   placeholder="name@domain.com"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[10px] font-bold text-[#adc1b1]/75 uppercase tracking-wider font-mono">Password</label>
+                <label className="mb-1.5 block text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Password</label>
                 <input
                   type={showPassword ? "text" : "password"}
                   required
                   value={tab === "login" ? loginPassword : registerPassword}
                   onChange={(e) => tab === "login" ? setLoginPassword(e.target.value) : setRegisterPassword(e.target.value)}
-                  className="w-full rounded-xl border border-[#243e30] bg-[#112017]/40 px-4 py-2.5 text-white outline-none focus:border-[#a3b18a]/80 transition text-sm font-sans placeholder-[#adc1b1]/30 font-semibold"
+                  className="w-full rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-2.5 text-white outline-none focus:border-indigo-500/80 transition text-sm font-sans placeholder-slate-600 font-semibold"
                   placeholder="••••••••"
                 />
                 
                 {/* Show Password Toggle */}
-                <label className="flex items-center gap-2 mt-2.5 text-[11px] text-[#adc1b1]/60 hover:text-white transition cursor-pointer select-none font-sans font-medium">
+                <label className="flex items-center gap-2 mt-2.5 text-[11px] text-slate-500 hover:text-white transition cursor-pointer select-none font-sans font-medium">
                   <input
                     type="checkbox"
                     checked={showPassword}
                     onChange={(e) => setShowPassword(e.target.checked)}
-                    className="rounded border-[#243e30] bg-[#112017]/40 text-[#a3b18a] focus:ring-0 outline-none w-3.5 h-3.5"
+                    className="rounded border-slate-800 bg-slate-900/40 text-indigo-500 focus:ring-0 outline-none w-3.5 h-3.5 accent-indigo-500"
                   />
                   Show Password
                 </label>
@@ -230,20 +230,20 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-6 rounded-xl bg-[#a3b18a] hover:bg-[#a3b18a]/90 hover:scale-[1.01] py-2.5 text-xs font-bold text-[#0f1711] transition duration-200 disabled:opacity-50 disabled:scale-100 shadow-md uppercase tracking-wider font-mono"
+                className="w-full mt-6 rounded-xl bg-indigo-600 hover:bg-indigo-500 hover:scale-[1.01] py-2.5 text-xs font-bold text-white transition duration-200 disabled:opacity-50 disabled:scale-100 shadow-[var(--glow-indigo)] uppercase tracking-wider font-mono"
               >
                 {loading ? "Connecting..." : tab === "login" ? "Sign In" : "Create Account"}
               </button>
             </form>
 
             {/* Switch link */}
-            <div className="mt-5 text-center text-xs text-[#adc1b1]/50 border-t border-[#243e30]/80 pt-4">
+            <div className="mt-5 text-center text-xs text-slate-500 border-t border-slate-800/80 pt-4">
               {tab === "register" ? (
                 <span>
                   Already have an account?{" "}
                   <button
                     onClick={() => { setTab("login"); setError(""); setShowPassword(false); }}
-                    className="text-[#a3b18a] hover:text-[#a3b18a]/80 hover:underline font-bold transition ml-0.5"
+                    className="text-indigo-400 hover:text-indigo-300 hover:underline font-bold transition ml-0.5"
                   >
                     Log In
                   </button>
@@ -253,7 +253,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
                   New to Sentio?{" "}
                   <button
                     onClick={() => { setTab("register"); setError(""); setShowPassword(false); }}
-                    className="text-[#a3b18a] hover:text-[#a3b18a]/80 hover:underline font-bold transition ml-0.5"
+                    className="text-indigo-400 hover:text-indigo-300 hover:underline font-bold transition ml-0.5"
                   >
                     Sign Up
                   </button>
