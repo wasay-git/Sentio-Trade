@@ -47,7 +47,7 @@ export default function LandingPage() {
             <Logo className="h-9 w-9" />
             <div>
               <h1 className="text-md font-serif font-black text-white leading-none">Sentio Trade</h1>
-              <span className="text-[9px] font-bold text-indigo-400 tracking-widest uppercase font-mono">QUANTUM CORE</span>
+              <span className="text-[9px] font-bold text-indigo-400 tracking-widest uppercase font-mono">Confluence Engine</span>
             </div>
           </div>
 
