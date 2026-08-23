@@ -206,11 +206,11 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
         {/* OBSERVER (Free) */}
         <div className={`relative flex flex-col justify-between rounded-2xl border p-6 transition duration-300 ${
           user?.tier === 'OBSERVER' 
-            ? 'border-cyan-500/40 bg-cyan-950/5 shadow-[0_0_25px_rgba(6,182,212,0.08)]' 
+            ? 'border-indigo-500/30 bg-indigo-950/5 shadow-[0_0_25px_rgba(99,102,241,0.05)]' 
             : 'border-white/[0.06] bg-slate-900/25'
         }`}>
           {user?.tier === 'OBSERVER' && (
-            <span className="absolute -top-3 left-4 rounded-full bg-cyan-500 px-3 py-0.5 text-[9px] font-black uppercase text-slate-950 tracking-wider shadow">
+            <span className="absolute -top-3 left-4 rounded-full bg-slate-700 px-3 py-0.5 text-[9px] font-black uppercase text-white tracking-wider shadow">
               Active Plan
             </span>
           )}

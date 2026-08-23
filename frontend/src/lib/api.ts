@@ -26,7 +26,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const errorBody = await res.json().catch(() => ({}));
-    throw new Error(errorBody.error || `API error: ${res.status}`);
+    throw new Error(errorBody.message || errorBody.error || `API error: ${res.status}`);
   }
 
   const json = await res.json();

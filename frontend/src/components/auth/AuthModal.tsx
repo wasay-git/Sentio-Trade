@@ -62,7 +62,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
       });
 
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || "Login failed");
+      if (!res.ok) throw new Error(body.message || body.error || "Login failed");
 
       localStorage.setItem("sentio_token", body.data.token);
       localStorage.setItem("sentio_user", JSON.stringify(body.data.user));
@@ -97,7 +97,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
       });
 
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || "Registration failed");
+      if (!res.ok) throw new Error(body.message || body.error || "Registration failed");
 
       localStorage.setItem("sentio_token", body.data.token);
       localStorage.setItem("sentio_user", JSON.stringify(body.data.user));

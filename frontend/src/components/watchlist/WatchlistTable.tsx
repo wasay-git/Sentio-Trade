@@ -62,7 +62,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
           <select
             value={timeframe}
             onChange={(e) => handleTimeframeChange(e.target.value)}
-            className="rounded border border-white/[0.08] bg-slate-950 px-2 py-1 text-xs font-bold text-cyan-400 outline-none transition hover:border-white/20 focus:border-cyan-500/50 cursor-pointer min-w-[70px]"
+            className="rounded border border-white/[0.08] bg-slate-950 px-2 py-1 text-xs font-bold text-indigo-400 outline-none transition hover:border-white/20 focus:border-indigo-500/50 cursor-pointer min-w-[70px]"
           >
             <option value="1m">1m</option>
             <option value="5m">5m</option>
@@ -126,7 +126,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                   {/* Symbol */}
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-[0.7rem] font-bold group-hover:bg-cyan-500/10 group-hover:text-cyan-400 group-hover:border group-hover:border-cyan-500/20 transition-all duration-300">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-[0.7rem] font-bold group-hover:bg-indigo-500/10 group-hover:text-indigo-400 group-hover:border group-hover:border-indigo-500/20 transition-all duration-300">
                         {a.symbol.substring(0, 2)}
                       </div>
                       <div>
@@ -233,7 +233,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
 
                   {/* Actions */}
                   <td className="px-3 py-3">
-                    <span className="text-xs font-bold text-cyan-400 group-hover:text-cyan-300 transition duration-300 flex items-center gap-1">
+                    <span className="text-xs font-bold text-indigo-400 group-hover:text-indigo-300 transition duration-300 flex items-center gap-1">
                       <span>Explore Technicals</span>
                       <span className="transform group-hover:translate-x-1 transition-transform duration-300">→</span>
                     </span>

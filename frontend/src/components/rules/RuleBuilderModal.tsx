@@ -433,7 +433,7 @@ export function RuleBuilderModal({
                   onClick={() => setOperator("AND")}
                   className={`rounded-xl border p-3 text-center transition flex flex-col items-center justify-center gap-1 outline-none ${
                     operator === "AND"
-                      ? "border-cyan-500 bg-cyan-500/[0.08] text-white"
+                      ? "border-indigo-500 bg-indigo-500/[0.08] text-white"
                       : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/10"
                   }`}
                 >
@@ -445,7 +445,7 @@ export function RuleBuilderModal({
                   onClick={() => setOperator("OR")}
                   className={`rounded-xl border p-3 text-center transition flex flex-col items-center justify-center gap-1 outline-none ${
                     operator === "OR"
-                      ? "border-cyan-500 bg-cyan-500/[0.08] text-white"
+                      ? "border-indigo-500 bg-indigo-500/[0.08] text-white"
                       : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/10"
                   }`}
                 >
@@ -480,7 +480,7 @@ export function RuleBuilderModal({
               )}
 
               {/* Price Constraint card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${priceEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${priceEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -488,7 +488,7 @@ export function RuleBuilderModal({
                       checked={priceEnabled}
                       onChange={() => handleToggle(priceEnabled, setPriceEnabled)}
                       disabled={!priceEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">1. Price Thresholds</span>
                   </label>
@@ -541,7 +541,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Volume Surge card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${volumeEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${volumeEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -549,7 +549,7 @@ export function RuleBuilderModal({
                       checked={volumeEnabled}
                       onChange={() => handleToggle(volumeEnabled, setVolumeEnabled)}
                       disabled={!volumeEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">2. Volume Surge Multiplier</span>
                   </label>
@@ -594,9 +594,9 @@ export function RuleBuilderModal({
                         step="0.1"
                         value={volumeMultiplier}
                         onChange={(e) => setVolumeMultiplier(e.target.value)}
-                        className="flex-1 accent-cyan-400 cursor-pointer h-1 rounded-lg bg-white/[0.08]"
+                        className="flex-1 accent-indigo-400 cursor-pointer h-1 rounded-lg bg-white/[0.08]"
                       />
-                      <span className="font-mono text-xs font-bold text-cyan-400 w-12 text-right">
+                      <span className="font-mono text-xs font-bold text-indigo-400 w-12 text-right">
                         {parseFloat(volumeMultiplier).toFixed(1)}x
                       </span>
                     </div>
@@ -608,7 +608,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* RSI card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${rsiEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${rsiEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -616,7 +616,7 @@ export function RuleBuilderModal({
                       checked={rsiEnabled}
                       onChange={() => handleToggle(rsiEnabled, setRsiEnabled)}
                       disabled={!rsiEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">3. RSI (14) Threshold</span>
                   </label>
@@ -674,7 +674,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* EMA Crossover card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${emaEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${emaEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -682,7 +682,7 @@ export function RuleBuilderModal({
                       checked={emaEnabled}
                       onChange={() => handleToggle(emaEnabled, setEmaEnabled)}
                       disabled={!emaEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">4. Exponential Moving Average (EMA)</span>
                   </label>
@@ -756,7 +756,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* MACD Crossover card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${macdEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${macdEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -764,7 +764,7 @@ export function RuleBuilderModal({
                       checked={macdEnabled}
                       onChange={() => handleToggle(macdEnabled, setMacdEnabled)}
                       disabled={!macdEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">5. MACD Momentum Crossover</span>
                   </label>
@@ -814,7 +814,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Bollinger Bands card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${bbEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${bbEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -822,7 +822,7 @@ export function RuleBuilderModal({
                       checked={bbEnabled}
                       onChange={() => handleToggle(bbEnabled, setBbEnabled)}
                       disabled={!bbEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">6. Bollinger Bands Breakout</span>
                   </label>
@@ -872,7 +872,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* SMA card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${smaEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${smaEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -880,7 +880,7 @@ export function RuleBuilderModal({
                       checked={smaEnabled}
                       onChange={() => handleToggle(smaEnabled, setSmaEnabled)}
                       disabled={!smaEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">7. Simple Moving Average (SMA)</span>
                   </label>
@@ -944,7 +944,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Stochastic Oscillator card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${stochEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${stochEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -952,7 +952,7 @@ export function RuleBuilderModal({
                       checked={stochEnabled}
                       onChange={() => handleToggle(stochEnabled, setStochEnabled)}
                       disabled={!stochEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">8. Stochastic %K Threshold</span>
                   </label>
@@ -1008,7 +1008,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Commodity Channel Index (CCI) card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${cciEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${cciEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -1016,7 +1016,7 @@ export function RuleBuilderModal({
                       checked={cciEnabled}
                       onChange={() => handleToggle(cciEnabled, setCciEnabled)}
                       disabled={!cciEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">9. Commodity Channel Index (CCI)</span>
                   </label>
@@ -1072,7 +1072,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Average Directional Index (ADX) card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${adxEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${adxEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -1080,7 +1080,7 @@ export function RuleBuilderModal({
                       checked={adxEnabled}
                       onChange={() => handleToggle(adxEnabled, setAdxEnabled)}
                       disabled={!adxEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">10. Average Directional Index (ADX)</span>
                   </label>
@@ -1136,7 +1136,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Awesome Oscillator card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${aoEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${aoEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -1144,7 +1144,7 @@ export function RuleBuilderModal({
                       checked={aoEnabled}
                       onChange={() => handleToggle(aoEnabled, setAoEnabled)}
                       disabled={!aoEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">11. Awesome Oscillator (AO) Crossover</span>
                   </label>
@@ -1194,7 +1194,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Momentum card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${momEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${momEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -1202,7 +1202,7 @@ export function RuleBuilderModal({
                       checked={momEnabled}
                       onChange={() => handleToggle(momEnabled, setMomEnabled)}
                       disabled={!momEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">12. Momentum Indicator (10)</span>
                   </label>
@@ -1258,7 +1258,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Stochastic RSI card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${stochRsiEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${stochRsiEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -1266,7 +1266,7 @@ export function RuleBuilderModal({
                       checked={stochRsiEnabled}
                       onChange={() => handleToggle(stochRsiEnabled, setStochRsiEnabled)}
                       disabled={!stochRsiEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">13. Stochastic RSI Threshold</span>
                   </label>
@@ -1322,7 +1322,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Williams %R card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${williamsEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${williamsEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -1330,7 +1330,7 @@ export function RuleBuilderModal({
                       checked={williamsEnabled}
                       onChange={() => handleToggle(williamsEnabled, setWilliamsEnabled)}
                       disabled={!williamsEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">14. Williams Percent Range (%R)</span>
                   </label>
@@ -1386,7 +1386,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Ultimate Oscillator card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${uoEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${uoEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -1394,7 +1394,7 @@ export function RuleBuilderModal({
                       checked={uoEnabled}
                       onChange={() => handleToggle(uoEnabled, setUoEnabled)}
                       disabled={!uoEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">15. Ultimate Oscillator (UO)</span>
                   </label>
@@ -1450,7 +1450,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Ichimoku Cloud Base Line card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${ichimokuEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${ichimokuEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -1458,7 +1458,7 @@ export function RuleBuilderModal({
                       checked={ichimokuEnabled}
                       onChange={() => handleToggle(ichimokuEnabled, setIchimokuEnabled)}
                       disabled={!ichimokuEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">16. Ichimoku Base Line (Kijun-Sen)</span>
                   </label>
@@ -1508,7 +1508,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Volume Weighted Moving Average (VWMA) card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${vwmaEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${vwmaEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -1516,7 +1516,7 @@ export function RuleBuilderModal({
                       checked={vwmaEnabled}
                       onChange={() => handleToggle(vwmaEnabled, setVwmaEnabled)}
                       disabled={!vwmaEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">17. Volume Weighted Moving Average (VWMA)</span>
                   </label>
@@ -1566,7 +1566,7 @@ export function RuleBuilderModal({
               </div>
 
               {/* Hull Moving Average (HMA) card */}
-              <div className={`rounded-xl border p-4 transition-all duration-300 ${hmaEnabled ? 'border-cyan-500/40 bg-cyan-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
+              <div className={`rounded-xl border p-4 transition-all duration-300 ${hmaEnabled ? 'border-indigo-500/40 bg-indigo-500/[0.02]' : 'border-white/[0.04] bg-white/[0.01] opacity-60'}`}>
                 <div className="flex items-center justify-between mb-2">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
@@ -1574,7 +1574,7 @@ export function RuleBuilderModal({
                       checked={hmaEnabled}
                       onChange={() => handleToggle(hmaEnabled, setHmaEnabled)}
                       disabled={!hmaEnabled && isStrategistLimitReached}
-                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-cyan-500 accent-cyan-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-4 w-4 rounded border-white/10 bg-slate-900 text-indigo-500 accent-indigo-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                     />
                     <span className="text-xs font-bold text-slate-200">18. Hull Moving Average (HMA)</span>
                   </label>
@@ -1648,7 +1648,7 @@ export function RuleBuilderModal({
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 px-5 py-2 text-sm font-bold text-white shadow-[0_0_15px_rgba(16,185,129,0.3)] transition hover:-translate-y-0.5"
+                className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-5 py-2 text-sm font-bold text-white shadow-[0_0_15px_rgba(99,102,241,0.3)] transition hover:-translate-y-0.5 cursor-pointer"
               >
                 Save &amp; Activate Rule
               </button>

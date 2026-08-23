@@ -70,7 +70,7 @@ export function RuleList({ rules, onToggle, onDelete, onCreateNew, userTier }: R
             className="rounded-xl border border-white/[0.07] bg-[var(--bg-panel)] p-4 transition hover:border-indigo-500/30"
           >
             <div className="flex items-center justify-between">
-              <div className="font-extrabold text-cyan-400">{r.assetSymbol} Confluence Block</div>
+              <div className="font-extrabold text-indigo-400">{r.assetSymbol} Confluence Block</div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => onDelete(r.id)}

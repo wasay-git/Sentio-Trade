@@ -454,7 +454,7 @@ export default function Dashboard() {
               onClick={() => setActiveTab(tab.id)}
               className={`whitespace-nowrap border-b-2 px-5 py-2.5 text-sm font-semibold transition ${
                 activeTab === tab.id
-                  ? "border-cyan-400 bg-cyan-500/[0.08] text-cyan-400"
+                  ? "border-indigo-400 bg-indigo-500/[0.08] text-indigo-400"
                   : "border-transparent text-slate-500 hover:bg-white/[0.02] hover:text-white"
               }`}
             >
@@ -470,7 +470,7 @@ export default function Dashboard() {
               <div className="flex justify-end items-center">
                 <button
                   onClick={() => setIsWatchlistModalOpen(true)}
-                  className="rounded-lg bg-cyan-500/[0.08] border border-cyan-400/30 px-4 py-2 text-xs font-bold text-cyan-400 hover:bg-cyan-500/20 transition hover:scale-[1.01]"
+                  className="rounded-lg bg-indigo-500/[0.08] border border-indigo-400/30 px-4 py-2 text-xs font-bold text-indigo-400 hover:bg-indigo-500/20 transition hover:scale-[1.01]"
                 >
                   Manage Watchlist
                 </button>
