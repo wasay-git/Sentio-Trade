@@ -151,7 +151,7 @@ export default function LandingPage() {
               
               {/* Problem 1 */}
               <div className="flex gap-4 border-b border-slate-800 pb-6">
-                <div className="text-indigo-400 font-mono text-sm font-bold tracking-widest pt-0.5">01/</div>
+                <div className="text-indigo-400 font-mono text-sm font-bold tracking-widest pt-0.5">01</div>
                 <div className="space-y-1.5">
                   <h4 className="text-sm font-bold uppercase text-white font-sans tracking-wide">Eliminate FOMO & Impulsive Entries</h4>
                   <p className="text-[11px] leading-relaxed text-slate-300 font-sans">
@@ -162,7 +162,7 @@ export default function LandingPage() {
 
               {/* Problem 2 */}
               <div className="flex gap-4 border-b border-slate-800 pb-6">
-                <div className="text-indigo-400 font-mono text-sm font-bold tracking-widest pt-0.5">02/</div>
+                <div className="text-indigo-400 font-mono text-sm font-bold tracking-widest pt-0.5">02</div>
                 <div className="space-y-1.5">
                   <h4 className="text-sm font-bold uppercase text-white font-sans tracking-wide">Break Free from Screen Slavery</h4>
                   <p className="text-[11px] leading-relaxed text-slate-300 font-sans">
@@ -173,7 +173,7 @@ export default function LandingPage() {
 
               {/* Problem 3 */}
               <div className="flex gap-4">
-                <div className="text-indigo-400 font-mono text-sm font-bold tracking-widest pt-0.5">03/</div>
+                <div className="text-indigo-400 font-mono text-sm font-bold tracking-widest pt-0.5">03</div>
                 <div className="space-y-1.5">
                   <h4 className="text-sm font-bold uppercase text-white font-sans tracking-wide">Prevent Lagging Entries & Dumps</h4>
                   <p className="text-[11px] leading-relaxed text-slate-300 font-sans">

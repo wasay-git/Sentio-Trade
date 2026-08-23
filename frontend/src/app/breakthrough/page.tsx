@@ -335,9 +335,6 @@ export default function BreakthroughPage() {
                     {selectedIndDetail.name}
                   </h3>
                 </div>
-                <div className="text-xs text-slate-500 font-mono italic">
-                  ID: {selectedIndDetail.id.toUpperCase()}_ENGINE
-                </div>
               </div>
 
               {/* Description */}
