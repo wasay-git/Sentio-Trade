@@ -33,6 +33,9 @@ export function SubscriptionPromptModal({ isOpen, onClose, onUpgradeClick }: Sub
           You are currently on the <span className="font-bold text-indigo-400 uppercase">Observer</span> tier. 
           Automated multi-condition confluence triggers are a premium feature.
         </p>
+        <p className="mt-2 text-xs text-indigo-300 font-semibold italic">
+          Less than $1 a day keeps FOMO away.
+        </p>
 
         {/* Feature Highlights */}
         <div className="my-5 rounded-xl bg-white/[0.02] border border-white/[0.04] p-3 text-left space-y-2 text-xs text-slate-300">

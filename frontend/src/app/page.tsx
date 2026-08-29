@@ -46,7 +46,7 @@ export default function LandingPage() {
           <div className="flex items-center gap-3">
             <Logo className="h-9 w-9" />
             <div>
-              <h1 className="text-md font-serif font-black text-white leading-none">Sentio Trade</h1>
+              <h1 className="text-md font-black text-white leading-none">Sentio Trade</h1>
               <span className="text-[9px] font-bold text-indigo-400 tracking-widest uppercase font-mono">Confluence Engine</span>
             </div>
           </div>
@@ -79,7 +79,7 @@ export default function LandingPage() {
         <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1 text-[9px] font-bold uppercase text-indigo-400 tracking-widest font-mono">
           Free Yourself from Screen Slavery
         </span>
-        <h2 className="mx-auto max-w-4xl text-4xl sm:text-5xl lg:text-6xl font-serif font-normal tracking-tight text-white leading-[1.2] mb-6 mt-6">
+        <h2 className="mx-auto max-w-4xl text-4xl sm:text-5xl lg:text-6xl font-normal tracking-tight text-white leading-[1.2] mb-6 mt-6">
           Stop Chasing the Green. <br />
           <span className="text-indigo-400 italic">
             Stop Fearing the Dump.
@@ -116,7 +116,7 @@ export default function LandingPage() {
           <span className="text-[9px] font-bold text-indigo-400 tracking-widest uppercase font-mono">
             Automated Strategy Execution
           </span>
-          <h2 className="font-serif text-2xl sm:text-3xl font-normal text-white uppercase tracking-wider">
+          <h2 className="text-2xl sm:text-3xl font-normal text-white uppercase tracking-wider">
             Why Your Trading Setups Need Sentio Trade
           </h2>
           <p className="text-xs sm:text-sm leading-relaxed text-slate-300 max-w-2xl mx-auto">
@@ -135,7 +135,7 @@ export default function LandingPage() {
             {/* Left Column: Bold Statement */}
             <div className="lg:col-span-5 space-y-5">
               <span className="text-[9px] font-bold text-indigo-400 tracking-widest uppercase font-mono">Real-world Trading Cost</span>
-              <h3 className="text-3xl sm:text-4xl font-serif font-normal text-white uppercase tracking-wider leading-tight">
+              <h3 className="text-3xl sm:text-4xl font-normal text-white uppercase tracking-wider leading-tight">
                 Trading Shouldn&apos;t Cost Your Life
               </h3>
               <p className="text-xs text-slate-300 leading-relaxed max-w-md">
@@ -195,7 +195,7 @@ export default function LandingPage() {
             
             <div className="lg:col-span-5 space-y-6">
               <span className="text-[9px] font-bold text-indigo-400 tracking-widest uppercase font-mono">The Execution Trap</span>
-              <h3 className="font-serif text-2xl sm:text-3xl font-normal text-white uppercase tracking-wider leading-tight">
+              <h3 className="text-2xl sm:text-3xl font-normal text-white uppercase tracking-wider leading-tight">
                 Why Limit Orders and Stop Losses Fail You
               </h3>
               <p className="text-xs leading-relaxed text-slate-300">
@@ -242,11 +242,14 @@ export default function LandingPage() {
       <section id="pricing" className="py-20 border-b border-slate-800/80 scroll-mt-20">
         <div className="mx-auto max-w-7xl px-6">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <h3 className="text-2xl sm:text-3xl font-serif font-normal text-white uppercase tracking-wider mb-4">
+            <h3 className="text-2xl sm:text-3xl font-normal text-white uppercase tracking-wider mb-4">
               Subscription Tiers
             </h3>
-            <p className="text-xs text-slate-300 mb-6 uppercase tracking-wider font-mono">
+            <p className="text-xs text-slate-300 mb-2 uppercase tracking-wider font-mono">
               Establish rules and begin alerts processing. Select billing interval:
+            </p>
+            <p className="text-xs text-amber-400 font-bold mb-6 uppercase tracking-wider font-mono">
+              Keep everyday FOMO away with $0.9 a day
             </p>
 
             {/* Toggle Billing */}
@@ -325,7 +328,7 @@ export default function LandingPage() {
       {/* FAQ Section */}
       <section id="faq" className="py-20 scroll-mt-20">
         <div className="mx-auto max-w-4xl px-6">
-          <h3 className="text-2xl sm:text-3xl font-serif font-normal text-white text-center uppercase tracking-wider mb-10">
+          <h3 className="text-2xl sm:text-3xl font-normal text-white text-center uppercase tracking-wider mb-10">
             Frequently Asked Questions
           </h3>
 

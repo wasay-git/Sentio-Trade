@@ -228,7 +228,7 @@ export default function BreakthroughPage() {
           <Link href="/" className="flex items-center gap-3">
             <Logo className="h-9 w-9" />
             <div>
-              <h1 className="text-md font-serif font-black text-white leading-none">Sentio Trade</h1>
+              <h1 className="text-md font-black text-white leading-none">Sentio Trade</h1>
               <span className="text-[9px] font-bold text-indigo-400 tracking-widest uppercase font-mono">Confluence Engine</span>
             </div>
           </Link>
@@ -255,7 +255,7 @@ export default function BreakthroughPage() {
         <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1 text-[9px] font-bold uppercase text-indigo-400 tracking-widest font-mono">
           Indicator Blueprint
         </span>
-        <h2 className="mx-auto max-w-4xl text-3xl sm:text-4xl lg:text-5xl font-serif font-normal tracking-tight text-white leading-[1.2] mb-4 mt-6">
+        <h2 className="mx-auto max-w-4xl text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-white leading-[1.2] mb-4 mt-6">
           The Technical Breakthrough <br />
           <span className="text-indigo-400 italic">
             Confluence Engine Specifications
@@ -331,7 +331,7 @@ export default function BreakthroughPage() {
                   <span className="rounded bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-1 text-[9px] font-black uppercase text-indigo-400 tracking-widest font-mono">
                     {CATEGORIES.find(c => c.id === selectedIndDetail.category)?.label}
                   </span>
-                  <h3 className="text-2xl font-serif font-normal text-white uppercase tracking-wider mt-2.5">
+                  <h3 className="text-2xl font-normal text-white uppercase tracking-wider mt-2.5">
                     {selectedIndDetail.name}
                   </h3>
                 </div>
@@ -389,7 +389,7 @@ export default function BreakthroughPage() {
       {/* Section 3: Confluence Advantage */}
       <section className="py-20 bg-slate-950/40 border-t border-slate-800/80">
         <div className="mx-auto max-w-4xl px-6 text-center space-y-8">
-          <h2 className="font-serif text-2xl sm:text-3xl font-normal text-white uppercase tracking-wider">
+          <h2 className="text-2xl sm:text-3xl font-normal text-white uppercase tracking-wider">
             The Confluence Advantage
           </h2>
           <p className="text-xs sm:text-sm leading-relaxed text-slate-300 max-w-2xl mx-auto">

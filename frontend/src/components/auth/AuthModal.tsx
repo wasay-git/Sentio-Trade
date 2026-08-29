@@ -143,7 +143,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
 
         {/* Header */}
         <div className="mb-6 border-b border-slate-800 pb-3">
-          <h2 className="text-md sm:text-lg font-serif font-bold text-white uppercase tracking-wider">
+          <h2 className="text-md sm:text-lg font-bold text-white uppercase tracking-wider">
             {tab === "profile" ? "Trader Profile" : tab === "register" ? "Create Account" : "Login to Sentio Trade"}
           </h2>
         </div>
@@ -160,7 +160,7 @@ export function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
             <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 space-y-3">
               <div>
                 <span className="text-slate-500 text-[10px] font-bold block uppercase tracking-wider font-mono">Trader Name</span>
-                <span className="text-white font-serif text-sm font-semibold">{user.fullName || "User Account"}</span>
+                <span className="text-white text-sm font-semibold">{user.fullName || "User Account"}</span>
               </div>
               <div>
                 <span className="text-slate-500 text-[10px] font-bold block uppercase tracking-wider font-mono">Email Address</span>
