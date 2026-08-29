@@ -18,7 +18,9 @@ import {
 
 export class MarketDataService extends EventEmitter {
   private ws: WebSocket | null = null;
+  private wsFutures: WebSocket | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
+  private reconnectTimerFutures: NodeJS.Timeout | null = null;
   private pollTimer: NodeJS.Timeout | null = null;
   private activeCandles: Map<string, { open: number; high: number; low: number; close: number; volume: number; buyVolume: number; sellVolume: number; timestamp: number }> = new Map();
   private candlePriceHistory: Map<string, number[]> = new Map();
@@ -94,7 +96,12 @@ export class MarketDataService extends EventEmitter {
 
   private async seedHistoryFromBinance(symbol: string, timeframe: string): Promise<void> {
     try {
-      const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${timeframe}&limit=300`;
+      const isFutures = symbol.toUpperCase().endsWith('_PERP');
+      const baseSymbol = isFutures ? symbol.replace(/_PERP/i, '') : symbol;
+      const url = isFutures
+        ? `https://fapi.binance.com/fapi/v1/klines?symbol=${baseSymbol.toUpperCase()}&interval=${timeframe}&limit=300`
+        : `https://api.binance.com/api/v3/klines?symbol=${symbol.toUpperCase()}&interval=${timeframe}&limit=300`;
+      
       const res = await fetch(url);
       if (!res.ok) {
         throw new Error(`Failed to fetch Binance klines: ${res.status}`);
@@ -126,7 +133,7 @@ export class MarketDataService extends EventEmitter {
         }
       }
 
-      const key = `${symbol}_${timeframe}`;
+      const key = `${symbol.toUpperCase()}_${timeframe}`;
       this.candlePriceHistory.set(key, prices);
       this.candleHighHistory.set(key, highs);
       this.candleLowHistory.set(key, lows);
@@ -140,11 +147,20 @@ export class MarketDataService extends EventEmitter {
   }
 
   private connectBinance(symbols: string[]): void {
+    const spotSymbols = symbols.filter(s => !s.toUpperCase().endsWith('_PERP'));
+    const futuresSymbols = symbols.filter(s => s.toUpperCase().endsWith('_PERP'));
+
+    this.connectBinanceSpot(spotSymbols);
+    this.connectBinanceFutures(futuresSymbols);
+  }
+
+  private connectBinanceSpot(symbols: string[]): void {
     if (symbols.length === 0) {
-      console.log('[MarketData] Binance: No symbols subscribed yet.');
+      console.log('[MarketData] Binance Spot: No symbols subscribed.');
+      return;
     }
 
-    // Pre-seed Binance candle history for all active timeframes concurrently
+    // Pre-seed Binance Spot candle history for all active timeframes concurrently
     const timeframes = ['1m', '5m', '15m', '30m', '1h', '2h', '4h', '1d', '1w', '1M'];
     for (const s of symbols) {
       const upper = s.toUpperCase();
@@ -160,22 +176,20 @@ export class MarketDataService extends EventEmitter {
     const streamsList = symbols
       .map(s => `${s.toLowerCase().replace('-', '').replace('/', '')}@trade`);
     
-    // Fallback default stream if list is empty, just to keep the connection alive
     const streamsParam = streamsList.length > 0 ? streamsList.join('/') : 'btcusdt@trade';
     const baseUrl = config.marketData.binance.wsUrl.replace('/ws', '/stream');
     const url = `${baseUrl}?streams=${streamsParam}`;
 
-    console.log(`[MarketData] Connecting to Binance WebSocket: ${url}`);
+    console.log(`[MarketData] Connecting to Binance Spot WebSocket: ${url}`);
     this.ws = new WebSocket(url);
 
     this.ws.on('open', () => {
-      console.log('[MarketData] Connected to Binance WebSocket');
+      console.log('[MarketData] Connected to Binance Spot WebSocket');
     });
 
     this.ws.on('message', (raw: Buffer) => {
       try {
         const msg = JSON.parse(raw.toString());
-        // Handle combined stream wrapper: { stream: 'btcusdt@trade', data: { ... } }
         const data = msg.data || msg;
         if (data.e === 'trade') {
           this.processTick(data.s.toUpperCase(), parseFloat(data.p), parseFloat(data.q), data.m);
@@ -183,9 +197,57 @@ export class MarketDataService extends EventEmitter {
       } catch { /* skip */ }
     });
 
-    this.ws.on('close', () => this.scheduleReconnect());
+    this.ws.on('close', () => this.scheduleReconnectSpot());
     this.ws.on('error', (err) => {
-      console.error('[MarketData] Binance WebSocket error:', err.message);
+      console.error('[MarketData] Binance Spot WebSocket error:', err.message);
+    });
+  }
+
+  private connectBinanceFutures(symbols: string[]): void {
+    if (symbols.length === 0) {
+      console.log('[MarketData] Binance Futures: No symbols subscribed.');
+      return;
+    }
+
+    // Pre-seed Binance Futures candle history for all active timeframes concurrently
+    const timeframes = ['1m', '5m', '15m', '30m', '1h', '2h', '4h', '1d', '1w', '1M'];
+    for (const s of symbols) {
+      const upper = s.toUpperCase();
+      for (const tf of timeframes) {
+        const key = `${upper}_${tf}`;
+        if (!this.candlePriceHistory.has(key) || this.candlePriceHistory.get(key)!.length === 0) {
+          this.seedHistoryFromBinance(upper, tf);
+        }
+      }
+    }
+
+    const streamsList = symbols
+      .map(s => `${s.toLowerCase().replace('_perp', '')}@trade`);
+    
+    const streamsParam = streamsList.length > 0 ? streamsList.join('/') : 'btcusdt@trade';
+    const url = `wss://fstream.binance.com/stream?streams=${streamsParam}`;
+
+    console.log(`[MarketData] Connecting to Binance Futures WebSocket: ${url}`);
+    this.wsFutures = new WebSocket(url);
+
+    this.wsFutures.on('open', () => {
+      console.log('[MarketData] Connected to Binance Futures WebSocket');
+    });
+
+    this.wsFutures.on('message', (raw: Buffer) => {
+      try {
+        const msg = JSON.parse(raw.toString());
+        const data = msg.data || msg;
+        if (data.e === 'trade') {
+          const symbolWithSuffix = `${data.s.toUpperCase()}_PERP`;
+          this.processTick(symbolWithSuffix, parseFloat(data.p), parseFloat(data.q), data.m);
+        }
+      } catch { /* skip */ }
+    });
+
+    this.wsFutures.on('close', () => this.scheduleReconnectFutures());
+    this.wsFutures.on('error', (err) => {
+      console.error('[MarketData] Binance Futures WebSocket error:', err.message);
     });
   }
 
@@ -364,10 +426,16 @@ export class MarketDataService extends EventEmitter {
       toAdd.forEach(s => this.subscribedSymbols.add(s));
       toRemove.forEach(s => this.subscribedSymbols.delete(s));
       
-      // Close the previous socket and open a new one with the updated streams list
+      // Close the previous sockets and open new ones with the updated streams list
       if (this.ws) {
-        this.ws.removeAllListeners('close'); // Prevent triggering reconnect scheduling
+        this.ws.removeAllListeners('close');
         this.ws.close();
+        this.ws = null;
+      }
+      if (this.wsFutures) {
+        this.wsFutures.removeAllListeners('close');
+        this.wsFutures.close();
+        this.wsFutures = null;
       }
       this.connectBinance(Array.from(this.subscribedSymbols));
       return;
@@ -407,7 +475,10 @@ export class MarketDataService extends EventEmitter {
     const activeSymbolsList = Array.from(this.subscribedSymbols);
     const timeframes = ['1m', '5m', '15m', '30m', '1h', '2h', '4h', '1d', '1w', '1M'];
     for (const symbol of activeSymbolsList) {
-      const base = basePrices[symbol] || 100;
+      const isFutures = symbol.endsWith('_PERP');
+      const baseSymbol = isFutures ? symbol.replace('_PERP', '') : symbol;
+      const base = basePrices[baseSymbol] || basePrices[baseSymbol.replace('-USD', '')] || 100;
+      
       for (const tf of timeframes) {
         const key = `${symbol}_${tf}`;
         if (!this.candlePriceHistory.has(key) || this.candlePriceHistory.get(key)!.length === 0) {
@@ -442,12 +513,14 @@ export class MarketDataService extends EventEmitter {
     setInterval(() => {
       const activeSymbols = Array.from(this.subscribedSymbols);
       for (const symbol of activeSymbols) {
+        const isFutures = symbol.endsWith('_PERP');
+        const baseSymbol = isFutures ? symbol.replace('_PERP', '') : symbol;
         if (!currentPrices.has(symbol)) {
-          currentPrices.set(symbol, basePrices[symbol] || 100);
+          const base = basePrices[baseSymbol] || basePrices[baseSymbol.replace('-USD', '')] || 100;
+          currentPrices.set(symbol, base);
           for (const tf of timeframes) {
             const key = `${symbol}_${tf}`;
             if (!this.candlePriceHistory.has(key)) {
-              const base = basePrices[symbol] || 100;
               this.candlePriceHistory.set(key, Array(300).fill(base));
               this.candleHighHistory.set(key, Array(300).fill(base * 1.002));
               this.candleLowHistory.set(key, Array(300).fill(base * 0.998));
@@ -458,7 +531,7 @@ export class MarketDataService extends EventEmitter {
           }
         }
         const current = currentPrices.get(symbol) || 100;
-        const volatility = symbol.includes('BTC') ? 0.003 : 0.001;
+        const volatility = baseSymbol.includes('BTC') ? 0.003 : 0.001;
         const delta = current * volatility * (Math.random() * 2 - 1);
         const newPrice = Math.max(0.01, current + delta);
         currentPrices.set(symbol, newPrice);
@@ -655,17 +728,29 @@ export class MarketDataService extends EventEmitter {
     this.emit('tick', tick);
   }
 
-  private scheduleReconnect(): void {
-    console.log('[MarketData] Connection lost. Reconnecting in 5s...');
+  private scheduleReconnectSpot(): void {
+    console.log('[MarketData] Binance Spot Connection lost. Reconnecting in 5s...');
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = setTimeout(() => {
       const activeSymbols = Array.from(this.subscribedSymbols);
-      this.start(activeSymbols);
+      this.connectBinanceSpot(activeSymbols.filter(s => !s.toUpperCase().endsWith('_PERP')));
+    }, 5000);
+  }
+
+  private scheduleReconnectFutures(): void {
+    console.log('[MarketData] Binance Futures Connection lost. Reconnecting in 5s...');
+    if (this.reconnectTimerFutures) clearTimeout(this.reconnectTimerFutures);
+    this.reconnectTimerFutures = setTimeout(() => {
+      const activeSymbols = Array.from(this.subscribedSymbols);
+      this.connectBinanceFutures(activeSymbols.filter(s => s.toUpperCase().endsWith('_PERP')));
     }, 5000);
   }
 
   stop(): void {
     this.ws?.close();
+    this.wsFutures?.close();
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    if (this.reconnectTimerFutures) clearTimeout(this.reconnectTimerFutures);
     if (this.pollTimer) clearInterval(this.pollTimer);
   }
 }

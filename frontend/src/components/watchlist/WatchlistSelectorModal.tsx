@@ -30,6 +30,7 @@ export function WatchlistSelectorModal({
   const [searchQuery, setSearchQuery] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isLoadingSymbols, setIsLoadingSymbols] = useState(false);
+  const [marketType, setMarketType] = useState<'SPOT' | 'FUTURES'>('SPOT');
 
   const [customAssets, setCustomAssets] = useState<{ symbol: string; name: string }[]>([]);
 
@@ -39,7 +40,9 @@ export function WatchlistSelectorModal({
 
       const seededAssets = currentSymbols.map((sym) => ({
         symbol: sym,
-        name: `Spot Crypto (${sym})`
+        name: sym.endsWith('_PERP')
+          ? `${sym.replace('_PERP', '')} Perpetual Futures`
+          : `${sym} Spot Crypto`
       }));
       setCustomAssets(seededAssets);
 
@@ -76,19 +79,28 @@ export function WatchlistSelectorModal({
       return;
     }
 
-    const newAsset = { symbol, name: `Spot Crypto (${symbol})` };
+    const newAsset = { 
+      symbol, 
+      name: symbol.endsWith('_PERP')
+        ? `${symbol.replace('_PERP', '')} Perpetual Futures`
+        : `${symbol} Spot Crypto`
+    };
     setCustomAssets((prev) => [...prev, newAsset]);
     setSelected((prev) => [...prev, symbol]);
   };
 
   const handleAddCustomSymbol = () => {
-    const symbol = searchQuery.trim().toUpperCase();
+    let symbol = searchQuery.trim().toUpperCase();
     if (!symbol) return;
+
+    if (marketType === 'FUTURES' && !symbol.endsWith('_PERP')) {
+      symbol = `${symbol}_PERP`;
+    }
 
     // Validate symbol exists in the Binance list
     const validSymbol = availableSymbols.find((s) => s.toUpperCase() === symbol);
     if (!validSymbol) {
-      alert(`Symbol "${symbol}" is not a valid Binance USDT trading pair.`);
+      alert(`Symbol "${symbol}" is not a valid Binance ${marketType} trading pair.`);
       return;
     }
 
@@ -115,10 +127,14 @@ export function WatchlistSelectorModal({
     }
   };
 
-  // Filter top 10 matches for suggestions dropdown
+  // Filter top 10 matches for suggestions dropdown based on marketType
   const filteredSuggestions = searchQuery.trim()
     ? availableSymbols
-        .filter((sym) => sym.toLowerCase().includes(searchQuery.toLowerCase()))
+        .filter((sym) => {
+          const isFut = sym.toUpperCase().endsWith('_PERP');
+          const matchesSearch = sym.toLowerCase().includes(searchQuery.toLowerCase());
+          return marketType === 'FUTURES' ? (isFut && matchesSearch) : (!isFut && matchesSearch);
+        })
         .slice(0, 10)
     : [];
 
@@ -131,14 +147,45 @@ export function WatchlistSelectorModal({
             Configure Your Crypto Intelligence Watchlist
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            Search and select any Binance crypto spot pair (e.g. BTCUSDT, ETHUSDT, SOLUSDT). Sentio will ingest, cluster, and route triggers dynamically.
+            Search and select any Binance crypto spot pair or perpetual futures contract. Sentio will ingest, cluster, and route triggers dynamically.
           </p>
+        </div>
+
+        {/* Market Type Toggle */}
+        <div className="mb-4 flex items-center justify-between border-b border-white/[0.07] pb-3">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider font-mono">
+            Select Market Feed Type
+          </span>
+          <div className="flex gap-2 bg-slate-950/60 p-0.5 border border-white/[0.06] rounded-lg">
+            <button
+              type="button"
+              onClick={() => setMarketType('SPOT')}
+              className={`rounded px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider transition font-mono ${
+                marketType === 'SPOT'
+                  ? 'bg-indigo-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Spot Markets
+            </button>
+            <button
+              type="button"
+              onClick={() => setMarketType('FUTURES')}
+              className={`rounded px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider transition font-mono ${
+                marketType === 'FUTURES'
+                  ? 'bg-indigo-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Perpetual Futures
+            </button>
+          </div>
         </div>
 
         {/* Custom Ticker Search Input */}
         <div className="mb-5 border-b border-white/[0.07] pb-4">
-          <label className="mb-1.5 block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-            Search & Add Crypto Symbol
+          <label className="mb-1.5 block text-[10px] font-bold text-slate-500 uppercase tracking-wider font-mono">
+            Search & Add {marketType === 'SPOT' ? 'Spot' : 'Futures'} Symbol
           </label>
           <div className="relative flex gap-2.5">
             <div className="relative flex-1">

@@ -53,7 +53,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
       {/* Header */}
       <div className="mb-4 flex items-center justify-between border-b border-white/[0.07] pb-3">
         <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-          Market Radar (Crypto Spot)
+          Market Radar
         </h2>
         <div className="flex items-center gap-2.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -130,8 +130,13 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                         {a.symbol.substring(0, 2)}
                       </div>
                       <div>
-                        <div className="font-bold text-white">
+                        <div className="flex items-center gap-1.5 font-bold text-white">
                           {a.symbol}
+                          {a.symbol.endsWith('_PERP') && (
+                            <span className="rounded bg-cyan-500/10 border border-cyan-500/30 px-1 py-0.5 text-[7px] font-bold text-cyan-400 font-mono tracking-wide">
+                              FUTURES
+                            </span>
+                          )}
                         </div>
                         <div className="text-[0.72rem] text-slate-500">{a.name}</div>
                       </div>

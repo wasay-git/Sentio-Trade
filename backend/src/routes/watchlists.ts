@@ -74,16 +74,50 @@ router.post('/:id/items', async (req: Request, res: Response) => {
 
     // Validate crypto symbol
     const upperSymbol = assetSymbol.toUpperCase();
-    if (!upperSymbol.endsWith('USDT') && !['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'ADAUSDT'].includes(upperSymbol)) {
+    if (!upperSymbol.endsWith('USDT') && !upperSymbol.endsWith('USDT_PERP') && !['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'ADAUSDT'].includes(upperSymbol)) {
       return res.status(400).json({ error: 'Only cryptocurrency assets are supported.' });
     }
 
     // Resolve asset by symbol
-    const asset = await queryOne<any>(
+    let asset = await queryOne<any>(
       "SELECT id FROM assets WHERE symbol = $1 AND asset_class = 'CRYPTO'",
       [upperSymbol]
     );
-    if (!asset) return res.status(404).json({ error: `Crypto Asset ${assetSymbol} not found` });
+
+    if (!asset) {
+      // Auto-seed missing asset
+      const isFutures = upperSymbol.endsWith('_PERP');
+      const baseSymbol = isFutures ? upperSymbol.replace('_PERP', '') : upperSymbol;
+      let name = isFutures ? `${baseSymbol} Perpetual Futures` : `${upperSymbol} Spot Crypto`;
+      const assetClass = 'CRYPTO';
+
+      try {
+        const endpoint = isFutures
+          ? `https://fapi.binance.com/fapi/v1/exchangeInfo?symbol=${baseSymbol}`
+          : `https://api.binance.com/api/v3/exchangeInfo?symbol=${upperSymbol}`;
+        const res = await fetch(endpoint);
+        if (res.ok) {
+          const body = await res.json() as any;
+          if (body.symbols && body.symbols.length > 0) {
+            const match = body.symbols[0];
+            name = isFutures
+              ? `${match.baseAsset}/${match.quoteAsset} Perpetual Futures`
+              : `${match.baseAsset}/${match.quoteAsset} Spot Crypto`;
+          }
+        }
+      } catch (err: any) {
+        console.warn(`[Watchlist Route] Binance symbol lookup error for ${upperSymbol}:`, err.message);
+      }
+
+      const assetId = uuid();
+      await query(
+        `INSERT INTO assets (id, symbol, name, asset_class, is_active)
+         VALUES ($1, $2, $3, $4, true)
+         ON CONFLICT (symbol) DO NOTHING`,
+        [assetId, upperSymbol, name, assetClass]
+      );
+      asset = { id: assetId };
+    }
 
     const itemId = uuid();
     await query(
@@ -139,7 +173,11 @@ router.put('/', async (req: Request, res: Response) => {
     const upperSymbols = symbols.map(s => s.toUpperCase());
 
     // Validate all symbols are crypto
-    const invalidSymbols = upperSymbols.filter(s => !s.endsWith('USDT') && !['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'ADAUSDT'].includes(s));
+    const invalidSymbols = upperSymbols.filter(s => 
+      !s.endsWith('USDT') && 
+      !s.endsWith('USDT_PERP') && 
+      !['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'ADAUSDT'].includes(s)
+    );
     if (invalidSymbols.length > 0) {
       return res.status(400).json({ error: `Only cryptocurrency assets are supported. Invalid symbols: ${invalidSymbols.join(', ')}` });
     }
@@ -176,17 +214,23 @@ router.put('/', async (req: Request, res: Response) => {
 
       // Resolve and seed any missing symbols
       for (const symbol of missingSymbols) {
-        let name = `${symbol} Spot Crypto`;
+        const isFutures = symbol.endsWith('_PERP');
+        const baseSymbol = isFutures ? symbol.replace('_PERP', '') : symbol;
+        let name = isFutures ? `${baseSymbol} Perpetual Futures` : `${symbol} Spot Crypto`;
         const assetClass = 'CRYPTO';
 
         try {
-          const url = `https://api.binance.com/api/v3/exchangeInfo?symbol=${symbol}`;
-          const res = await fetch(url);
+          const endpoint = isFutures
+            ? `https://fapi.binance.com/fapi/v1/exchangeInfo?symbol=${baseSymbol}`
+            : `https://api.binance.com/api/v3/exchangeInfo?symbol=${symbol}`;
+          const res = await fetch(endpoint);
           if (res.ok) {
             const body = await res.json() as any;
             if (body.symbols && body.symbols.length > 0) {
               const match = body.symbols[0];
-              name = `${match.baseAsset}/${match.quoteAsset} Spot Crypto`;
+              name = isFutures
+                ? `${match.baseAsset}/${match.quoteAsset} Perpetual Futures`
+                : `${match.baseAsset}/${match.quoteAsset} Spot Crypto`;
             }
           }
         } catch (err: any) {
