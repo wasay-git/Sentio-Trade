@@ -145,6 +145,34 @@ export async function runTierEnforceTests() {
     }
   }
 
+  // TEST 4: STRATEGIST with canceling status should still bypass OBSERVER limits
+  {
+    await query("UPDATE users SET tier = 'STRATEGIST', subscription_status = 'canceling' WHERE id = $1", [TEST_USER_ID]);
+
+    // Seed a rule for BTCUSDT
+    await query('DELETE FROM alert_rules WHERE user_id = $1', [TEST_USER_ID]);
+    await query(
+      `INSERT INTO alert_rules (id, user_id, asset_symbol, conditions)
+       VALUES ('33333333-3333-3333-3333-333333333333', $1, 'BTCUSDT', '[]')`,
+      [TEST_USER_ID]
+    );
+
+    // Try setting a 2nd rule for ETHUSDT
+    const { req, res, next, getResult } = makeMockExpress({
+      assetSymbol: 'ETHUSDT',
+      conditions: [{ type: 'RSI', params: {} }]
+    });
+
+    await checkTierLimits(req, res, next);
+    const result = getResult();
+
+    if (result.nextCalled && result.status === 200) {
+      console.log('✅ Test 4 Passed: Paid Strategist with canceling status retained rule limits bypass.');
+    } else {
+      throw new Error(`Test 4 Failed: Expected next() bypass for canceling status, got status ${result.status}`);
+    }
+  }
+
   // Cleanup
   await query('DELETE FROM alert_rules WHERE user_id = $1', [TEST_USER_ID]);
   await query('DELETE FROM users WHERE id = $1', [TEST_USER_ID]);

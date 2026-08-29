@@ -29,7 +29,7 @@ export async function checkTierLimits(req: Request, res: Response, next: NextFun
     }
 
     // Fall back to OBSERVER limits if subscription is inactive, unpaid, or canceled
-    const tier = (user.subscription_status === 'active' || user.subscription_status === 'trialing' || user.tier === 'OBSERVER')
+    const tier = (user.subscription_status === 'active' || user.subscription_status === 'trialing' || user.subscription_status === 'canceling' || user.tier === 'OBSERVER')
       ? user.tier
       : 'OBSERVER';
 
