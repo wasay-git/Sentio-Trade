@@ -746,6 +746,15 @@ export class MarketDataService extends EventEmitter {
     }, 5000);
   }
 
+  private scheduleReconnect(): void {
+    console.log('[MarketData] Connection lost. Reconnecting in 5s...');
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = setTimeout(() => {
+      const activeSymbols = Array.from(this.subscribedSymbols);
+      this.start(activeSymbols);
+    }, 5000);
+  }
+
   stop(): void {
     this.ws?.close();
     this.wsFutures?.close();
