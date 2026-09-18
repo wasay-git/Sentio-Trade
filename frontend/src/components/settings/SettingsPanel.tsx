@@ -70,51 +70,12 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
         </p>
       </div>
 
-      {/* Telegram */}
-      <div className="glass-panel">
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div>
-              <h3 className="font-bold text-white">Telegram Bot</h3>
-              <p className="text-xs text-slate-500">Instant alerts via @SentioTradeBot</p>
-            </div>
-          </div>
-          <label className="relative inline-flex cursor-pointer items-center">
-            <input
-              type="checkbox"
-              checked={telegramEnabled}
-              onChange={() => setTelegramEnabled(!telegramEnabled)}
-              className="peer sr-only"
-            />
-            <div className="h-6 w-11 rounded-full bg-slate-700 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-indigo-500 peer-checked:after:translate-x-full" />
-          </label>
-        </div>
-        {telegramEnabled && (
-          <div className="fade-in">
-            <label className="mb-1.5 block text-sm font-bold text-slate-400">
-              Telegram Chat ID
-            </label>
-            <input
-              type="text"
-              value={telegramChatId}
-              onChange={(e) => setTelegramChatId(e.target.value)}
-              placeholder="e.g., 123456789"
-              className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500"
-            />
-            <p className="mt-1.5 text-xs text-slate-600">
-              Start a chat with @SentioTradeBot and send /start to get your Chat ID.
-            </p>
-          </div>
-        )}
-      </div>
-
       {/* WhatsApp */}
       <div className="glass-panel">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div>
-              <h3 className="font-bold text-white">WhatsApp (Twilio)</h3>
-              <p className="text-xs text-slate-500">Direct messages via Twilio Business API</p>
+              <h3 className="font-bold text-white">WhatsApp</h3>
             </div>
           </div>
           <label className="relative inline-flex cursor-pointer items-center">
@@ -143,13 +104,12 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
         )}
       </div>
 
-      {/* Email / Gmail */}
+      {/* Email */}
       <div className="glass-panel">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div>
-              <h3 className="font-bold text-white">Email / Gmail</h3>
-              <p className="text-xs text-slate-500">HTML-formatted alert emails</p>
+              <h3 className="font-bold text-white">Email</h3>
             </div>
           </div>
           <label className="relative inline-flex cursor-pointer items-center">
@@ -159,7 +119,7 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
               onChange={() => setEmailEnabled(!emailEnabled)}
               className="peer sr-only"
             />
-            <div className="h-6 w-11 rounded-full bg-slate-700 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-red-500 peer-checked:after:translate-x-full" />
+            <div className="h-6 w-11 rounded-full bg-slate-700 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-indigo-500 peer-checked:after:translate-x-full" />
           </label>
         </div>
         {emailEnabled && (
@@ -172,41 +132,6 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
               value={emailAddress}
               onChange={(e) => setEmailAddress(e.target.value)}
               placeholder="you@gmail.com"
-              className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500"
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Discord */}
-      <div className="glass-panel">
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div>
-              <h3 className="font-bold text-white">Discord Webhook</h3>
-              <p className="text-xs text-slate-500">Rich embed alerts to your server</p>
-            </div>
-          </div>
-          <label className="relative inline-flex cursor-pointer items-center">
-            <input
-              type="checkbox"
-              checked={discordEnabled}
-              onChange={() => setDiscordEnabled(!discordEnabled)}
-              className="peer sr-only"
-            />
-            <div className="h-6 w-11 rounded-full bg-slate-700 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-all peer-checked:bg-violet-500 peer-checked:after:translate-x-full" />
-          </label>
-        </div>
-        {discordEnabled && (
-          <div className="fade-in">
-            <label className="mb-1.5 block text-sm font-bold text-slate-400">
-              Webhook URL
-            </label>
-            <input
-              type="url"
-              value={discordWebhook}
-              onChange={(e) => setDiscordWebhook(e.target.value)}
-              placeholder="https://discord.com/api/webhooks/..."
               className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500"
             />
           </div>

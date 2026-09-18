@@ -221,7 +221,7 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
                 <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Access to all 18 indicators
               </li>
               <li className="flex items-center gap-2">
-                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> Telegram, Discord, WhatsApp &amp; Email
+                <span className="text-emerald-400 font-extrabold text-[13px]">✓</span> WhatsApp &amp; Email Alerts
               </li>
             </ul>
           </div>

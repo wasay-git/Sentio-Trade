@@ -60,7 +60,7 @@ const DEFAULT_RULES: AlertRule[] = [
       { type: "RSI_THRESHOLD", params: { value: 35, operator: "<=" } },
     ],
     confluenceOperator: "AND",
-    channels: ["TELEGRAM", "WHATSAPP", "EMAIL", "IN_APP"],
+    channels: ["WHATSAPP", "EMAIL", "IN_APP"],
     cooldownMinutes: 60,
   },
 ];

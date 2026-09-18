@@ -49,7 +49,7 @@ export function SubscriptionPromptModal({ isOpen, onClose, onUpgradeClick }: Sub
           </div>
           <div className="flex items-start gap-2">
             <span className="text-indigo-400 font-extrabold">✓</span>
-            <span>Deliver real-time signals to Telegram, Discord, and Email</span>
+            <span>Deliver real-time signals to WhatsApp and Email</span>
           </div>
         </div>
 

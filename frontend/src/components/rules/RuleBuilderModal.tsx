@@ -355,8 +355,8 @@ export function RuleBuilderModal({
     }
 
     // Notification dispatch channels are globally controlled via user Settings.
-    // We store all channels on creation to keep them compatible, settings router does the routing.
-    const defaultChannels: ChannelType[] = ["TELEGRAM", "WHATSAPP", "EMAIL", "DISCORD", "IN_APP"];
+    // WhatsApp and Email alerts are routed based on user settings preferences.
+    const defaultChannels: ChannelType[] = ["WHATSAPP", "EMAIL", "IN_APP"];
 
     if (userTier === 'OBSERVER' || (userTier as string) === 'STARTER') {
       if (existingRuleSymbols.length >= 1) {

@@ -83,6 +83,11 @@ const wsClients = new Map<WebSocket, ClientConnection>();
 
 async function getUserWatchlistSymbols(userId: string): Promise<string[]> {
   try {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId);
+    if (!isUuid) {
+      return ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'ADAUSDT'];
+    }
+
     const defaultWatchlist = await queryOne<any>(
       'SELECT id FROM watchlists WHERE user_id = $1 ORDER BY created_at LIMIT 1',
       [userId]

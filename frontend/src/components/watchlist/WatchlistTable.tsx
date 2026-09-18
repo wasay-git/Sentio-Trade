@@ -150,19 +150,28 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
 
                   {/* Volume */}
                   <td className="px-3 py-3">
-                    <div className="flex flex-col gap-1.5">
-                      <span
-                        className={`w-max rounded px-2 py-1 text-[0.7rem] font-bold uppercase ${
-                          parseFloat(displayVolume) > 2.0
-                            ? "bg-gradient-to-r from-indigo-500 to-indigo-700 text-white shadow-[0_0_12px_rgba(99,102,241,0.4)]"
-                            : "bg-white/[0.05] text-slate-400"
-                        }`}
-                      >
-                        {displayVolume}
-                      </span>
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[0.7rem] font-bold font-mono ${
+                            parseFloat(displayVolume) >= 2.0
+                              ? "bg-indigo-500/20 text-indigo-300 border border-indigo-500/30"
+                              : "bg-white/[0.04] text-slate-400"
+                          }`}
+                        >
+                          {displayVolume}x
+                        </span>
+                        {/* Micro Volume Bar */}
+                        <div className="w-12 h-1.5 bg-slate-900 rounded-full overflow-hidden border border-white/[0.06] hidden sm:block">
+                          <div 
+                            className={`h-full rounded-full ${parseFloat(displayVolume) >= 2.0 ? "bg-indigo-400" : "bg-slate-600"}`}
+                            style={{ width: `${Math.min(100, (parseFloat(displayVolume) / 3) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
                       {displayControl && (
                         <span
-                          className={`text-[0.68rem] font-bold ${
+                          className={`text-[0.68rem] font-bold flex items-center gap-1 ${
                             displayControl === "BUYERS"
                               ? "text-emerald-400"
                               : displayControl === "SELLERS"
@@ -170,26 +179,55 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                               : "text-slate-500"
                           }`}
                         >
+                          <span className={`h-1.5 w-1.5 rounded-full ${displayControl === "BUYERS" ? "bg-emerald-400" : displayControl === "SELLERS" ? "bg-rose-400" : "bg-slate-500"}`} />
                           {displayControl === "BUYERS"
-                            ? "Buyers in Control"
+                            ? "Buyers Dominant"
                             : displayControl === "SELLERS"
-                            ? "Sellers in Control"
+                            ? "Sellers Dominant"
                             : "Neutral Flow"}
                         </span>
                       )}
                     </div>
                   </td>
 
-                  {/* RSI */}
+                  {/* RSI (Enhanced Precision Scale) */}
                   <td className="px-3 py-3">
-                    <span
-                      className="font-bold"
-                      style={{
-                        color: displayRsi < 35 ? "#10b981" : displayRsi > 65 ? "#f43f5e" : "#94a3b8",
-                      }}
-                    >
-                      {displayRsi ?? "N/A"} {displayRsi && displayRsi < 35 ? "(Oversold)" : displayRsi && displayRsi > 65 ? "(Overbought)" : ""}
-                    </span>
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="font-mono font-bold text-xs"
+                          style={{
+                            color: displayRsi < 35 ? "#34d399" : displayRsi > 65 ? "#fb7185" : "#94a3b8",
+                          }}
+                        >
+                          {displayRsi ? displayRsi.toFixed(1) : "—"}
+                        </span>
+                        <span
+                          className={`text-[9px] font-bold px-1 rounded font-mono ${
+                            displayRsi < 35
+                              ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                              : displayRsi > 65
+                              ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                              : "text-slate-500"
+                          }`}
+                        >
+                          {displayRsi < 35 ? "OVERSOLD" : displayRsi > 65 ? "OVERBOUGHT" : "MID"}
+                        </span>
+                      </div>
+                      {/* Micro Range Meter */}
+                      {displayRsi && (
+                        <div className="relative w-20 h-1 rounded-full bg-slate-900 border border-white/[0.06] overflow-visible">
+                          <div className="absolute left-0 top-0 bottom-0 w-[30%] bg-emerald-500/30 rounded-l-full" />
+                          <div className="absolute right-0 top-0 bottom-0 w-[30%] bg-rose-500/30 rounded-r-full" />
+                          <div 
+                            className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-2 w-2 rounded-full border border-slate-950 ${
+                              displayRsi < 35 ? "bg-emerald-400" : displayRsi > 65 ? "bg-rose-400" : "bg-slate-300"
+                            }`}
+                            style={{ left: `${Math.min(100, Math.max(0, displayRsi))}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
                   </td>
 
                   {/* Trend (EMA 20/50) */}
@@ -197,16 +235,16 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                     {tfInfo?.ema20 && tfInfo?.ema50 ? (
                       <div className="flex flex-col gap-1">
                         <span
-                          className={`w-max rounded px-2 py-0.5 text-[0.7rem] font-bold ${
+                          className={`w-max rounded px-2 py-0.5 text-[0.7rem] font-bold font-mono flex items-center gap-1 ${
                             tfInfo.ema20 >= tfInfo.ema50
                               ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400"
                               : "bg-rose-500/10 border border-rose-500/30 text-rose-400"
                           }`}
                         >
-                          {tfInfo.ema20 >= tfInfo.ema50 ? "▲ Bullish" : "▼ Bearish"}
+                          {tfInfo.ema20 >= tfInfo.ema50 ? "▲ BULLISH" : "▼ BEARISH"}
                         </span>
                         <span className="text-[0.62rem] text-slate-500 font-mono">
-                          20:{tfInfo.ema20.toFixed(2)} / 50:{tfInfo.ema50.toFixed(2)}
+                          20:${tfInfo.ema20.toFixed(1)} / 50:${tfInfo.ema50.toFixed(1)}
                         </span>
                       </div>
                     ) : (
@@ -239,7 +277,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                   {/* Actions */}
                   <td className="px-3 py-3">
                     <span className="text-xs font-bold text-indigo-400 group-hover:text-indigo-300 transition duration-300 flex items-center gap-1">
-                      <span>Explore Technicals</span>
+                      <span>Technicals</span>
                       <span className="transform group-hover:translate-x-1 transition-transform duration-300">→</span>
                     </span>
                   </td>

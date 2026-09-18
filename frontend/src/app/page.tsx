@@ -166,7 +166,7 @@ export default function LandingPage() {
                 <div className="space-y-1.5">
                   <h4 className="text-sm font-bold uppercase text-white font-sans tracking-wide">Break Free from Screen Slavery</h4>
                   <p className="text-[11px] leading-relaxed text-slate-300 font-sans">
-                    Sticking to monitor displays waiting for trend shifts creates massive mental fatigue. Sentio Trade is not designed to consume your attention. It runs completely in the cloud, monitoring ticks, and dispatching instant alerts to Telegram or WhatsApp only when active criteria hit.
+                    Sticking to monitor displays waiting for trend shifts creates massive mental fatigue. Sentio Trade is not designed to consume your attention. It runs completely in the cloud, monitoring ticks, and dispatching instant alerts to WhatsApp or Email only when active criteria hit.
                   </p>
                 </div>
               </div>
@@ -282,7 +282,7 @@ export default function LandingPage() {
                   <li>- Multiple Conditions & Timeframes</li>
                   <li>- Unlimited Assets in Watchlist</li>
                   <li>- Access to All 18 Technical Indicators</li>
-                  <li>- Telegram, Discord, WhatsApp & Email Alerts</li>
+                  <li>- WhatsApp & Email Alerts</li>
                 </ul>
               </div>
               <Link 
