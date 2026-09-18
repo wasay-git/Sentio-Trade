@@ -7,6 +7,7 @@
 import type { LiveAssetState } from "@/lib/types";
 import { useState, useEffect } from "react";
 import { AssetTechnicalDetailModal } from "./AssetTechnicalDetailModal";
+import { formatSymbol } from "@/lib/formatters";
 
 interface WatchlistTableProps {
   assets: LiveAssetState[];
@@ -125,22 +126,27 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                 >
                   {/* Symbol */}
                   <td className="px-3 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-[0.7rem] font-bold group-hover:bg-indigo-500/10 group-hover:text-indigo-400 group-hover:border group-hover:border-indigo-500/20 transition-all duration-300">
-                        {a.symbol.substring(0, 2)}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1.5 font-bold text-white">
-                          {a.symbol}
-                          {a.symbol.endsWith('_PERP') && (
-                            <span className="rounded bg-cyan-500/10 border border-cyan-500/30 px-1 py-0.5 text-[7px] font-bold text-cyan-400 font-mono tracking-wide">
-                              FUTURES
-                            </span>
-                          )}
+                    {(() => {
+                      const fmt = formatSymbol(a.symbol);
+                      return (
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-[0.7rem] font-bold group-hover:bg-indigo-500/10 group-hover:text-indigo-400 group-hover:border group-hover:border-indigo-500/20 transition-all duration-300">
+                            {fmt.base.substring(0, 2)}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-1.5 font-bold text-white">
+                              <span>{fmt.pair}</span>
+                              {fmt.isFutures && (
+                                <span className="rounded bg-cyan-500/10 border border-cyan-500/30 px-1 py-0.5 text-[7px] font-bold text-cyan-400 font-mono tracking-wide">
+                                  FUTURES
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[0.72rem] text-slate-500">{a.name}</div>
+                          </div>
                         </div>
-                        <div className="text-[0.72rem] text-slate-500">{a.name}</div>
-                      </div>
-                    </div>
+                      );
+                    })()}
                   </td>
 
                   {/* Price */}

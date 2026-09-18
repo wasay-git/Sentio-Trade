@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import type { LiveAssetState } from "@/lib/types";
+import { formatSymbol } from "@/lib/formatters";
 
 interface AssetTechnicalDetailModalProps {
   asset: LiveAssetState;
@@ -172,25 +173,30 @@ export function AssetTechnicalDetailModal({
 
         {/* Header Block */}
         <div className="mb-6 border-b border-white/[0.07] pb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400 text-lg font-bold border border-indigo-500/20">
-              {asset.symbol.substring(0, 2)}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-black text-white">{asset.symbol}</h2>
-                {asset.symbol.endsWith('_PERP') && (
-                  <span className="rounded bg-cyan-500/10 border border-cyan-500/30 px-1.5 py-0.5 text-[9px] font-bold text-cyan-400 font-mono tracking-wide">
-                    FUTURES
-                  </span>
-                )}
-                <span className="text-[11px] px-2.5 py-0.5 rounded-md bg-white/[0.06] text-slate-300 font-mono font-bold uppercase tracking-wider">
-                  {timeframe} interval
-                </span>
+          {(() => {
+            const fmt = formatSymbol(asset.symbol);
+            return (
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400 text-lg font-bold border border-indigo-500/20">
+                  {fmt.base.substring(0, 2)}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xl font-black text-white">{fmt.pair}</h2>
+                    {fmt.isFutures && (
+                      <span className="rounded bg-cyan-500/10 border border-cyan-500/30 px-1.5 py-0.5 text-[9px] font-bold text-cyan-400 font-mono tracking-wide">
+                        FUTURES
+                      </span>
+                    )}
+                    <span className="text-[11px] px-2.5 py-0.5 rounded-md bg-white/[0.06] text-slate-300 font-mono font-bold uppercase tracking-wider">
+                      {timeframe} interval
+                    </span>
+                  </div>
+                  <p className="text-xs font-medium text-slate-400">{asset.name}</p>
+                </div>
               </div>
-              <p className="text-xs font-medium text-slate-400">{asset.name}</p>
-            </div>
-          </div>
+            );
+          })()}
 
           <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3 border-t border-white/[0.04]">
             <div className="rounded-lg bg-white/[0.02] border border-white/[0.04] p-2.5">

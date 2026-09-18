@@ -7,6 +7,7 @@
 import { useState, useEffect } from "react";
 import type { AlertPayload, AlertRule } from "@/lib/types";
 import { api } from "@/lib/api";
+import { formatSymbol } from "@/lib/formatters";
 
 interface AlertFeedProps {
   alerts: AlertPayload[];
@@ -135,11 +136,21 @@ export function AlertFeed({ alerts: initialAlerts, rules }: AlertFeedProps) {
               {/* Header row */}
               <div className="flex items-start justify-between gap-4 mb-2.5">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-extrabold tracking-tight text-white">
-                      ${alert.symbol}
-                    </span>
-                  </div>
+                  {(() => {
+                    const fmt = formatSymbol(alert.symbol);
+                    return (
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-extrabold tracking-tight text-white font-mono">
+                          {fmt.pair}
+                        </span>
+                        {fmt.isFutures && (
+                          <span className="rounded bg-cyan-500/10 border border-cyan-500/30 px-1.5 py-0.5 text-[8px] font-bold text-cyan-400 font-mono tracking-wide">
+                            FUTURES
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <h3 className="mt-1 text-sm font-semibold text-slate-300">{alert.title}</h3>
                 </div>
                 <span className="text-[10px] font-medium text-slate-500">

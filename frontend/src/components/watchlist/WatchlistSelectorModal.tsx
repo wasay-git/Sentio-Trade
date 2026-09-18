@@ -6,6 +6,7 @@
 
 import { useState, useEffect } from "react";
 import { api } from "@/lib/api";
+import { formatSymbol } from "@/lib/formatters";
 
 interface WatchlistSelectorModalProps {
   isOpen: boolean;
@@ -90,7 +91,7 @@ export function WatchlistSelectorModal({
   };
 
   const handleAddCustomSymbol = () => {
-    let symbol = searchQuery.trim().toUpperCase();
+    let symbol = searchQuery.trim().toUpperCase().replace(/[\/\-_]/g, '');
     if (!symbol) return;
 
     if (marketType === 'FUTURES' && !symbol.endsWith('_PERP')) {
@@ -100,7 +101,7 @@ export function WatchlistSelectorModal({
     // Validate symbol exists in the Binance list
     const validSymbol = availableSymbols.find((s) => s.toUpperCase() === symbol);
     if (!validSymbol) {
-      alert(`Symbol "${symbol}" is not a valid Binance ${marketType} trading pair.`);
+      alert(`Symbol "${searchQuery}" is not a valid Binance ${marketType} trading pair.`);
       return;
     }
 
@@ -128,11 +129,13 @@ export function WatchlistSelectorModal({
   };
 
   // Filter top 10 matches for suggestions dropdown based on marketType
+  const cleanQuery = searchQuery.trim().replace(/[\/\-_]/g, '').toLowerCase();
   const filteredSuggestions = searchQuery.trim()
     ? availableSymbols
         .filter((sym) => {
           const isFut = sym.toUpperCase().endsWith('_PERP');
-          const matchesSearch = sym.toLowerCase().includes(searchQuery.toLowerCase());
+          const cleanSym = sym.replace(/_PERP/i, '').toLowerCase();
+          const matchesSearch = sym.toLowerCase().includes(cleanQuery) || cleanSym.includes(cleanQuery);
           return marketType === 'FUTURES' ? (isFut && matchesSearch) : (!isFut && matchesSearch);
         })
         .slice(0, 10)
@@ -206,20 +209,28 @@ export function WatchlistSelectorModal({
               {/* Autocomplete Suggestions Box */}
               {showSuggestions && filteredSuggestions.length > 0 && (
                 <div className="absolute left-0 right-0 z-50 mt-1 max-h-[200px] overflow-y-auto rounded-xl border border-white/[0.08] bg-[#0d1220]/95 backdrop-blur-md p-1.5 shadow-[0_8px_30px_rgb(0,0,0,0.7)]">
-                  {filteredSuggestions.map((sym) => (
-                    <button
-                      key={sym}
-                      type="button"
-                      onClick={() => {
-                        handleAddSymbol(sym);
-                        setSearchQuery("");
-                        setShowSuggestions(false);
-                      }}
-                      className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-300 hover:bg-indigo-500/20 hover:text-white transition"
-                    >
-                      {sym}
-                    </button>
-                  ))}
+                  {filteredSuggestions.map((sym) => {
+                    const fmt = formatSymbol(sym);
+                    return (
+                      <button
+                        key={sym}
+                        type="button"
+                        onClick={() => {
+                          handleAddSymbol(sym);
+                          setSearchQuery("");
+                          setShowSuggestions(false);
+                        }}
+                        className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-300 hover:bg-indigo-500/20 hover:text-white transition flex items-center justify-between"
+                      >
+                        <span className="font-bold text-white font-mono">{fmt.pair}</span>
+                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded font-mono ${
+                          fmt.isFutures ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20" : "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
+                        }`}>
+                          {fmt.isFutures ? "FUTURES PERP" : "SPOT"}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -246,6 +257,7 @@ export function WatchlistSelectorModal({
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {customAssets.map((asset) => {
                   const isChecked = selected.includes(asset.symbol);
+                  const fmt = formatSymbol(asset.symbol);
                   return (
                     <div
                       key={asset.symbol}
@@ -257,7 +269,14 @@ export function WatchlistSelectorModal({
                       }`}
                     >
                       <div className="flex-1 min-w-0 pr-2">
-                        <div className="text-sm font-bold truncate text-white">{asset.symbol}</div>
+                        <div className="flex items-center gap-1.5 font-bold truncate text-white">
+                          <span>{fmt.pair}</span>
+                          {fmt.isFutures && (
+                            <span className="rounded bg-cyan-500/10 border border-cyan-500/30 px-1 py-0.5 text-[7px] font-bold text-cyan-400 font-mono tracking-wide">
+                              FUTURES
+                            </span>
+                          )}
+                        </div>
                         <div className="text-[0.68rem] text-slate-500 truncate">{asset.name}</div>
                       </div>
                       <div className="flex items-center gap-2.5">

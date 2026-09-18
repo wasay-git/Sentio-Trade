@@ -6,6 +6,7 @@
 
 import { useState, useEffect } from "react";
 import type { RuleCondition, ChannelType, Urgency } from "@/lib/types";
+import { formatSymbol } from "@/lib/formatters";
 
 interface RuleBuilderModalProps {
   isOpen: boolean;
@@ -421,7 +422,7 @@ export function RuleBuilderModal({
                 className="w-full rounded-xl border border-white/[0.07] bg-[var(--bg-input)] px-4 py-2.5 text-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-sm font-semibold"
               >
                 {symbols.map((s) => (
-                  <option key={s} value={s}>{s}</option>
+                  <option key={s} value={s}>{formatSymbol(s).fullLabel}</option>
                 ))}
               </select>
             </div>
