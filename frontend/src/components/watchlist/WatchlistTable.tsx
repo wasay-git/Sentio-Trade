@@ -159,7 +159,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                               : "bg-white/[0.04] text-slate-400"
                           }`}
                         >
-                          {displayVolume}x
+                          {(displayVolume ?? "1.0").toString().replace(/x+$/i, "")}x
                         </span>
                         {/* Micro Volume Bar */}
                         <div className="w-12 h-1.5 bg-slate-900 rounded-full overflow-hidden border border-white/[0.06] hidden sm:block">

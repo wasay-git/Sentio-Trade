@@ -205,7 +205,7 @@ export function AssetTechnicalDetailModal({
             </div>
             <div className="rounded-lg bg-white/[0.02] border border-white/[0.04] p-2.5">
               <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Volume Multiple</span>
-              <p className="text-lg font-black font-mono text-indigo-400 mt-0.5">{volumeSurge}x</p>
+              <p className="text-lg font-black font-mono text-indigo-400 mt-0.5">{(volumeSurge ?? "1.0").toString().replace(/x+$/i, "")}x</p>
             </div>
             <div className="rounded-lg bg-white/[0.02] border border-white/[0.04] p-2.5">
               <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Order Book Bias</span>
