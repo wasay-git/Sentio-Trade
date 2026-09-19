@@ -16,7 +16,7 @@ import { SettingsPanel } from "@/components/settings/SettingsPanel";
 import { SubscriptionPanel } from "@/components/subscription/SubscriptionPanel";
 import { SubscriptionPromptModal } from "@/components/subscription/SubscriptionPromptModal";
 import { TradeBroPanel } from "@/components/copilot/TradeBroPanel";
-import { JournalPanel } from "@/components/journal/JournalPanel";
+import { JournalDiary } from "@/components/journal/JournalDiary";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { useWebSocket } from "@/lib/useWebSocket";
 import { api } from "@/lib/api";
@@ -495,7 +495,7 @@ export default function Dashboard() {
           )}
 
           {activeTab === "journal" && (
-            <JournalPanel user={user} />
+            <JournalDiary user={user} />
           )}
 
           {activeTab === "rules" && (

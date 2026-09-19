@@ -219,3 +219,64 @@ export interface JournalStats {
   disciplineScore: number;
   emotionBreakdown: JournalEmotionStat[];
 }
+
+export type JournalCategory =
+  | 'DAILY_PREP'
+  | 'SESSION_NOTES'
+  | 'TRADE_REFLECT'
+  | 'PSYCHOLOGY'
+  | 'WEEKLY_REVIEW'
+  | 'FREEFORM';
+
+export type JournalMood =
+  | 'DISCIPLINED'
+  | 'FOCUSED'
+  | 'CALM'
+  | 'ANXIOUS'
+  | 'FOMO'
+  | 'FRUSTRATED'
+  | 'EXHAUSTED'
+  | 'CONVICTION';
+
+export type JournalSession =
+  | 'PRE_MARKET'
+  | 'LONDON'
+  | 'NEW_YORK'
+  | 'ASIAN'
+  | 'POST_MARKET'
+  | 'WEEKEND';
+
+export interface JournalChecklistItem {
+  text: string;
+  checked: boolean;
+}
+
+export interface JournalNote {
+  id: string;
+  userId: string;
+  title: string;
+  category: JournalCategory;
+  mood: JournalMood;
+  session: JournalSession;
+  tags: string[];
+  content: string;
+  checklist: JournalChecklistItem[];
+  chartUrl?: string | null;
+  keyLesson?: string | null;
+  rating: number;
+  isPinned: boolean;
+  entryDate: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface JournalLesson {
+  id: string;
+  title: string;
+  keyLesson: string;
+  category: JournalCategory;
+  mood: JournalMood;
+  isPinned: boolean;
+  rating: number;
+  entryDate: string;
+}

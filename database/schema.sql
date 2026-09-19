@@ -229,3 +229,29 @@ CREATE TABLE IF NOT EXISTS trading_journal_entries (
 
 CREATE INDEX IF NOT EXISTS idx_journal_user_entered ON trading_journal_entries(user_id, entered_at DESC);
 CREATE INDEX IF NOT EXISTS idx_journal_user_symbol ON trading_journal_entries(user_id, symbol);
+
+-- ============================================================================
+-- 11. TRADER'S DIARY & JOURNAL NOTES
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS trading_journal_notes (
+  id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title            VARCHAR(255) NOT NULL,
+  category         VARCHAR(50) NOT NULL DEFAULT 'DAILY_PREP',
+  mood             VARCHAR(50) DEFAULT 'FOCUSED',
+  session          VARCHAR(50) DEFAULT 'NEW_YORK',
+  tags             TEXT[] DEFAULT '{}',
+  content          TEXT NOT NULL,
+  checklist        JSONB DEFAULT '[]',
+  chart_url        TEXT,
+  key_lesson       TEXT,
+  rating           INTEGER DEFAULT 8 CHECK (rating >= 1 AND rating <= 10),
+  is_pinned        BOOLEAN DEFAULT FALSE,
+  entry_date       DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_journal_notes_user_date ON trading_journal_notes(user_id, entry_date DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_journal_notes_category ON trading_journal_notes(user_id, category);

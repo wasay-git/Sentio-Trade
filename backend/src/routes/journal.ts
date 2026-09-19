@@ -421,4 +421,306 @@ function formatJournalRow(r: any) {
   };
 }
 
+/**
+ * GET /api/journal/notes
+ * List diary/journal notes with optional filters (category, search, mood)
+ */
+router.get('/notes', async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    await ensureUserExists(userId);
+
+    const { category, search, mood, limit = '100', offset = '0' } = req.query;
+
+    let sql = `SELECT * FROM trading_journal_notes WHERE user_id = $1`;
+    const params: any[] = [userId];
+
+    if (category && typeof category === 'string' && category.trim() && category !== 'ALL') {
+      params.push(category.trim());
+      sql += ` AND category = $${params.length}`;
+    }
+
+    if (mood && typeof mood === 'string' && mood.trim() && mood !== 'ALL') {
+      params.push(mood.trim());
+      sql += ` AND mood = $${params.length}`;
+    }
+
+    if (search && typeof search === 'string' && search.trim()) {
+      params.push(`%${search.trim().toLowerCase()}%`);
+      sql += ` AND (LOWER(title) LIKE $${params.length} OR LOWER(content) LIKE $${params.length} OR LOWER(COALESCE(key_lesson, '')) LIKE $${params.length})`;
+    }
+
+    sql += ` ORDER BY is_pinned DESC, entry_date DESC, created_at DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
+    params.push(parseInt(limit as string, 10) || 100, parseInt(offset as string, 10) || 0);
+
+    const rows = await query(sql, params);
+    res.json({
+      success: true,
+      data: rows.map(formatJournalNoteRow),
+    });
+  } catch (err: any) {
+    console.error('[JournalNotesRoute] GET error:', err);
+    res.status(500).json({ error: err.message || 'Failed to fetch journal notes' });
+  }
+});
+
+/**
+ * GET /api/journal/notes/:id
+ * Get single journal note
+ */
+router.get('/notes/:id', async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    const { id } = req.params;
+
+    const row = await queryOne(
+      `SELECT * FROM trading_journal_notes WHERE id = $1 AND user_id = $2`,
+      [id, userId]
+    );
+
+    if (!row) {
+      res.status(404).json({ error: 'Journal note not found' });
+      return;
+    }
+
+    res.json({ success: true, data: formatJournalNoteRow(row) });
+  } catch (err: any) {
+    console.error('[JournalNotesRoute] GET by ID error:', err);
+    res.status(500).json({ error: err.message || 'Failed to fetch journal note' });
+  }
+});
+
+/**
+ * POST /api/journal/notes
+ * Create new journal note
+ */
+router.post('/notes', async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    await ensureUserExists(userId);
+
+    const {
+      title,
+      category = 'DAILY_PREP',
+      mood = 'FOCUSED',
+      session = 'NEW_YORK',
+      tags = [],
+      content = '',
+      checklist = [],
+      chartUrl,
+      keyLesson,
+      rating = 8,
+      isPinned = false,
+      entryDate = new Date().toISOString().split('T')[0],
+    } = req.body;
+
+    if (!title || !title.trim()) {
+      res.status(400).json({ error: 'Title is required' });
+      return;
+    }
+
+    const inserted = await queryOne(
+      `INSERT INTO trading_journal_notes (
+        user_id, title, category, mood, session, tags, content, checklist,
+        chart_url, key_lesson, rating, is_pinned, entry_date
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+      RETURNING *`,
+      [
+        userId,
+        title.trim(),
+        category,
+        mood,
+        session,
+        tags,
+        content || '',
+        JSON.stringify(checklist),
+        chartUrl || null,
+        keyLesson ? keyLesson.trim() : null,
+        parseInt(rating, 10) || 8,
+        Boolean(isPinned),
+        entryDate,
+      ]
+    );
+
+    res.status(201).json({ success: true, data: formatJournalNoteRow(inserted) });
+  } catch (err: any) {
+    console.error('[JournalNotesRoute] POST error:', err);
+    res.status(500).json({ error: err.message || 'Failed to create journal note' });
+  }
+});
+
+/**
+ * PUT /api/journal/notes/:id
+ * Update existing journal note
+ */
+router.put('/notes/:id', async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    const { id } = req.params;
+
+    const existing = await queryOne(
+      `SELECT * FROM trading_journal_notes WHERE id = $1 AND user_id = $2`,
+      [id, userId]
+    );
+
+    if (!existing) {
+      res.status(404).json({ error: 'Journal note not found' });
+      return;
+    }
+
+    const {
+      title = existing.title,
+      category = existing.category,
+      mood = existing.mood,
+      session = existing.session,
+      tags = existing.tags,
+      content = existing.content,
+      checklist = existing.checklist,
+      chartUrl = existing.chart_url,
+      keyLesson = existing.key_lesson,
+      rating = existing.rating,
+      isPinned = existing.is_pinned,
+      entryDate = existing.entry_date,
+    } = req.body;
+
+    const updated = await queryOne(
+      `UPDATE trading_journal_notes SET
+        title = $1, category = $2, mood = $3, session = $4, tags = $5,
+        content = $6, checklist = $7, chart_url = $8, key_lesson = $9,
+        rating = $10, is_pinned = $11, entry_date = $12, updated_at = NOW()
+       WHERE id = $13 AND user_id = $14
+       RETURNING *`,
+      [
+        title.trim(),
+        category,
+        mood,
+        session,
+        tags,
+        content,
+        typeof checklist === 'string' ? checklist : JSON.stringify(checklist),
+        chartUrl || null,
+        keyLesson ? keyLesson.trim() : null,
+        parseInt(rating, 10) || 8,
+        Boolean(isPinned),
+        entryDate,
+        id,
+        userId,
+      ]
+    );
+
+    res.json({ success: true, data: formatJournalNoteRow(updated) });
+  } catch (err: any) {
+    console.error('[JournalNotesRoute] PUT error:', err);
+    res.status(500).json({ error: err.message || 'Failed to update journal note' });
+  }
+});
+
+/**
+ * PATCH /api/journal/notes/:id/pin
+ * Toggle pinned status of journal note
+ */
+router.patch('/notes/:id/pin', async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    const { id } = req.params;
+
+    const updated = await queryOne(
+      `UPDATE trading_journal_notes 
+       SET is_pinned = NOT is_pinned, updated_at = NOW()
+       WHERE id = $1 AND user_id = $2
+       RETURNING *`,
+      [id, userId]
+    );
+
+    if (!updated) {
+      res.status(404).json({ error: 'Journal note not found' });
+      return;
+    }
+
+    res.json({ success: true, data: formatJournalNoteRow(updated) });
+  } catch (err: any) {
+    console.error('[JournalNotesRoute] PIN error:', err);
+    res.status(500).json({ error: err.message || 'Failed to toggle pin' });
+  }
+});
+
+/**
+ * DELETE /api/journal/notes/:id
+ * Delete journal note
+ */
+router.delete('/notes/:id', async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    const { id } = req.params;
+
+    await query(
+      `DELETE FROM trading_journal_notes WHERE id = $1 AND user_id = $2`,
+      [id, userId]
+    );
+
+    res.json({ success: true, message: 'Journal note deleted successfully' });
+  } catch (err: any) {
+    console.error('[JournalNotesRoute] DELETE error:', err);
+    res.status(500).json({ error: err.message || 'Failed to delete journal note' });
+  }
+});
+
+/**
+ * GET /api/journal/lessons
+ * Extract all key lessons and pinned rules for the Trader's Wisdom bank
+ */
+router.get('/lessons', async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    await ensureUserExists(userId);
+
+    const rows = await query(
+      `SELECT id, title, key_lesson, category, mood, entry_date, is_pinned, rating
+       FROM trading_journal_notes
+       WHERE user_id = $1 AND key_lesson IS NOT NULL AND TRIM(key_lesson) != ''
+       ORDER BY is_pinned DESC, entry_date DESC`,
+      [userId]
+    );
+
+    res.json({
+      success: true,
+      data: rows.map((r: any) => ({
+        id: r.id,
+        title: r.title,
+        keyLesson: r.key_lesson,
+        category: r.category,
+        mood: r.mood,
+        isPinned: Boolean(r.is_pinned),
+        rating: r.rating,
+        entryDate: r.entry_date ? String(r.entry_date).split('T')[0] : '',
+      })),
+    });
+  } catch (err: any) {
+    console.error('[JournalLessonsRoute] GET error:', err);
+    res.status(500).json({ error: err.message || 'Failed to fetch lessons bank' });
+  }
+});
+
+function formatJournalNoteRow(r: any) {
+  return {
+    id: r.id,
+    userId: r.user_id,
+    title: r.title,
+    category: r.category,
+    mood: r.mood,
+    session: r.session,
+    tags: r.tags || [],
+    content: r.content || '',
+    checklist: Array.isArray(r.checklist) ? r.checklist : (typeof r.checklist === 'string' ? JSON.parse(r.checklist) : []),
+    chartUrl: r.chart_url,
+    keyLesson: r.key_lesson,
+    rating: r.rating !== null && r.rating !== undefined ? parseInt(r.rating, 10) : 8,
+    isPinned: Boolean(r.is_pinned),
+    entryDate: r.entry_date ? (r.entry_date instanceof Date ? r.entry_date.toISOString().split('T')[0] : String(r.entry_date).split('T')[0]) : new Date().toISOString().split('T')[0],
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
 export default router;
+

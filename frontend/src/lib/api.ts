@@ -2,7 +2,7 @@
 // SENTIO TRADE — API CLIENT
 // ============================================================================
 
-import type { TraderProfile, CopilotMessage, JournalEntry, JournalStats } from './types';
+import type { TraderProfile, CopilotMessage, JournalEntry, JournalStats, JournalNote, JournalLesson } from './types';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -150,6 +150,45 @@ export const api = {
     request<{ success: boolean; message: string }>(`/journal/${id}${userId ? `?userId=${userId}` : ''}`, {
       method: 'DELETE',
     }),
+
+  // Trader's Diary & Journal Notes
+  getJournalNotes: (params?: { category?: string; search?: string; mood?: string; userId?: string }) => {
+    const queryParts: string[] = [];
+    if (params?.category) queryParts.push(`category=${encodeURIComponent(params.category)}`);
+    if (params?.search) queryParts.push(`search=${encodeURIComponent(params.search)}`);
+    if (params?.mood) queryParts.push(`mood=${encodeURIComponent(params.mood)}`);
+    if (params?.userId) queryParts.push(`userId=${encodeURIComponent(params.userId)}`);
+    const qs = queryParts.length ? `?${queryParts.join('&')}` : '';
+    return request<JournalNote[]>(`/journal/notes${qs}`);
+  },
+
+  getJournalNote: (id: string, userId?: string) =>
+    request<JournalNote>(`/journal/notes/${id}${userId ? `?userId=${userId}` : ''}`),
+
+  createJournalNote: (note: Partial<JournalNote>) =>
+    request<JournalNote>('/journal/notes', {
+      method: 'POST',
+      body: JSON.stringify(note),
+    }),
+
+  updateJournalNote: (id: string, note: Partial<JournalNote>) =>
+    request<JournalNote>(`/journal/notes/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(note),
+    }),
+
+  togglePinJournalNote: (id: string, userId?: string) =>
+    request<JournalNote>(`/journal/notes/${id}/pin${userId ? `?userId=${userId}` : ''}`, {
+      method: 'PATCH',
+    }),
+
+  deleteJournalNote: (id: string, userId?: string) =>
+    request<{ success: boolean; message: string }>(`/journal/notes/${id}${userId ? `?userId=${userId}` : ''}`, {
+      method: 'DELETE',
+    }),
+
+  getJournalLessons: (userId?: string) =>
+    request<JournalLesson[]>(`/journal/lessons${userId ? `?userId=${userId}` : ''}`),
 
   // Health
   health: () => request<any>('/health'),
