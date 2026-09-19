@@ -15,6 +15,7 @@ import { AlertFeed } from "@/components/alerts/AlertFeed";
 import { SettingsPanel } from "@/components/settings/SettingsPanel";
 import { SubscriptionPanel } from "@/components/subscription/SubscriptionPanel";
 import { SubscriptionPromptModal } from "@/components/subscription/SubscriptionPromptModal";
+import { TradeBroPanel } from "@/components/copilot/TradeBroPanel";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { useWebSocket } from "@/lib/useWebSocket";
 import { api } from "@/lib/api";
@@ -31,6 +32,7 @@ import type {
 
 const TABS = [
   { id: "radar", label: "Market Radar" },
+  { id: "copilot", label: "Trade Bro AI" },
   { id: "rules", label: "Rule Manager" },
   { id: "alerts", label: "Alert Inbox" },
   { id: "settings", label: "Settings" },
@@ -452,13 +454,19 @@ export default function Dashboard() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`whitespace-nowrap border-b-2 px-5 py-2.5 text-sm font-semibold transition ${
+              className={`whitespace-nowrap border-b-2 px-5 py-2.5 text-sm font-semibold transition flex items-center ${
                 activeTab === tab.id
                   ? "border-indigo-400 bg-indigo-500/[0.08] text-indigo-400"
                   : "border-transparent text-slate-500 hover:bg-white/[0.02] hover:text-white"
               }`}
             >
-              {tab.label}
+              {tab.id === "copilot" && <span className="mr-1.5 text-base">🤖</span>}
+              <span>{tab.label}</span>
+              {tab.id === "copilot" && (
+                <span className="ml-2 rounded bg-indigo-500/20 border border-indigo-400/30 px-1.5 py-0.2 text-[10px] font-bold text-indigo-300">
+                  AI
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -477,6 +485,10 @@ export default function Dashboard() {
               </div>
               <WatchlistTable assets={filteredAssets} />
             </div>
+          )}
+
+          {activeTab === "copilot" && (
+            <TradeBroPanel user={user} assets={filteredAssets} />
           )}
 
           {activeTab === "rules" && (

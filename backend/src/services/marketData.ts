@@ -17,6 +17,7 @@ import {
 } from '../utils/technicals.js';
 
 export class MarketDataService extends EventEmitter {
+  private static instance: MarketDataService | null = null;
   private ws: WebSocket | null = null;
   private wsFutures: WebSocket | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
@@ -30,9 +31,23 @@ export class MarketDataService extends EventEmitter {
   private candleHighHistory: Map<string, number[]> = new Map();
   private candleLowHistory: Map<string, number[]> = new Map();
   private subscribedSymbols: Set<string> = new Set();
+  private latestTicks: Map<string, MarketTick> = new Map();
 
   constructor() {
     super();
+    MarketDataService.instance = this;
+  }
+
+  public static getInstance(): MarketDataService | null {
+    return MarketDataService.instance;
+  }
+
+  public getLatestTick(symbol: string): MarketTick | undefined {
+    return this.latestTicks.get(symbol.toUpperCase());
+  }
+
+  public getAllLatestTicks(): MarketTick[] {
+    return Array.from(this.latestTicks.values());
   }
 
   /**
@@ -725,6 +740,7 @@ export class MarketDataService extends EventEmitter {
       timestamp: new Date(),
     };
 
+    this.latestTicks.set(symbol.toUpperCase(), tick);
     this.emit('tick', tick);
   }
 

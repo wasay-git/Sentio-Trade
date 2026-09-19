@@ -2,6 +2,8 @@
 // SENTIO TRADE — API CLIENT
 // ============================================================================
 
+import type { TraderProfile, CopilotMessage } from './types';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -94,6 +96,30 @@ export const api = {
 
   updatePreferences: (preferences: any) =>
     request<any>('/preferences', { method: 'PUT', body: JSON.stringify(preferences) }),
+
+  // Copilot ("Trade Bro" AI)
+  getCopilotProfile: (userId?: string) =>
+    request<TraderProfile>(`/copilot/profile${userId ? `?userId=${userId}` : ''}`),
+
+  sendCopilotMessage: (message: string, userId?: string) =>
+    request<CopilotMessage>('/copilot/message', {
+      method: 'POST',
+      body: JSON.stringify({ message, userId }),
+    }),
+
+  getCopilotHistory: (userId?: string, limit = 50) =>
+    request<CopilotMessage[]>(`/copilot/history?limit=${limit}${userId ? `&userId=${userId}` : ''}`),
+
+  resetCopilot: (userId?: string) =>
+    request<{ success: boolean; message: string }>('/copilot/reset', {
+      method: 'POST',
+      body: JSON.stringify({ userId }),
+    }),
+
+  clearCopilotHistory: (userId?: string) =>
+    request<{ success: boolean; message: string }>(`/copilot/history${userId ? `?userId=${userId}` : ''}`, {
+      method: 'DELETE',
+    }),
 
   // Health
   health: () => request<any>('/health'),

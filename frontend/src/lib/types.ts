@@ -129,3 +129,41 @@ export interface TickEvent {
   rsi14: number | null;
   timestamp: number;
 }
+
+export interface TraderProfile {
+  id?: string;
+  userId: string;
+  onboardingCompleted: boolean;
+  tradingStyle: string;
+  preferredTimeframes: string[];
+  riskTolerance: string;
+  psychologicalPitfalls: string[];
+  checklistPriorities: string[];
+  dnaSummary: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CopilotMessage {
+  id?: string;
+  userId: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  metadata?: {
+    symbols?: string[];
+    setupScore?: number;
+    setupRating?: '10/10_GOD_TIER' | '9/10_PRIME' | '7/10_DECENT' | '5/10_MEDIOCRE' | 'SUB_5_FOMO_TRAP';
+    setupPillars?: {
+      name: string;
+      passed: boolean;
+      note: string;
+    }[];
+    isOnboarding?: boolean;
+    onboardingCompleted?: boolean;
+    traderDna?: Partial<TraderProfile>;
+    isGreeting?: boolean;
+    isOffTopic?: boolean;
+    isFomoIntervention?: boolean;
+  };
+  createdAt?: string;
+}

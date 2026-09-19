@@ -165,3 +165,35 @@ CREATE TABLE trigger_logs (
 
 CREATE INDEX idx_triggers_user ON trigger_logs(user_id, triggered_at DESC);
 CREATE INDEX idx_triggers_symbol ON trigger_logs(asset_symbol, triggered_at DESC);
+
+-- ============================================================================
+-- 9. TRADER PROFILES & COPILOT MEMORY
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS trader_profiles (
+  id                     UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id                UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  onboarding_completed   BOOLEAN NOT NULL DEFAULT FALSE,
+  trading_style          VARCHAR(100),
+  preferred_timeframes   TEXT[] DEFAULT '{}',
+  risk_tolerance         VARCHAR(100),
+  psychological_pitfalls TEXT[] DEFAULT '{}',
+  checklist_priorities   TEXT[] DEFAULT '{}',
+  dna_summary            TEXT,
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_trader_profiles_user ON trader_profiles(user_id);
+
+CREATE TABLE IF NOT EXISTS copilot_messages (
+  id         UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role       VARCHAR(20) NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
+  content    TEXT NOT NULL,
+  metadata   JSONB DEFAULT '{}',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_copilot_messages_user ON copilot_messages(user_id, created_at ASC);

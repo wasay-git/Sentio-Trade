@@ -24,11 +24,17 @@ export class RedisEventBus extends EventEmitter {
     }
 
     try {
-      this.publisher = createClient({ url: config.redis.url });
-      this.subscriber = createClient({ url: config.redis.url });
+      this.publisher = createClient({
+        url: config.redis.url,
+        socket: { reconnectStrategy: false },
+      });
+      this.subscriber = createClient({
+        url: config.redis.url,
+        socket: { reconnectStrategy: false },
+      });
 
-      this.publisher.on('error', (err) => console.error('[EventBus] Redis Publisher error:', err.message));
-      this.subscriber.on('error', (err) => console.error('[EventBus] Redis Subscriber error:', err.message));
+      this.publisher.on('error', () => {});
+      this.subscriber.on('error', () => {});
 
       await Promise.all([
         this.publisher.connect(),
@@ -41,7 +47,13 @@ export class RedisEventBus extends EventEmitter {
       await this.setupSubscriptions();
       return true;
     } catch (err: any) {
-      console.warn('[EventBus] Cloud Redis connection failed. Falling back to local events:', err.message);
+      console.warn('[EventBus] Redis unavailable. Falling back to local in-memory event routing.');
+      try {
+        await this.publisher?.disconnect();
+        await this.subscriber?.disconnect();
+      } catch {}
+      this.publisher = null;
+      this.subscriber = null;
       this.active = false;
       return false;
     }

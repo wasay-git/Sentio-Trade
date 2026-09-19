@@ -33,12 +33,14 @@ export class NotificationQueueService {
     try {
       // Connect to Redis using IORedis (required by BullMQ)
       const connection = new IORedis.default(config.redis.url, {
-        maxRetriesPerRequest: null, // Required by BullMQ
+        maxRetriesPerRequest: null,
+        retryStrategy: () => null,
+        enableOfflineQueue: false,
+        lazyConnect: true,
       });
 
-      connection.on('error', (err) => {
-        console.error('[NotificationQueue] Redis connection error:', err.message);
-      });
+      connection.on('error', () => {});
+      await connection.connect();
 
       this.queue = new Queue('sentio-notifications', { connection });
       this.isRedisActive = true;
@@ -69,7 +71,7 @@ export class NotificationQueueService {
 
       console.log('[NotificationQueue] BullMQ Worker started');
     } catch (err: any) {
-      console.warn('[NotificationQueue] BullMQ initialization failed. Falling back to local in-memory queue:', err.message);
+      console.warn('[NotificationQueue] Redis unavailable. Falling back to local in-memory queue.');
       this.isRedisActive = false;
       this.queue = null;
       this.worker = null;
