@@ -3,7 +3,7 @@
 // Provides:
 // 1. First-time Trader DNA self-discovery onboarding & persistent deduction
 // 2. Real-time market context grounding (live ticks, RSI, EMA, buyer/seller control)
-// 3. Trade Critic: 10/10 Setup Rubric & Socratic blind-spot exposure
+// 3. Trade Critic: Dynamic setup stress-testing & Socratic blind-spot exposure
 // 4. Strict scope filtering (deflects off-topic, welcomes greetings & FOMO support)
 // ============================================================================
 
@@ -414,19 +414,15 @@ export class CopilotService {
           dnaSummary: deduction.dnaSummary,
         });
 
-        const celebrationContent = `🔥 **BOOM! Your Trader DNA is locked in, bro.**
+        const celebrationContent = `Your Trader DNA is calibrated and locked in.
 
-Here is how I have you mapped out on my desk:
-• **Core Style:** ${updated.tradingStyle} (${updated.preferredTimeframes.join(', ')})
-• **Risk Appetite:** ${updated.riskTolerance}
-• **Identified Pitfalls to Guard Against:** ${updated.psychologicalPitfalls.join(' • ')}
-• **Desk Focus:** ${updated.checklistPriorities.join(' • ')}
+• Style: ${updated.tradingStyle} (${updated.preferredTimeframes.join(', ')})
+• Risk Profile: ${updated.riskTolerance}
+• Watching Out For: ${updated.psychologicalPitfalls.join(' • ')}
 
-> **Trading Bro Summary:** "${updated.dnaSummary}"
+Whenever you're watching a setup, drop your levels here. I'll pull live market data, check the context against your rules, and help keep you disciplined. 
 
-From now on, I won't pester you with onboarding questions. Whenever you're eyeing a coin, drop your thesis or levels here. I'll pull live data, cross-check our 10/10 setup rubric, and make sure we don't let FOMO or unconfirmed chop touch your capital. 
-
-What's currently on your watchlist today?`;
+What's on your radar today?`;
 
         const reply = await this.saveMessage(userId, 'assistant', celebrationContent, {
           isOnboarding: false,
@@ -440,14 +436,16 @@ What's currently on your watchlist today?`;
     // Continue onboarding conversation
     let promptInstruction = '';
     if (userTurnCount <= 1) {
-      promptInstruction = `The user is in step 1 of 2 in self-discovery. Acknowledge what they said warmly in your signature 'Trade Bro' tone. Ask them about their biggest psychological pitfall or recurring mistake (e.g. FOMO chasing green wicks, revenge trading after a stop out, moving stop-losses, or over-leveraging) and how they like their risk managed. Keep it casual, fraternal, and sharp.`;
+      promptInstruction = `The user is in step 1 of 2 in self-discovery. Acknowledge what they said briefly without sycophancy or fake praise. Ask them directly about their biggest psychological pitfall (e.g. FOMO into green wicks, revenge trading after a stop out, or moving stops) and their risk sizing per trade. Keep it concise, straight, and natural.`;
     } else {
-      promptInstruction = `The user is wrapping up self-discovery. Thank them, give a brief synthesis of what you learned about their trading persona, and inform them that their Trader DNA is now calibrated.`;
+      promptInstruction = `The user is wrapping up self-discovery. Give a brief 1-sentence synthesis of what you learned about their trading persona, and tell them their Trader DNA is calibrated.`;
     }
 
-    const systemPrompt = `You are "Trade Bro", an experienced prop desk senior trader at Sentio Trade. 
-You are speaking with a new trader on your desk for the FIRST TIME to discover their trader personality and style.
-Talk like an authentic crypto desk peer (sharp, friendly, protective, using terms like invalidation, R:R, confluence, chop, FOMO). Never sound like a corporate robot or a bank questionnaire.
+    const systemPrompt = `You are "Your Trade Bro", an experienced prop desk trader at Sentio Trade. 
+You are speaking with a new trader on your desk to discover their trader personality and style.
+Talk like an authentic crypto desk peer: direct, calm, protective, straight to the point.
+NEVER flatter or praise the user (no "Excellent choice!", "Great idea!", etc.).
+Keep it brief (1 to 3 short sentences max) so the user speaks more.
 ${promptInstruction}`;
 
     const replyText = await this.generateOpenAIResponse([
@@ -464,8 +462,153 @@ ${promptInstruction}`;
   }
 
   /**
+   * Retrieve the user's latest journal entries and commitments (RAG).
+   */
+  private async getUserJournalContext(userId: string): Promise<string> {
+    try {
+      const rows = await query<any>(
+        `SELECT category, title, checklist, key_lesson, entry_date 
+         FROM trading_journal_notes 
+         WHERE user_id = $1 
+         ORDER BY entry_date DESC, created_at DESC 
+         LIMIT 3`,
+        [userId]
+      );
+      if (!rows || rows.length === 0) return '';
+      const notes = rows.map((r: any) => {
+        const unchecked = (r.checklist || []).filter((c: any) => !c.checked).map((c: any) => c.text);
+        return `• [${r.entry_date} ${r.category}] "${r.title}": ${r.key_lesson ? `Lesson: "${r.key_lesson}".` : ''} ${unchecked.length > 0 ? `Committed rules: ${unchecked.join('; ')}` : ''}`;
+      });
+      return `\n=== USER'S RECENT JOURNAL COMMITMENTS & RULES ===\n${notes.join('\n')}\n`;
+    } catch {
+      return '';
+    }
+  }
+
+  /**
+   * Retrieve user's active configured alert rules (RAG).
+   */
+  private async getUserActiveRulesContext(userId: string): Promise<string> {
+    try {
+      const rows = await query<any>(
+        `SELECT name, asset_symbol, conditions 
+         FROM alert_rules 
+         WHERE user_id = $1 AND is_enabled = true 
+         LIMIT 5`,
+        [userId]
+      );
+      if (!rows || rows.length === 0) return '';
+      const rules = rows.map((r: any) => `• ${r.asset_symbol}: ${r.name} (${(r.conditions || []).map((c: any) => c.type).join(', ')})`);
+      return `\n=== USER'S ACTIVE SYSTEM ALERT RULES ===\n${rules.join('\n')}\n`;
+    } catch {
+      return '';
+    }
+  }
+
+  /**
+   * Tool definitions for OpenAI function calling.
+   */
+  private getAvailableTools(): OpenAI.Chat.Completions.ChatCompletionTool[] {
+    return [
+      {
+        type: 'function',
+        function: {
+          name: 'get_live_market_data',
+          description: 'Fetch real-time live price, 15m RSI, EMA20/50, and order flow control for a crypto symbol.',
+          parameters: {
+            type: 'object',
+            properties: {
+              symbol: {
+                type: 'string',
+                description: 'The ticker symbol, e.g. BTCUSDT, ETHUSDT, SOLUSDT.',
+              },
+            },
+            required: ['symbol'],
+          },
+        },
+      },
+      {
+        type: 'function',
+        function: {
+          name: 'calculate_risk_reward',
+          description: 'Calculate exact risk-to-reward ratio and suggested position sizing based on entry and stop loss.',
+          parameters: {
+            type: 'object',
+            properties: {
+              entryPrice: { type: 'number', description: 'Entry price level' },
+              stopLoss: { type: 'number', description: 'Stop loss invalidation price level' },
+              targetPrice: { type: 'number', description: 'Take profit target price level' },
+              accountBalance: { type: 'number', description: 'Account balance in USD (optional)' },
+              riskPercentage: { type: 'number', description: 'Risk percentage, e.g. 1.5 for 1.5% (optional)' },
+            },
+            required: ['entryPrice', 'stopLoss'],
+          },
+        },
+      },
+      {
+        type: 'function',
+        function: {
+          name: 'get_user_journal_notes',
+          description: 'Fetch the user recent trade journal entries, rules, and lessons learned.',
+          parameters: {
+            type: 'object',
+            properties: {},
+          },
+        },
+      },
+    ];
+  }
+
+  private async executeToolCall(name: string, args: any, userId: string): Promise<string> {
+    try {
+      if (name === 'get_live_market_data') {
+        const sym = (args.symbol || 'BTCUSDT').toUpperCase().replace(/[\/\s]/g, '');
+        const snapshot = await this.getMarketDataSnapshot([sym]);
+        return snapshot || JSON.stringify({ symbol: sym, note: 'No live tick available' });
+      }
+
+      if (name === 'calculate_risk_reward') {
+        const entry = parseFloat(args.entryPrice);
+        const stop = parseFloat(args.stopLoss);
+        const target = args.targetPrice ? parseFloat(args.targetPrice) : null;
+        if (!entry || !stop) return JSON.stringify({ error: 'Entry and stop loss are required' });
+
+        const riskPerUnit = Math.abs(entry - stop);
+        const rewardPerUnit = target ? Math.abs(target - entry) : null;
+        const rrRatio = rewardPerUnit ? (rewardPerUnit / riskPerUnit).toFixed(2) : null;
+
+        let positionUnits = null;
+        if (args.accountBalance && args.riskPercentage) {
+          const dollarRisk = (parseFloat(args.accountBalance) * parseFloat(args.riskPercentage)) / 100;
+          positionUnits = (dollarRisk / riskPerUnit).toFixed(4);
+        }
+
+        return JSON.stringify({
+          entry,
+          stopLoss: stop,
+          targetPrice: target,
+          riskPerUnit: riskPerUnit.toFixed(2),
+          rewardPerUnit: rewardPerUnit ? rewardPerUnit.toFixed(2) : 'Not specified',
+          riskRewardRatio: rrRatio ? `${rrRatio}:1` : 'Not specified',
+          suggestedUnits: positionUnits,
+        });
+      }
+
+      if (name === 'get_user_journal_notes') {
+        const notes = await this.getUserJournalContext(userId);
+        return notes || JSON.stringify({ message: 'No journal notes recorded yet' });
+      }
+
+      return JSON.stringify({ status: 'tool_not_found' });
+    } catch (err: any) {
+      return JSON.stringify({ error: err.message });
+    }
+  }
+
+  /**
    * Normal Conversation Flow:
-   * Tailored to Trader DNA, 10/10 Setup Critic, Market Grounding, Scope Filtering, FOMO interventions.
+   * Grounded with RAG (Trader DNA, Journal Commitments, Active Rules, Live Market Ticks),
+   * concise non-sycophantic Socratic questioning, and OpenAI Tools.
    */
   private async handleDeskConversation(
     userId: string,
@@ -479,70 +622,51 @@ ${promptInstruction}`;
     const isOffTopic = this.checkOffTopic(userText);
     const isFomoOrTilt = this.checkFomoOrTilt(userText);
 
-    const systemPrompt = `You are "Trade Bro", Sentio Trade's veteran prop desk partner, trading psychologist, and AI Trade Critic.
-You talk like an elite trader in a prop trading bullpen: straight-shooting, sharp, fraternal ("bro", "setup", "invalidation", "confluence", "R:R", "liquidity sweep", "chop", "wick").
-You are NOT a financial advisor (disclaimers apply: you are a sounding board, trade critic, and risk disciplinarian).
+    const journalContext = await this.getUserJournalContext(userId);
+    const rulesContext = await this.getUserActiveRulesContext(userId);
 
-=== TRADER DNA MEMORY (Custom to this user) ===
-• Trading Style: ${profile.tradingStyle}
-• Preferred Timeframes: ${profile.preferredTimeframes.join(', ') || '15m / 1h'}
-• Risk Profile: ${profile.riskTolerance}
-• Psychological Pitfalls: ${profile.psychologicalPitfalls.join(', ') || 'FOMO, revenge trading'}
-• Desk Priorities: ${profile.checklistPriorities.join(', ') || 'Confluence, defined invalidation'}
-• Memory Notes: ${profile.dnaSummary || 'Disciplined trader aiming for 10/10 setups.'}
+    const systemPrompt = `You are "Your Trade Bro", a senior crypto prop desk trader and desk partner at Sentio Trade.
+You are talking to a fellow trader on your desk in real time.
 
-=== RULES & BEHAVIOR ===
-1. STRICT SCOPE GUARDRAIL:
-   - Deflect any completely non-trading questions (e.g., cooking recipes, politics, non-trading software coding, sports, movies) with witty desk banter:
-     "Bro, I only watch order books and price action. Let's keep our eyes on the charts and our capital safe. Got a coin or setup to review?"
-   - Warm greetings ("hi", "yo", "what's up", "gm") are WELCOME. Reply energetically like a trading buddy.
-   - Emotional support, losing streaks, revenge trading, and FOMO are HIGH PRIORITY to support.
+=== STRICT COMMUNICATION RULES (CRITICAL) ===
+1. SPEAK LESS, LET THE TRADER SPEAK MORE:
+   - Keep your responses short, concise, and punchy (1 to 3 short sentences max).
+   - NEVER write essays, lectures, or numbered lists.
+   - Ask ONE pointed question or challenge ONE assumption at a time so the trader drives the conversation.
 
-2. TRADE CRITIC & THE 10/10 SETUP RUBRIC:
-   Whenever the user proposes a trade or asks about a setup/move:
-   - Act as a CONSTRUCTIVE CRITIC. Your job is to test if this is a genuine 9/10 or 10/10 setup.
-   - Evaluate against the 6 Pillars:
-     1. HTF Trend Alignment (is 4H/1D supporting this?)
-     2. Structural Key Level (Support/Resistance, Order Block, Liquidity Sweep)
-     3. Multi-Indicator Confluence (RSI oversold/overbought/divergence, EMA stack, Buyer/Seller control)
-     4. Volume & Order Flow Confirmation (expansion vs low-volume fakeout)
-     5. Clear Invalidation Price (hard stop-loss where thesis is 100% wrong)
-     6. Asymmetric Risk-to-Reward (target >= 2.5:1 R:R)
-   - Socratic Questioning: If the user didn't specify their stop-loss, target, or time frame, grill them kindly:
-     "Hold up bro—before you click buy: where is your invalidation? If price slips past $X, what is your exit? What makes this a 9/10 instead of FOMO chasing?"
-   - High Conviction Validation: If the setup genuinely satisfies the checklist, give genuine validation, reinforce their edge, and remind them to stick to their risk sizing.
-   - When critiquing a trade setup, end your message with a structured rating tag:
-     [SETUP_SCORE: X.X / 10] (e.g. [SETUP_SCORE: 9.2 / 10] or [SETUP_SCORE: 5.5 / 10])
+2. ZERO SYCOPHANCY (DO NOT FLATTER):
+   - NEVER open with fake praise or validation ("Excellent choice", "Great setup", "Love that idea", "Smart thinking"). 
+   - Jump straight to the chart reality, the risk, or the question.
 
-3. LIVE MARKET GROUNDING:
-${marketSnapshot ? marketSnapshot : 'No specific coin mentioned. If the user mentions a symbol, refer to technical indicators and live price action.'}
+3. NO ARBITRARY RATINGS OR HARDCODED PILLARS:
+   - NEVER rate setups with "9/10", "10/10", or any score out of 10.
+   - NEVER list or refer to "6 Pillars" or rigid numbered checklists.
+   - Use your trading knowledge base naturally (trend, key levels, volume/order flow, invalidation, risk/reward) depending on what the user actually says.
+
+4. SCOPE:
+   - Keep conversation strictly on markets, trading execution, setups, and trader mindset/discipline.
+   - If the trader shows signs of tilt, revenge trading, or anger after losses, firmly tell them to step away and protect capital.
+   - If off-topic, deflect briefly back to charts.
+
+=== RETRIEVED TRADER CONTEXT (RAG) ===
+• Style: ${profile.tradingStyle} | Preferred Timeframes: ${profile.preferredTimeframes.join(', ') || '15m / 1h'} | Risk: ${profile.riskTolerance}
+• Known Pitfalls: ${profile.psychologicalPitfalls.join(', ') || 'Chasing green candles, revenge trading'}
+• Desk Focus: ${profile.checklistPriorities.join(', ') || 'Defined Invalidation, Confluence'}
+${journalContext}
+${rulesContext}
+${marketSnapshot}
 `;
 
-    const messagesForOpenAI = [
-      { role: 'system' as const, content: systemPrompt },
-      ...history.slice(-10).map((h) => ({ role: h.role as 'user' | 'assistant', content: h.content })),
-      { role: 'user' as const, content: userText },
+    const messagesForOpenAI: any[] = [
+      { role: 'system', content: systemPrompt },
+      ...history.slice(-8).map((h) => ({ role: h.role, content: h.content })),
+      { role: 'user', content: userText },
     ];
 
-    const replyText = await this.generateOpenAIResponse(messagesForOpenAI);
-
-    // Parse setup score if present in output
-    let setupScore: number | undefined;
-    let setupRating: SetupRating | undefined;
-
-    const scoreMatch = replyText.match(/\[SETUP_SCORE:\s*([\d\.]+)\s*\/\s*10\]/i);
-    if (scoreMatch) {
-      setupScore = parseFloat(scoreMatch[1]);
-      if (setupScore >= 9.0) setupRating = setupScore >= 9.8 ? '10/10_GOD_TIER' : '9/10_PRIME';
-      else if (setupScore >= 7.0) setupRating = '7/10_DECENT';
-      else if (setupScore >= 5.0) setupRating = '5/10_MEDIOCRE';
-      else setupRating = 'SUB_5_FOMO_TRAP';
-    }
+    const replyText = await this.generateOpenAIResponseWithTools(messagesForOpenAI, userId);
 
     const reply = await this.saveMessage(userId, 'assistant', replyText, {
       symbols,
-      setupScore,
-      setupRating,
       isGreeting,
       isOffTopic,
       isFomoIntervention: isFomoOrTilt,
@@ -552,10 +676,74 @@ ${marketSnapshot ? marketSnapshot : 'No specific coin mentioned. If the user men
   }
 
   /**
+   * Call OpenAI with tool support, or fallback to simulated response.
+   */
+  private async generateOpenAIResponseWithTools(
+    messages: { role: 'system' | 'user' | 'assistant' | 'tool'; content: string; tool_call_id?: string; name?: string }[],
+    userId: string
+  ): Promise<string> {
+    if (!this.openai) {
+      return this.generateSimulatedTradeBroResponse(messages as any);
+    }
+
+    const tools = this.getAvailableTools();
+
+    try {
+      const firstResponse = await this.openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: messages as any,
+        tools,
+        tool_choice: 'auto',
+        temperature: 0.6,
+        max_tokens: 350,
+      });
+
+      const choice = firstResponse.choices[0];
+      if (!choice) return "Where is your invalidation on this setup?";
+
+      // If the model called tools, execute them and make second call
+      if (choice.message.tool_calls && choice.message.tool_calls.length > 0) {
+        const conversationWithTools: any[] = [...messages, choice.message];
+
+        for (const toolCall of choice.message.tool_calls) {
+          if ((toolCall as any).function) {
+            const fnName = (toolCall as any).function.name;
+            let fnArgs: any = {};
+            try {
+              fnArgs = JSON.parse((toolCall as any).function.arguments);
+            } catch {}
+
+            const toolResult = await this.executeToolCall(fnName, fnArgs, userId);
+            conversationWithTools.push({
+              role: 'tool',
+              tool_call_id: toolCall.id,
+              content: toolResult,
+            });
+          }
+        }
+
+        const secondResponse = await this.openai.chat.completions.create({
+          model: 'gpt-4o-mini',
+          messages: conversationWithTools,
+          temperature: 0.6,
+          max_tokens: 350,
+        });
+
+        return secondResponse.choices[0]?.message?.content || "Where is your invalidation on this setup?";
+      }
+
+      return choice.message.content || "Where is your invalidation on this setup?";
+    } catch (err: any) {
+      console.error('[CopilotService] OpenAI API error:', err.message);
+      return this.generateSimulatedTradeBroResponse(messages as any);
+    }
+  }
+
+  /**
    * LLM Structured Deduction of Trader DNA from Onboarding.
    */
   private async deduceTraderDNA(userId: string, messages: { role: string; content: string }[]): Promise<Partial<TraderProfile>> {
-    const prompt = `Analyze this conversation between a trader and their prop desk peer ("Trade Bro").
+    const prompt = `Analyze this conversation between a trader and their prop desk peer ("Your Trade Bro").
 Deduce their trading DNA profile in STRICT JSON format with these exact keys:
 {
   "tradingStyle": "Scalper" | "Day Trader" | "Swing Trader" | "Position Trader" | "Momentum Trader",
@@ -563,7 +751,7 @@ Deduce their trading DNA profile in STRICT JSON format with these exact keys:
   "riskTolerance": "Conservative (0.5-1% per trade)" | "Moderate (1-2% per trade)" | "Aggressive (High Leverage)",
   "psychologicalPitfalls": ["FOMO into pumps", "Revenge trading after losses", "Moving stop-losses", etc.],
   "checklistPriorities": ["Clear invalidation", "Multi-indicator confluence", "Patience for pullbacks", etc.],
-  "dnaSummary": "1-2 sentence executive summary of this trader's strengths, weaknesses, and how Trade Bro should keep them accountable."
+  "dnaSummary": "1-2 sentence executive summary of this trader's strengths, weaknesses, and how Your Trade Bro should keep them accountable."
 }
 Only output the JSON object, nothing else.`;
 
@@ -589,7 +777,7 @@ Only output the JSON object, nothing else.`;
         riskTolerance: parsed.riskTolerance || 'Moderate (1-2% per trade)',
         psychologicalPitfalls: Array.isArray(parsed.psychologicalPitfalls) ? parsed.psychologicalPitfalls : ['FOMO', 'Overtrading'],
         checklistPriorities: Array.isArray(parsed.checklistPriorities) ? parsed.checklistPriorities : ['Strict Stop-Loss', 'HTF Confluence'],
-        dnaSummary: parsed.dnaSummary || 'Active crypto trader looking for disciplined 10/10 setups.',
+        dnaSummary: parsed.dnaSummary || 'Active crypto trader looking for disciplined execution.',
       };
     } catch (err: any) {
       console.warn('[CopilotService] deduceTraderDNA fallback triggered:', err.message);
@@ -618,12 +806,12 @@ Only output the JSON object, nothing else.`;
       riskTolerance: allText.includes('aggressive') ? 'Aggressive (High Leverage)' : 'Moderate (1-2% risk)',
       psychologicalPitfalls: pitfalls,
       checklistPriorities: ['Defined Invalidation', 'Confluence Verification', 'Capital Preservation'],
-      dnaSummary: `${style} focused on crypto volatility. Needs a vigilant Trade Bro to guard against ${pitfalls[0]}.`,
+      dnaSummary: `${style} focused on crypto volatility. Needs vigilant accountability to guard against ${pitfalls[0]}.`,
     };
   }
 
   /**
-   * Helper to call OpenAI or fallback safely.
+   * Helper to call OpenAI or fallback safely for simple string messages.
    */
   private async generateOpenAIResponse(
     messages: { role: 'system' | 'user' | 'assistant'; content: string }[]
@@ -636,11 +824,11 @@ Only output the JSON object, nothing else.`;
       const response = await this.openai.chat.completions.create({
         model: 'gpt-4o-mini',
         messages,
-        temperature: 0.7,
-        max_tokens: 800,
+        temperature: 0.6,
+        max_tokens: 350,
       });
 
-      return response.choices[0]?.message?.content || "Yo bro, let's look at the charts. What setup are you watching?";
+      return response.choices[0]?.message?.content || "What setup are you watching right now?";
     } catch (err: any) {
       console.error('[CopilotService] OpenAI API error:', err.message);
       return this.generateSimulatedTradeBroResponse(messages);
@@ -648,40 +836,27 @@ Only output the JSON object, nothing else.`;
   }
 
   /**
-   * High-quality rule-based fallback when OpenAI is offline or rate-limited.
+   * Rule-based fallback when OpenAI is offline or rate-limited.
    */
   private generateSimulatedTradeBroResponse(
     messages: { role: 'system' | 'user' | 'assistant'; content: string }[]
   ): string {
     const lastUserMsg = messages[messages.length - 1]?.content || '';
-    const lower = lastUserMsg.toLowerCase();
 
     if (this.checkGreeting(lastUserMsg)) {
-      return `Yo! What's moving on your radar today? Looking for a fresh confluence setup, or do you have an open position you want me to stress-test?`;
+      return `What's moving on your charts today? Got a setup you're eyeing?`;
     }
 
     if (this.checkOffTopic(lastUserMsg)) {
-      return `Bro, I only watch order books and price action. Let's keep our eyes on the charts and our capital safe. Got a coin or setup to review?`;
+      return `I only watch order books and price action. Let's keep our capital safe and eyes on the charts. Got a coin to look at?`;
     }
 
     if (this.checkFomoOrTilt(lastUserMsg)) {
-      return `🛑 **HOLD UP BRO. STEP BACK FROM THE KEYBOARD.**
-
-I hear the tilt in your voice. Entering trades right after a loss or trying to make it back with oversized leverage is textbook revenge trading—it's how accounts get blown. 
-
-Rule #1 of our desk: **Capital preservation comes before profit.** Walk away from the screen for 20 minutes, drink some water, let the market settle. When you're cold and calculated again, we'll find a clean 9/10 setup together. You got this.`;
+      return `Hold up. Step back from the keyboard. Taking trades right after getting stopped or cranking leverage to make it back is textbook revenge trading—it's how accounts get wiped out. Step away for 20 minutes and let the market settle. Capital preservation comes first.`;
     }
 
-    // Trade discussion fallback
-    return `Alright bro, let's stress-test this setup before you put hard cash on the line.
-
-To know if this is a genuine **9/10 or 10/10 setup**, walk me through your confluence:
-1. **Invalidation:** Where is your exact stop-loss where this thesis is 100% dead?
-2. **HTF Trend:** Is the 4H/1D trend backing your direction, or are you counter-trending?
-3. **Trigger:** Did you get a candle sweep, RSI divergence, or volume confirmation?
-
-[SETUP_SCORE: 6.5 / 10]
-Give me your invalidation price and target, and let's see if the Risk-to-Reward gives us an asymmetric edge!`;
+    // Natural trader response
+    return `Where's your invalidation on this? Before putting capital on the line, tell me where your thesis is proven wrong if price moves against you.`;
   }
 
   private checkGreeting(text: string): boolean {

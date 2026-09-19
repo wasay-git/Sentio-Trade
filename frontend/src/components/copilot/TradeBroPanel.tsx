@@ -1,6 +1,6 @@
 // ============================================================================
 // SENTIO TRADE — TRADE BRO AI CO-PILOT PANEL
-// Desk Partner, Trade Critic, Trader DNA Memory & 10/10 Setup Rubric
+// Desk Partner, Trade Critic, Trader DNA Memory & Setup Evaluation
 // ============================================================================
 
 "use client";
@@ -20,7 +20,6 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
-  const [showRubricModal, setShowRubricModal] = useState(false);
   const [showDnaModal, setShowDnaModal] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -192,54 +191,7 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
     });
   };
 
-  const renderSetupScoreBadge = (score?: number, rating?: string) => {
-    if (score === undefined) return null;
 
-    let badgeColor = "bg-amber-500/10 text-amber-300 border-amber-500/30";
-    let glow = "shadow-amber-500/10";
-    let label = "CHOPPY / CAUTION";
-
-    if (score >= 9.0) {
-      badgeColor = "bg-emerald-500/10 text-emerald-300 border-emerald-500/30";
-      glow = "shadow-emerald-500/20";
-      label = score >= 9.8 ? "10/10 GOD TIER SETUP" : "9/10 HIGH CONFLUENCE";
-    } else if (score >= 7.0) {
-      badgeColor = "bg-blue-500/10 text-blue-300 border-blue-500/30";
-      glow = "shadow-blue-500/10";
-      label = "7/10 DECENT POTENTIAL";
-    } else if (score < 5.0) {
-      badgeColor = "bg-rose-500/10 text-rose-300 border-rose-500/30";
-      glow = "shadow-rose-500/20";
-      label = "SUB-5 FOMO / TRAP RISK";
-    }
-
-    return (
-      <div className={`mt-3 rounded-lg border p-3 ${badgeColor} ${glow} backdrop-blur-md`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-base font-black tracking-tight">{score.toFixed(1)} / 10</span>
-            <span className="text-[11px] font-bold uppercase tracking-wider">{label}</span>
-          </div>
-          <div className="flex gap-1">
-            {[...Array(10)].map((_, i) => (
-              <div
-                key={i}
-                className={`h-1.5 w-2 rounded-full ${
-                  i < Math.round(score)
-                    ? score >= 9
-                      ? "bg-emerald-400"
-                      : score >= 7
-                      ? "bg-blue-400"
-                      : "bg-rose-400"
-                    : "bg-white/10"
-                }`}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  };
 
   return (
     <div className="flex h-[calc(100vh-210px)] min-h-[580px] flex-col rounded-xl border border-white/[0.08] bg-slate-950/70 shadow-2xl backdrop-blur-xl overflow-hidden">
@@ -282,12 +234,7 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
             </span>
           )}
 
-          <button
-            onClick={() => setShowRubricModal(true)}
-            className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/[0.08] transition"
-          >
-            Setup Rubric Guide
-          </button>
+
 
           <button
             onClick={handleClearHistory}
@@ -416,9 +363,6 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
                   {/* Message Content */}
                   <div>{renderFormattedText(msg.content)}</div>
 
-                  {/* Setup Scorecard if present */}
-                  {!isUser && renderSetupScoreBadge(msg.metadata?.setupScore, msg.metadata?.setupRating)}
-
                   {/* Timestamp */}
                   <div
                     className={`mt-1.5 text-[9px] text-right ${
@@ -518,72 +462,7 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
         </div>
       </div>
 
-      {/* ── 10/10 Setup Rubric Guide Modal ────────────────────────────────────── */}
-      {showRubricModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-2xl rounded-2xl border border-white/[0.1] bg-slate-900 p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-white">Trade Setup Rubric</h3>
-              </div>
-              <button
-                onClick={() => setShowRubricModal(false)}
-                className="text-slate-400 hover:text-white transition text-lg"
-              >
-                ✕
-              </button>
-            </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed mb-4">
-              Trade Bro evaluates every trade you discuss against these 6 Confluence Pillars. If a trade lacks 2 or more,
-              it is flagged as a 5/10 FOMO trap or chop trade.
-            </p>
-
-            <div className="space-y-3">
-              {[
-                {
-                  pillar: "1. HTF Trend Alignment",
-                  desc: "Is the 4H and Daily trend directionally backing your trade? Counter-trend trades automatically lose 2 points.",
-                },
-                {
-                  pillar: "2. Key Structural Level & Liquidity Sweep",
-                  desc: "Entering at verified major Support/Resistance, Order Block, or after a liquidity sweep of the swing highs/lows.",
-                },
-                {
-                  pillar: "3. Multi-Indicator Confluence",
-                  desc: "RSI oversold/overbought/divergence, EMA dynamic support stack, or MACD cross alignment.",
-                },
-                {
-                  pillar: "4. Volume & Order Flow Confirmation",
-                  desc: "Impulse volume surge (>1.8x average) or clear buyer/seller order book dominance.",
-                },
-                {
-                  pillar: "5. Defined Invalidation (Stop-Loss)",
-                  desc: "An exact price level where your thesis is 100% dead. Never enter a trade without an invalidation.",
-                },
-                {
-                  pillar: "6. Asymmetric Risk-to-Reward (R:R)",
-                  desc: "Minimum 2.5:1 or 3:1 Reward-to-Risk. Risking $1 to make $3.",
-                },
-              ].map((item, i) => (
-                <div key={i} className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-3">
-                  <h4 className="text-xs font-bold text-indigo-300">{item.pillar}</h4>
-                  <p className="mt-1 text-[11px] text-slate-400">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-5 flex justify-end">
-              <button
-                onClick={() => setShowRubricModal(false)}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500 transition"
-              >
-                Got It, Let&apos;s Trade
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ── Trader DNA Details Modal ─────────────────────────────────────────── */}
       {showDnaModal && profile && (
