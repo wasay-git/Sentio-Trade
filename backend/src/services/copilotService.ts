@@ -11,6 +11,7 @@ import OpenAI from 'openai';
 import { config } from '../config/index.js';
 import { query, queryOne } from '../config/database.js';
 import { MarketDataService } from './marketData.js';
+import { ragKnowledgeService } from './ragKnowledgeService.js';
 import type { MarketTick } from '../types/index.js';
 
 export interface TraderProfile {
@@ -556,6 +557,23 @@ ${promptInstruction}`;
           },
         },
       },
+      {
+        type: 'function',
+        function: {
+          name: 'search_trading_knowledge',
+          description: 'Search institutional trading knowledge base via pgvector semantic search (Market Structure, Liquidity Sweeps, FVGs, Auction Market Theory, Invalidation, Risk Math).',
+          parameters: {
+            type: 'object',
+            properties: {
+              query: {
+                type: 'string',
+                description: 'The trading pattern, concept, or scenario to look up in the playbook.',
+              },
+            },
+            required: ['query'],
+          },
+        },
+      },
     ];
   }
 
@@ -599,6 +617,15 @@ ${promptInstruction}`;
         return notes || JSON.stringify({ message: 'No journal notes recorded yet' });
       }
 
+      if (name === 'search_trading_knowledge') {
+        const q = args.query || '';
+        const results = await ragKnowledgeService.searchTradingKnowledge(q, 2);
+        if (results.length === 0) return JSON.stringify({ message: 'No matching playbook entries found' });
+        return JSON.stringify(
+          results.map((r) => ({ category: r.category, title: r.title, content: r.content }))
+        );
+      }
+
       return JSON.stringify({ status: 'tool_not_found' });
     } catch (err: any) {
       return JSON.stringify({ error: err.message });
@@ -624,6 +651,10 @@ ${promptInstruction}`;
 
     const journalContext = await this.getUserJournalContext(userId);
     const rulesContext = await this.getUserActiveRulesContext(userId);
+    const knowledgeChunks = await ragKnowledgeService.searchTradingKnowledge(userText, 2);
+    const knowledgeContext = knowledgeChunks.length > 0
+      ? `\n=== RETRIEVED EXPERT TRADING PLAYBOOK (pgvector RAG) ===\n${knowledgeChunks.map((k) => `• [${k.category}] ${k.title}: ${k.content}`).join('\n')}\n`
+      : '';
 
     const systemPrompt = `You are "Your Trade Bro", a senior crypto prop desk trader and desk partner at Sentio Trade.
 You are talking to a fellow trader on your desk in real time.
@@ -641,7 +672,7 @@ You are talking to a fellow trader on your desk in real time.
 3. NO ARBITRARY RATINGS OR HARDCODED PILLARS:
    - NEVER rate setups with "9/10", "10/10", or any score out of 10.
    - NEVER list or refer to "6 Pillars" or rigid numbered checklists.
-   - Use your trading knowledge base naturally (trend, key levels, volume/order flow, invalidation, risk/reward) depending on what the user actually says.
+   - Ground your critique naturally in the retrieved expert trading knowledge (e.g. liquidity sweeps, structural invalidation, CVD absorption, Value Area rules, risk math) rather than giving generic AI answers.
 
 4. SCOPE:
    - Keep conversation strictly on markets, trading execution, setups, and trader mindset/discipline.
@@ -654,6 +685,7 @@ You are talking to a fellow trader on your desk in real time.
 • Desk Focus: ${profile.checklistPriorities.join(', ') || 'Defined Invalidation, Confluence'}
 ${journalContext}
 ${rulesContext}
+${knowledgeContext}
 ${marketSnapshot}
 `;
 

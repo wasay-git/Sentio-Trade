@@ -255,3 +255,21 @@ CREATE TABLE IF NOT EXISTS trading_journal_notes (
 
 CREATE INDEX IF NOT EXISTS idx_journal_notes_user_date ON trading_journal_notes(user_id, entry_date DESC, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_journal_notes_category ON trading_journal_notes(user_id, category);
+
+-- ============================================================================
+-- 12. TRADING KNOWLEDGE BASE (pgvector embeddings for Expert RAG)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS trading_knowledge_chunks (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  category    VARCHAR(50) NOT NULL,
+  title       VARCHAR(255) NOT NULL,
+  content     TEXT NOT NULL,
+  embedding   vector(1536),
+  metadata    JSONB DEFAULT '{}',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_knowledge_category ON trading_knowledge_chunks(category);
+CREATE INDEX IF NOT EXISTS idx_knowledge_embedding ON trading_knowledge_chunks USING hnsw (embedding vector_cosine_ops);
+
