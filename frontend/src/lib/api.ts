@@ -2,7 +2,7 @@
 // SENTIO TRADE — API CLIENT
 // ============================================================================
 
-import type { TraderProfile, CopilotMessage } from './types';
+import type { TraderProfile, CopilotMessage, JournalEntry, JournalStats } from './types';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -118,6 +118,36 @@ export const api = {
 
   clearCopilotHistory: (userId?: string) =>
     request<{ success: boolean; message: string }>(`/copilot/history${userId ? `?userId=${userId}` : ''}`, {
+      method: 'DELETE',
+    }),
+
+  // Trading Journal & Analytics
+  getJournalEntries: (params?: { symbol?: string; outcome?: string; userId?: string }) => {
+    const queryParts: string[] = [];
+    if (params?.symbol) queryParts.push(`symbol=${encodeURIComponent(params.symbol)}`);
+    if (params?.outcome) queryParts.push(`outcome=${encodeURIComponent(params.outcome)}`);
+    if (params?.userId) queryParts.push(`userId=${encodeURIComponent(params.userId)}`);
+    const qs = queryParts.length ? `?${queryParts.join('&')}` : '';
+    return request<JournalEntry[]>(`/journal${qs}`);
+  },
+
+  getJournalStats: (userId?: string) =>
+    request<JournalStats>(`/journal/stats${userId ? `?userId=${userId}` : ''}`),
+
+  createJournalEntry: (entry: Partial<JournalEntry>) =>
+    request<JournalEntry>('/journal', {
+      method: 'POST',
+      body: JSON.stringify(entry),
+    }),
+
+  updateJournalEntry: (id: string, entry: Partial<JournalEntry>) =>
+    request<JournalEntry>(`/journal/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(entry),
+    }),
+
+  deleteJournalEntry: (id: string, userId?: string) =>
+    request<{ success: boolean; message: string }>(`/journal/${id}${userId ? `?userId=${userId}` : ''}`, {
       method: 'DELETE',
     }),
 

@@ -16,6 +16,7 @@ import { SettingsPanel } from "@/components/settings/SettingsPanel";
 import { SubscriptionPanel } from "@/components/subscription/SubscriptionPanel";
 import { SubscriptionPromptModal } from "@/components/subscription/SubscriptionPromptModal";
 import { TradeBroPanel } from "@/components/copilot/TradeBroPanel";
+import { JournalPanel } from "@/components/journal/JournalPanel";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { useWebSocket } from "@/lib/useWebSocket";
 import { api } from "@/lib/api";
@@ -33,6 +34,7 @@ import type {
 const TABS = [
   { id: "radar", label: "Market Radar" },
   { id: "copilot", label: "Trade Bro AI" },
+  { id: "journal", label: "Trade Journal" },
   { id: "rules", label: "Rule Manager" },
   { id: "alerts", label: "Alert Inbox" },
   { id: "settings", label: "Settings" },
@@ -461,6 +463,7 @@ export default function Dashboard() {
               }`}
             >
               {tab.id === "copilot" && <span className="mr-1.5 text-base">🤖</span>}
+              {tab.id === "journal" && <span className="mr-1.5 text-base">📓</span>}
               <span>{tab.label}</span>
               {tab.id === "copilot" && (
                 <span className="ml-2 rounded bg-indigo-500/20 border border-indigo-400/30 px-1.5 py-0.2 text-[10px] font-bold text-indigo-300">
@@ -489,6 +492,10 @@ export default function Dashboard() {
 
           {activeTab === "copilot" && (
             <TradeBroPanel user={user} assets={filteredAssets} />
+          )}
+
+          {activeTab === "journal" && (
+            <JournalPanel user={user} />
           )}
 
           {activeTab === "rules" && (

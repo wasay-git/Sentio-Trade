@@ -167,3 +167,55 @@ export interface CopilotMessage {
   };
   createdAt?: string;
 }
+
+export interface JournalEntry {
+  id: string;
+  userId: string;
+  symbol: string;
+  direction: 'LONG' | 'SHORT';
+  entryPrice: number;
+  exitPrice: number | null;
+  stopLoss: number | null;
+  takeProfit: number | null;
+  positionSize: number;
+  pnl: number | null;
+  pnlPercentage: number | null;
+  rMultiple: number | null;
+  outcome: 'WIN' | 'LOSS' | 'BREAKEVEN' | 'OPEN';
+  setupConfluence: string[];
+  emotionalState: string;
+  rating: number;
+  notes: string;
+  lessonsLearned: string;
+  enteredAt: string;
+  exitedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface JournalEmotionStat {
+  emotion: string;
+  count: number;
+  winRate: number;
+  avgPnl: number;
+}
+
+export interface JournalStats {
+  totalTrades: number;
+  winningTrades: number;
+  losingTrades: number;
+  breakevenTrades: number;
+  winRate: number;
+  totalPnl: number;
+  avgPnl: number;
+  totalRMultiple: number;
+  avgRMultiple: number;
+  profitFactor: number;
+  avgWin: number;
+  avgLoss: number;
+  payoffRatio: number;
+  bestTradePnl: number;
+  worstTradePnl: number;
+  disciplineScore: number;
+  emotionBreakdown: JournalEmotionStat[];
+}

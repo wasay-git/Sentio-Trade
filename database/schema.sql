@@ -197,3 +197,35 @@ CREATE TABLE IF NOT EXISTS copilot_messages (
 );
 
 CREATE INDEX IF NOT EXISTS idx_copilot_messages_user ON copilot_messages(user_id, created_at ASC);
+
+-- ============================================================================
+-- 10. TRADING JOURNAL & PERFORMANCE TRACKING
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS trading_journal_entries (
+  id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  symbol           VARCHAR(20) NOT NULL,
+  direction        VARCHAR(10) NOT NULL CHECK (direction IN ('LONG', 'SHORT')),
+  entry_price      DECIMAL(20, 8) NOT NULL,
+  exit_price       DECIMAL(20, 8),
+  stop_loss        DECIMAL(20, 8),
+  take_profit      DECIMAL(20, 8),
+  position_size    DECIMAL(20, 4),
+  pnl              DECIMAL(20, 4),
+  pnl_percentage   DECIMAL(8, 4),
+  r_multiple       DECIMAL(6, 2),
+  outcome          VARCHAR(20) DEFAULT 'WIN' CHECK (outcome IN ('WIN', 'LOSS', 'BREAKEVEN', 'OPEN')),
+  setup_confluence TEXT[] DEFAULT '{}',
+  emotional_state  VARCHAR(50),
+  rating           INTEGER DEFAULT 8 CHECK (rating >= 1 AND rating <= 10),
+  notes            TEXT,
+  lessons_learned  TEXT,
+  entered_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  exited_at        TIMESTAMPTZ,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_journal_user_entered ON trading_journal_entries(user_id, entered_at DESC);
+CREATE INDEX IF NOT EXISTS idx_journal_user_symbol ON trading_journal_entries(user_id, symbol);
