@@ -463,7 +463,6 @@ export default function Dashboard() {
               }`}
             >
               {tab.id === "copilot" && <span className="mr-1.5 text-base">🤖</span>}
-              {tab.id === "journal" && <span className="mr-1.5 text-base">📓</span>}
               <span>{tab.label}</span>
               {tab.id === "copilot" && (
                 <span className="ml-2 rounded bg-indigo-500/20 border border-indigo-400/30 px-1.5 py-0.2 text-[10px] font-bold text-indigo-300">
