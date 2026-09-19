@@ -93,7 +93,7 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
       const errorMsg: CopilotMessage = {
         userId: user?.id || "demo-user",
         role: "assistant",
-        content: "⚠️ Bro, I hit a brief communication hiccup with the trading desk. Try sending that again.",
+        content: "I hit a brief communication hiccup with the trading desk. Try sending that again.",
         createdAt: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -246,8 +246,10 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
       {/* ── Top Header ────────────────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center justify-between border-b border-white/[0.07] bg-slate-900/50 px-5 py-3">
         <div className="flex items-center gap-3">
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-tr from-indigo-600 to-purple-500 text-base shadow-lg shadow-indigo-500/20">
-            🤖
+          <div className="relative flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-tr from-indigo-600 to-purple-500 text-white shadow-lg shadow-indigo-500/20">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
             <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500 border-2 border-slate-900"></span>
@@ -255,12 +257,12 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-white tracking-wide">Trade Bro Co-Pilot</h3>
-              <span className="rounded bg-indigo-500/10 border border-indigo-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-300">
-                Desk Quant AI
+              <h3 className="text-sm font-bold text-white tracking-wide">Your Trade Bro</h3>
+              <span className="rounded bg-indigo-500/20 border border-indigo-400/30 px-1.5 py-0.2 text-[10px] font-bold text-indigo-300">
+                AI
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">Live Soundboard • 10/10 Setup Critic • Discipline Guardian</p>
+            <p className="text-[11px] text-slate-400">Desk Soundboard • Setup Critic • Discipline Guardian</p>
           </div>
         </div>
 
@@ -272,12 +274,10 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
               className="flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-xs font-semibold text-indigo-300 hover:bg-indigo-500/20 transition hover:scale-[1.02]"
               title="Click to view full Trader DNA"
             >
-              <span>⚡</span>
               <span>DNA: {profile.tradingStyle || "Calibrated"}</span>
             </button>
           ) : (
             <span className="flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 animate-pulse">
-              <span>🎯</span>
               <span>Self-Discovery Mode</span>
             </span>
           )}
@@ -286,7 +286,7 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
             onClick={() => setShowRubricModal(true)}
             className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/[0.08] transition"
           >
-            10/10 Rubric Guide
+            Setup Rubric Guide
           </button>
 
           <button
@@ -319,20 +319,21 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
         ) : messages.length === 0 ? (
           /* Initial Welcome State (First-Time Onboarding) */
           <div className="my-auto mx-auto max-w-xl text-center py-6">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 text-3xl shadow-xl shadow-indigo-500/10">
-              🎯
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 text-indigo-400 shadow-xl shadow-indigo-500/10">
+              <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
             </div>
-            <h2 className="text-lg font-bold text-white">Yo! Welcome to the Trading Desk, bro.</h2>
+            <h2 className="text-lg font-bold text-white">Welcome to the Trading Desk.</h2>
             <p className="mt-2 text-xs text-slate-400 leading-relaxed max-w-md mx-auto">
               Trading is lonely, and overtrading or second-guessing setups ruins edge. I&apos;m your prop desk partner—not a
               generic bot, and not a financial advisor. I&apos;m here to stress-test your setups, enforce your stop-loss, and
-              make sure you only pull the trigger on genuine **9/10 or 10/10 setups**.
+              make sure you only pull the trigger on genuine setups.
             </p>
 
             {!profile?.onboardingCompleted ? (
               <div className="mt-6 rounded-xl border border-indigo-500/30 bg-indigo-500/[0.07] p-4 text-left">
                 <div className="flex items-center gap-2 text-xs font-bold text-indigo-300 uppercase tracking-wider mb-2">
-                  <span>⚡</span>
                   <span>Step 1: Discover Your Trader DNA</span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed mb-3">
@@ -363,7 +364,7 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
                   {[
                     "Review my BTC long setup at $63,800",
                     "Talk me out of FOMOing into SOL right now",
-                    "What makes a 10/10 setup in this market?",
+                    "What makes a high-probability setup in this market?",
                     "I had a red day, help me review my discipline",
                   ].map((prompt) => (
                     <button
@@ -395,8 +396,7 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
                   {!isUser && (
                     <div className="flex items-center justify-between border-b border-white/[0.06] pb-1.5 mb-2 text-[11px]">
                       <span className="font-bold text-indigo-300 flex items-center gap-1.5">
-                        <span>🤖</span>
-                        <span>Trade Bro</span>
+                        <span>Your Trade Bro</span>
                       </span>
                       {msg.metadata?.symbols && msg.metadata.symbols.length > 0 && (
                         <div className="flex gap-1">
@@ -443,7 +443,7 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-400 [animation-delay:0.2s]" />
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-400 [animation-delay:0.4s]" />
                 </div>
-                <span>Trade Bro is evaluating order flow & 10/10 checklist...</span>
+                <span>Your Trade Bro is evaluating order flow & confluence criteria...</span>
               </div>
             </div>
           </div>
@@ -460,7 +460,7 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
             "Review BTC Long setup",
             "Talk me out of FOMO",
             "Where is 4H invalidation?",
-            "Is this setup 9/10?",
+            "Is this setup high confluence?",
           ].map((prompt) => (
             <button
               key={prompt}
@@ -496,7 +496,7 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
               placeholder={
                 profile?.onboardingCompleted
                   ? "Discuss your setup, levels, or feelings (e.g., 'Longing ETH at $1870 with stop at $1845')..."
-                  : "Answer Trade Bro's discovery question or describe your style..."
+                  : "Answer Your Trade Bro's discovery question or describe your style..."
               }
               rows={1}
               className="w-full resize-none rounded-xl border border-white/[0.1] bg-slate-950/70 px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:border-indigo-400/80 focus:outline-none focus:ring-1 focus:ring-indigo-400/80 transition"
@@ -514,7 +514,7 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
         </form>
         <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-500 px-1">
           <span>Press Enter to send, Shift+Enter for new line</span>
-          <span>⚠️ Soundboard only. Capital protection & risk management are your responsibility.</span>
+          <span>Soundboard only. Capital protection & risk management are your responsibility.</span>
         </div>
       </div>
 
@@ -524,8 +524,7 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
           <div className="w-full max-w-2xl rounded-2xl border border-white/[0.1] bg-slate-900 p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 mb-4">
               <div className="flex items-center gap-2">
-                <span className="text-xl">🎯</span>
-                <h3 className="text-base font-bold text-white">The 10/10 Trade Setup Rubric</h3>
+                <h3 className="text-base font-bold text-white">Trade Setup Rubric</h3>
               </div>
               <button
                 onClick={() => setShowRubricModal(false)}
@@ -592,7 +591,6 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
           <div className="w-full max-w-lg rounded-2xl border border-white/[0.1] bg-slate-900 p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 mb-4">
               <div className="flex items-center gap-2">
-                <span className="text-xl">🧬</span>
                 <h3 className="text-base font-bold text-white">Your Calibrated Trader DNA</h3>
               </div>
               <button onClick={() => setShowDnaModal(false)} className="text-slate-400 hover:text-white transition">

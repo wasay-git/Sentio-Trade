@@ -33,7 +33,7 @@ import type {
 
 const TABS = [
   { id: "radar", label: "Market Radar" },
-  { id: "copilot", label: "Trade Bro AI" },
+  { id: "copilot", label: "Your Trade Bro" },
   { id: "journal", label: "Trade Journal" },
   { id: "rules", label: "Rule Manager" },
   { id: "alerts", label: "Alert Inbox" },
@@ -462,7 +462,6 @@ export default function Dashboard() {
                   : "border-transparent text-slate-500 hover:bg-white/[0.02] hover:text-white"
               }`}
             >
-              {tab.id === "copilot" && <span className="mr-1.5 text-base">🤖</span>}
               <span>{tab.label}</span>
               {tab.id === "copilot" && (
                 <span className="ml-2 rounded bg-indigo-500/20 border border-indigo-400/30 px-1.5 py-0.2 text-[10px] font-bold text-indigo-300">
