@@ -28,12 +28,16 @@ export function JournalPanel({ user }: JournalPanelProps) {
   const loadJournalData = useCallback(async () => {
     try {
       setIsLoading(true);
-      const [entriesData, statsData] = await Promise.all([
+      const [entriesRes, statsRes] = await Promise.allSettled([
         api.getJournalEntries({ userId: user?.id }),
         api.getJournalStats(user?.id),
       ]);
-      setEntries(entriesData || []);
-      setStats(statsData);
+      if (entriesRes.status === "fulfilled") {
+        setEntries(entriesRes.value || []);
+      }
+      if (statsRes.status === "fulfilled") {
+        setStats(statsRes.value);
+      }
     } catch (err) {
       console.error("[JournalPanel] Failed to load data:", err);
     } finally {

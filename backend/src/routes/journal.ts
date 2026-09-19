@@ -23,14 +23,16 @@ function getUserId(req: Request): string {
 }
 
 async function ensureUserExists(userId: string): Promise<void> {
-  try {
-    await query(
-      `INSERT INTO users (id, email, password_hash, tier)
-       VALUES ($1, 'demo@sentio.trade', 'demo_hash', 'STRATEGIST')
-       ON CONFLICT (id) DO NOTHING`,
-      [userId]
-    );
-  } catch {}
+  if (userId === DEMO_USER_ID) {
+    try {
+      await query(
+        `INSERT INTO users (id, email, password_hash, tier)
+         VALUES ($1, 'demo@sentio.trade', 'demo_hash', 'STRATEGIST')
+         ON CONFLICT (id) DO NOTHING`,
+        [userId]
+      );
+    } catch {}
+  }
 }
 
 /**

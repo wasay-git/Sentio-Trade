@@ -4,8 +4,10 @@ import { config } from './index.js';
 const poolConfig: PoolConfig = {
   connectionString: config.database.connectionString,
   max: 20,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,
+  idleTimeoutMillis: 10000,
+  connectionTimeoutMillis: 10000,
+  keepAlive: true,
+  keepAliveInitialDelayMillis: 10000,
   ssl: config.database.host !== 'localhost' && config.database.host !== '127.0.0.1'
     ? { rejectUnauthorized: false }
     : false,
@@ -18,12 +20,22 @@ pool.on('error', (err) => {
 });
 
 export async function query<T = any>(text: string, params?: any[]): Promise<T[]> {
-  const client = await pool.connect();
   try {
-    const result = await client.query(text, params);
+    const result = await pool.query(text, params);
     return result.rows as T[];
-  } finally {
-    client.release();
+  } catch (err: any) {
+    const isConnError =
+      err.message?.includes('Connection terminated') ||
+      err.message?.includes('timeout') ||
+      err.code === 'ECONNRESET' ||
+      err.code === '57P01';
+
+    if (isConnError) {
+      console.warn('[DB] Transient connection drop detected, retrying query once...', err.message);
+      const retryResult = await pool.query(text, params);
+      return retryResult.rows as T[];
+    }
+    throw err;
   }
 }
 
