@@ -127,67 +127,29 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
     }
   };
 
-  // Helper to format markdown-like text
+  // Helper to format clean text without any markdown symbols (no ###, no **)
   const renderFormattedText = (content: string) => {
-    // Split by lines
-    const lines = content.split("\n");
+    const cleaned = content
+      .replace(/^#{1,6}\s+/gm, "")
+      .replace(/\*\*(.*?)\*\*/g, "$1")
+      .replace(/__(.*?)__/g, "$1")
+      .replace(/(^|[^\*])\*([^\*]+)\*([^\*]|$)/g, "$1$2$3")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/\[SETUP_SCORE:\s*[\d\.]+\s*\/\s*10\]/gi, "")
+      .trim();
+
+    const lines = cleaned.split("\n");
     return lines.map((line, idx) => {
-      // Setup Score tag removal for clean presentation
-      const cleanLine = line.replace(/\[SETUP_SCORE:\s*[\d\.]+\s*\/\s*10\]/gi, "").trim();
+      const cleanLine = line.trim();
       if (!cleanLine && idx < lines.length - 1) {
-        return <div key={idx} className="h-2" />;
-      }
-
-      // Blockquote
-      if (cleanLine.startsWith(">")) {
-        return (
-          <div
-            key={idx}
-            className="my-1.5 border-l-2 border-indigo-400/80 bg-indigo-500/[0.06] py-1.5 pl-3 pr-2 text-xs italic text-indigo-200/90 rounded-r"
-          >
-            {cleanLine.replace(/^>\s*/, "")}
-          </div>
-        );
-      }
-
-      // Bullet points
-      if (cleanLine.startsWith("•") || cleanLine.startsWith("-")) {
-        return (
-          <div key={idx} className="my-0.5 flex items-start gap-2 text-sm text-slate-200">
-            <span className="text-indigo-400 font-bold">•</span>
-            <span>{formatBoldSegments(cleanLine.replace(/^[•\-]\s*/, ""))}</span>
-          </div>
-        );
-      }
-
-      // Headers
-      if (cleanLine.startsWith("###")) {
-        return (
-          <h4 key={idx} className="mt-3 mb-1 text-xs font-bold uppercase tracking-wider text-indigo-300">
-            {cleanLine.replace(/^###\s*/, "")}
-          </h4>
-        );
+        return <div key={idx} className="h-1.5" />;
       }
 
       return (
         <p key={idx} className="text-sm leading-relaxed text-slate-200 my-0.5">
-          {formatBoldSegments(cleanLine)}
+          {cleanLine}
         </p>
       );
-    });
-  };
-
-  const formatBoldSegments = (text: string) => {
-    const parts = text.split(/(\*\*.*?\*\*)/g);
-    return parts.map((part, i) => {
-      if (part.startsWith("**") && part.endsWith("**")) {
-        return (
-          <strong key={i} className="font-bold text-white">
-            {part.slice(2, -2)}
-          </strong>
-        );
-      }
-      return part;
     });
   };
 

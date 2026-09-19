@@ -238,12 +238,13 @@ export class CopilotService {
   ): Promise<CopilotMessage> {
     const uid = this.normalizeUserId(userId);
     await this.ensureUserExists(uid);
+    const cleanedContent = role === 'assistant' ? this.sanitizeResponse(content) : content;
     try {
       const res = await queryOne<any>(
         `INSERT INTO copilot_messages (user_id, role, content, metadata)
          VALUES ($1, $2, $3, $4)
          RETURNING *`,
-        [uid, role, content, JSON.stringify(metadata)]
+        [uid, role, cleanedContent, JSON.stringify(metadata)]
       );
       return {
         id: res.id,
@@ -255,7 +256,7 @@ export class CopilotService {
       };
     } catch (err: any) {
       console.error('[CopilotService] saveMessage error:', err.message);
-      return { userId: uid, role, content, metadata, createdAt: new Date().toISOString() };
+      return { userId: uid, role, content: cleanedContent, metadata, createdAt: new Date().toISOString() };
     }
   }
 
@@ -447,6 +448,7 @@ You are speaking with a new trader on your desk to discover their trader persona
 Talk like an authentic crypto desk peer: direct, calm, protective, straight to the point.
 NEVER flatter or praise the user (no "Excellent choice!", "Great idea!", etc.).
 Keep it brief (1 to 3 short sentences max) so the user speaks more.
+NEVER use markdown syntax (no **bold**, no ### headers, no backticks). Plain natural text only.
 ${promptInstruction}`;
 
     const replyText = await this.generateOpenAIResponse([
@@ -651,7 +653,10 @@ ${promptInstruction}`;
 
     const journalContext = await this.getUserJournalContext(userId);
     const rulesContext = await this.getUserActiveRulesContext(userId);
-    const knowledgeChunks = await ragKnowledgeService.searchTradingKnowledge(userText, 2);
+    const needsVectorSearch = this.shouldVectorize(userText);
+    const knowledgeChunks = needsVectorSearch
+      ? await ragKnowledgeService.searchTradingKnowledge(userText, 2)
+      : [];
     const knowledgeContext = knowledgeChunks.length > 0
       ? `\n=== RETRIEVED EXPERT TRADING PLAYBOOK (pgvector RAG) ===\n${knowledgeChunks.map((k) => `• [${k.category}] ${k.title}: ${k.content}`).join('\n')}\n`
       : '';
@@ -663,11 +668,13 @@ You are talking to a fellow trader on your desk in real time.
 1. SPEAK LESS, LET THE TRADER SPEAK MORE:
    - Keep your responses short, concise, and punchy (1 to 3 short sentences max).
    - NEVER write essays, lectures, or numbered lists.
-   - Ask ONE pointed question or challenge ONE assumption at a time so the trader drives the conversation.
+   - Do NOT interrogate the trader on every single turn.
+   - If the trader's plan is already clean, logical, and has clear risk/invalidation, accept and validate it realistically (e.g., "Risk is defined and levels make sense. Let it play out and stick to your stop.").
+   - Challenge or ask a pointed question only when there is a real blind spot, missing invalidation, or emotional tilt.
 
-2. ZERO SYCOPHANCY (DO NOT FLATTER):
-   - NEVER open with fake praise or validation ("Excellent choice", "Great setup", "Love that idea", "Smart thinking"). 
-   - Jump straight to the chart reality, the risk, or the question.
+2. REALISTIC & GROUNDED (NO SYCOPHANCY, NO ARTIFICIAL RESISTANCE):
+   - NEVER flatter with fake praise ("Great question", "Excellent idea", "Smart thinking").
+   - If they are vague or reckless, point out the risk directly. If they are right and disciplined, acknowledge the clarity calmly.
 
 3. NO ARBITRARY RATINGS OR HARDCODED PILLARS:
    - NEVER rate setups with "9/10", "10/10", or any score out of 10.
@@ -678,6 +685,11 @@ You are talking to a fellow trader on your desk in real time.
    - Keep conversation strictly on markets, trading execution, setups, and trader mindset/discipline.
    - If the trader shows signs of tilt, revenge trading, or anger after losses, firmly tell them to step away and protect capital.
    - If off-topic, deflect briefly back to charts.
+
+5. ZERO MARKDOWN SYNTAX (STRICT):
+   - NEVER use markdown formatting or symbols.
+   - Absolutely NO asterisks for bolding (do NOT write **text**), NO hashes for headers (do NOT write ### or ##), NO backticks, and NO bullet dashes.
+   - Output clean, natural conversational text only, exactly how a trader writes on Slack or Discord.
 
 === RETRIEVED TRADER CONTEXT (RAG) ===
 • Style: ${profile.tradingStyle} | Preferred Timeframes: ${profile.preferredTimeframes.join(', ') || '15m / 1h'} | Risk: ${profile.riskTolerance}
@@ -920,6 +932,57 @@ Only output the JSON object, nothing else.`;
       t.includes('fomo') || t.includes('revenge') || t.includes('mistake'),
     ];
     return matches.filter(Boolean).length >= 2;
+  }
+
+  /**
+   * Sanitizes all output text to guarantee zero markdown artifacts (no ###, ##, **, *).
+   */
+  public sanitizeResponse(text: string): string {
+    return text
+      .replace(/^#{1,6}\s+/gm, '')
+      .replace(/\*\*(.*?)\*\*/g, '$1')
+      .replace(/__(.*?)__/g, '$1')
+      .replace(/(^|[^\*])\*([^\*]+)\*([^\*]|$)/g, '$1$2$3')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/```[\s\S]*?```/g, '')
+      .trim();
+  }
+
+  /**
+   * Selective Gating for Vectorization:
+   * Decides if a message actually warrants an embedding vector search (<=>).
+   * Skips casual greetings, short conversational nods ("ok", "got it"), and off-topic chat.
+   */
+  private shouldVectorize(text: string): boolean {
+    const trimmed = text.trim();
+    if (trimmed.length < 5) return false;
+
+    // Skip casual greetings
+    if (this.checkGreeting(trimmed)) return false;
+
+    // Skip off-topic chatter
+    if (this.checkOffTopic(trimmed)) return false;
+
+    // Skip short conversational acknowledgments
+    const isShortAck = /^(ok|okay|got it|sounds good|cool|sure|right|understood|yeah|yep|thanks|thx|nice|bet|true|will do|makes sense)\b/i.test(trimmed);
+    if (isShortAck && trimmed.split(/\s+/).length <= 4) return false;
+
+    // Always vectorize if crypto tickers are identified
+    if (this.extractSymbols(trimmed).length > 0) return true;
+
+    // Always vectorize if psychological tilt or FOMO is mentioned
+    if (this.checkFomoOrTilt(trimmed)) return true;
+
+    // Always vectorize if trading terminology, price levels, or execution concepts are mentioned
+    const tradingPatterns = [
+      /\b(long|short|entry|stop|sl|tp|target|invalidation|risk|reward|r:r|rr|size|units|leverage)\b/i,
+      /\b(level|support|resistance|breakout|sweep|liquidity|fvg|imbalance|order\s*block|breaker|poc|vah|val|structure|choch|bos|trend|pullback)\b/i,
+      /\b(rsi|ema|sma|macd|divergence|delta|cvd|volume|vwap)\b/i,
+      /\b(scalp|swing|day\s*trade|setup|confluence|thesis|bias|edge|expectancy)\b/i,
+      /\$\s*\d+[\d,]*/,
+    ];
+
+    return tradingPatterns.some((pattern) => pattern.test(trimmed));
   }
 }
 
