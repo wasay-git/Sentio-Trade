@@ -121,6 +121,11 @@ export const api = {
       method: 'DELETE',
     }),
 
+  getCopilotKlines: (symbol: string, interval = '15m', limit = 100) =>
+    request<{ time: number; open: number; high: number; low: number; close: number; volume: number }[]>(
+      `/copilot/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`
+    ),
+
   // Trading Journal & Analytics
   getJournalEntries: (params?: { symbol?: string; outcome?: string; userId?: string }) => {
     const queryParts: string[] = [];

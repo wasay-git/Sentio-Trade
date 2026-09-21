@@ -144,6 +144,21 @@ export interface TraderProfile {
   updatedAt?: string;
 }
 
+export interface ChartKeyLevel {
+  price: number;
+  label: string;
+  type: 'STOP_LOSS' | 'TARGET' | 'SWEEP_LEVEL' | 'SUPPORT' | 'RESISTANCE' | 'ENTRY';
+  color?: string;
+}
+
+export interface ChartAnalysisData {
+  symbol: string;
+  timeframe?: string;
+  bias?: 'BULLISH' | 'BEARISH' | 'NEUTRAL';
+  keyLevels: ChartKeyLevel[];
+  summary?: string;
+}
+
 export interface CopilotMessage {
   id?: string;
   userId: string;
@@ -164,6 +179,7 @@ export interface CopilotMessage {
     isGreeting?: boolean;
     isOffTopic?: boolean;
     isFomoIntervention?: boolean;
+    chartAnalysis?: ChartAnalysisData;
   };
   createdAt?: string;
 }

@@ -7,6 +7,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { api } from "@/lib/api";
+import { TradeBroChartCard } from "./TradeBroChartCard";
 import type { TraderProfile, CopilotMessage, LiveAssetState } from "@/lib/types";
 
 interface TradeBroPanelProps {
@@ -324,6 +325,13 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
 
                   {/* Message Content */}
                   <div>{renderFormattedText(msg.content)}</div>
+
+                  {/* Interactive Chart Card with Trade Bro's marked levels */}
+                  {!isUser && msg.metadata?.chartAnalysis && (
+                    <div className="mt-3">
+                      <TradeBroChartCard analysis={msg.metadata.chartAnalysis} />
+                    </div>
+                  )}
 
                   {/* Timestamp */}
                   <div

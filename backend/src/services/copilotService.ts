@@ -30,6 +30,21 @@ export interface TraderProfile {
 
 export type SetupRating = '10/10_GOD_TIER' | '9/10_PRIME' | '7/10_DECENT' | '5/10_MEDIOCRE' | 'SUB_5_FOMO_TRAP';
 
+export interface ChartKeyLevel {
+  price: number;
+  label: string;
+  type: 'STOP_LOSS' | 'TARGET' | 'SWEEP_LEVEL' | 'SUPPORT' | 'RESISTANCE' | 'ENTRY';
+  color?: string;
+}
+
+export interface ChartAnalysisData {
+  symbol: string;
+  timeframe?: string;
+  bias?: 'BULLISH' | 'BEARISH' | 'NEUTRAL';
+  keyLevels: ChartKeyLevel[];
+  summary?: string;
+}
+
 export interface CopilotMessage {
   id?: string;
   userId: string;
@@ -50,6 +65,7 @@ export interface CopilotMessage {
     isGreeting?: boolean;
     isOffTopic?: boolean;
     isFomoIntervention?: boolean;
+    chartAnalysis?: ChartAnalysisData;
   };
   createdAt?: string;
 }
@@ -329,35 +345,48 @@ export class CopilotService {
 
     for (const sym of symbols) {
       const liveTick: MarketTick | undefined = marketService?.getLatestTick(sym);
-      if (liveTick) {
-        const tf: any = liveTick.timeframes?.['15m'] || liveTick.timeframes?.['1m'] || {};
-        const rsi15m = tf.rsi14 ? tf.rsi14.toFixed(1) : (liveTick.rsi14 ? liveTick.rsi14.toFixed(1) : 'N/A');
-        const ema20 = tf.ema20 ? `$${tf.ema20.toFixed(2)}` : 'N/A';
-        const ema50 = tf.ema50 ? `$${tf.ema50.toFixed(2)}` : 'N/A';
-        const control = tf.buyerSellerControl || liveTick.buyerSellerControl || 'NEUTRAL';
-        const volSurge = tf.volume || `${(liveTick.volume || 1).toFixed(1)}x`;
+      let high24h: number | null = null;
+      let low24h: number | null = null;
+      let change24h: number | null = null;
+      let lastPrice: number = liveTick?.price || 0;
 
-        snapshots.push(
-          `• ${sym}: Live Price $${liveTick.price.toLocaleString('en-US', { minimumFractionDigits: 2 })} | 15m RSI: ${rsi15m} | EMA20: ${ema20} | EMA50: ${ema50} | Order Control: ${control} | Volume Surge: ${volSurge}`
-        );
-      } else {
-        // Fetch quick Binance REST quote if not in live local socket subscription
-        try {
-          const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${sym}`);
-          if (res.ok) {
-            const data: any = await res.json();
-            snapshots.push(
-              `• ${sym}: Live Price $${parseFloat(data.lastPrice).toLocaleString()} | 24h Change: ${parseFloat(data.priceChangePercent).toFixed(2)}% | 24h High: $${parseFloat(data.highPrice).toLocaleString()} | 24h Low: $${parseFloat(data.lowPrice).toLocaleString()}`
-            );
-          }
-        } catch {
-          // ignore external fetch failures
+      // Fetch 24h ticker for exact high/low liquidity levels
+      try {
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${sym}`);
+        if (res.ok) {
+          const data: any = await res.json();
+          high24h = parseFloat(data.highPrice);
+          low24h = parseFloat(data.lowPrice);
+          change24h = parseFloat(data.priceChangePercent);
+          if (!lastPrice) lastPrice = parseFloat(data.lastPrice);
         }
+      } catch {
+        // ignore external fetch failures
       }
+
+      const tf: any = liveTick?.timeframes?.['15m'] || liveTick?.timeframes?.['1m'] || {};
+      const rsi15m = tf.rsi14 ? tf.rsi14.toFixed(1) : (liveTick?.rsi14 ? liveTick.rsi14.toFixed(1) : 'N/A');
+      const ema20 = tf.ema20 ? `$${tf.ema20.toFixed(2)}` : 'N/A';
+      const ema50 = tf.ema50 ? `$${tf.ema50.toFixed(2)}` : 'N/A';
+      const control = tf.buyerSellerControl || liveTick?.buyerSellerControl || 'NEUTRAL';
+      const volSurge = tf.volume || `${(liveTick?.volume || 1).toFixed(1)}x`;
+
+      let structuralInfo = '';
+      if (high24h && low24h && lastPrice) {
+        const distHigh = (high24h - lastPrice).toFixed(2);
+        const pctHigh = (((high24h - lastPrice) / lastPrice) * 100).toFixed(2);
+        const distLow = (lastPrice - low24h).toFixed(2);
+        const pctLow = (((lastPrice - low24h) / lastPrice) * 100).toFixed(2);
+        structuralInfo = ` | 24h High (Buy-Side Liquidity Pool): $${high24h.toLocaleString()} (+$${distHigh} / +${pctHigh}%) | 24h Low (Sell-Side Liquidity Pool): $${low24h.toLocaleString()} (-$${distLow} / -${pctLow}%) | 24h Change: ${change24h?.toFixed(2)}%`;
+      }
+
+      snapshots.push(
+        `• ${sym}: Live Price $${lastPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}${structuralInfo} | 15m RSI: ${rsi15m} | EMA20: ${ema20} | EMA50: ${ema50} | Order Control: ${control} | Volume Surge: ${volSurge}`
+      );
     }
 
     if (snapshots.length === 0) return '';
-    return `\n[LIVE SENTIO MARKET FEED SNAPSHOT]:\n${snapshots.join('\n')}\n`;
+    return `\n[LIVE SENTIO MARKET FEED & STRUCTURE SNAPSHOT]:\n${snapshots.join('\n')}\n`;
   }
 
   /**
@@ -576,6 +605,55 @@ ${promptInstruction}`;
           },
         },
       },
+      {
+        type: 'function',
+        function: {
+          name: 'mark_chart_and_analyze',
+          description: 'Plot and mark key structural levels (Stop Loss, Take Profit, Liquidity Sweep pool, Key Resistance/Support, Entry) directly onto the interactive candlestick chart for the trader.',
+          parameters: {
+            type: 'object',
+            properties: {
+              symbol: {
+                type: 'string',
+                description: 'The cryptocurrency ticker, e.g. BTCUSDT, ETHUSDT, SOLUSDT.',
+              },
+              timeframe: {
+                type: 'string',
+                enum: ['5m', '15m', '1h', '4h', '1d'],
+                description: 'The relevant chart timeframe for this structural setup, default 15m.',
+              },
+              bias: {
+                type: 'string',
+                enum: ['BULLISH', 'BEARISH', 'NEUTRAL'],
+                description: 'Structural market bias for this setup.',
+              },
+              keyLevels: {
+                type: 'array',
+                description: 'Key horizontal price levels to plot on the chart.',
+                items: {
+                  type: 'object',
+                  properties: {
+                    price: { type: 'number', description: 'Exact price value' },
+                    label: { type: 'string', description: 'Brief label (e.g. Stop Loss, Take Profit, Sweep High, 1H Support)' },
+                    type: {
+                      type: 'string',
+                      enum: ['STOP_LOSS', 'TARGET', 'SWEEP_LEVEL', 'SUPPORT', 'RESISTANCE', 'ENTRY'],
+                      description: 'Type of level for visual styling',
+                    },
+                    color: { type: 'string', description: 'Hex color code (e.g. #ef4444 for stop, #10b981 for target, #f59e0b for sweep)' },
+                  },
+                  required: ['price', 'label', 'type'],
+                },
+              },
+              summary: {
+                type: 'string',
+                description: 'One crisp sentence explaining the structural reasoning of these marked levels.',
+              },
+            },
+            required: ['symbol', 'keyLevels'],
+          },
+        },
+      },
     ];
   }
 
@@ -626,6 +704,20 @@ ${promptInstruction}`;
         return JSON.stringify(
           results.map((r) => ({ category: r.category, title: r.title, content: r.content }))
         );
+      }
+
+      if (name === 'mark_chart_and_analyze') {
+        const sym = (args.symbol || 'BTCUSDT').toUpperCase().replace(/[\/\s]/g, '');
+        const levels = Array.isArray(args.keyLevels) ? args.keyLevels : [];
+        return JSON.stringify({
+          status: 'chart_marked_successfully',
+          symbol: sym,
+          timeframe: args.timeframe || '15m',
+          bias: args.bias || 'NEUTRAL',
+          levelCount: levels.length,
+          levels: levels.map((l: any) => `${l.label}: $${l.price}`),
+          summary: args.summary || '',
+        });
       }
 
       return JSON.stringify({ status: 'tool_not_found' });
@@ -691,10 +783,16 @@ You are talking to a fellow trader on your desk in real time.
    - Absolutely NO asterisks for bolding (do NOT write **text**), NO hashes for headers (do NOT write ### or ##), NO backticks, and NO bullet dashes.
    - Output clean, natural conversational text only, exactly how a trader writes on Slack or Discord.
 
+6. PROACTIVE STRUCTURAL ANALYSIS & CHART PLOTTING:
+   - When a trader discusses a trade setup, asks about key levels, or considers an entry/stop/target on a coin, call the mark_chart_and_analyze tool to visually plot the levels on their chart.
+   - Always include the Structural Invalidation/Stop Loss (red #ef4444), Take Profit Target (green #10b981), and resting Liquidity Sweep / Key Level (amber #f59e0b).
+   - Reason like a senior analyst: Explain the structural reality (HTF trend, 24h high/low liquidity pools, whether entering at current price has edge or is catching a falling knife/fading momentum without a trigger).
+   - Give an actionable If-Then desk trigger (e.g. "Wait for the wick through $85,500 to close back inside before pulling the trigger.").
+
 === RETRIEVED TRADER CONTEXT (RAG) ===
-• Style: ${profile.tradingStyle} | Preferred Timeframes: ${profile.preferredTimeframes.join(', ') || '15m / 1h'} | Risk: ${profile.riskTolerance}
-• Known Pitfalls: ${profile.psychologicalPitfalls.join(', ') || 'Chasing green candles, revenge trading'}
-• Desk Focus: ${profile.checklistPriorities.join(', ') || 'Defined Invalidation, Confluence'}
+• Style: ${profile?.tradingStyle || 'Discretionary'} | Preferred Timeframes: ${profile?.preferredTimeframes?.join(', ') || '15m / 1h'} | Risk: ${profile?.riskTolerance || 'Moderate'}
+• Known Pitfalls: ${profile?.psychologicalPitfalls?.join(', ') || 'Chasing green candles, revenge trading'}
+• Desk Focus: ${profile?.checklistPriorities?.join(', ') || 'Defined Invalidation, Confluence'}
 ${journalContext}
 ${rulesContext}
 ${knowledgeContext}
@@ -707,13 +805,14 @@ ${marketSnapshot}
       { role: 'user', content: userText },
     ];
 
-    const replyText = await this.generateOpenAIResponseWithTools(messagesForOpenAI, userId);
+    const { replyText, chartAnalysis } = await this.generateOpenAIResponseWithTools(messagesForOpenAI, userId);
 
     const reply = await this.saveMessage(userId, 'assistant', replyText, {
       symbols,
       isGreeting,
       isOffTopic,
       isFomoIntervention: isFomoOrTilt,
+      chartAnalysis,
     });
 
     return reply;
@@ -725,12 +824,13 @@ ${marketSnapshot}
   private async generateOpenAIResponseWithTools(
     messages: { role: 'system' | 'user' | 'assistant' | 'tool'; content: string; tool_call_id?: string; name?: string }[],
     userId: string
-  ): Promise<string> {
+  ): Promise<{ replyText: string; chartAnalysis?: ChartAnalysisData }> {
     if (!this.openai) {
-      return this.generateSimulatedTradeBroResponse(messages as any);
+      return { replyText: this.generateSimulatedTradeBroResponse(messages as any) };
     }
 
     const tools = this.getAvailableTools();
+    let detectedChartAnalysis: ChartAnalysisData | undefined;
 
     try {
       const firstResponse = await this.openai.chat.completions.create({
@@ -743,7 +843,7 @@ ${marketSnapshot}
       });
 
       const choice = firstResponse.choices[0];
-      if (!choice) return "Where is your invalidation on this setup?";
+      if (!choice) return { replyText: "Where is your invalidation on this setup?" };
 
       // If the model called tools, execute them and make second call
       if (choice.message.tool_calls && choice.message.tool_calls.length > 0) {
@@ -756,6 +856,16 @@ ${marketSnapshot}
             try {
               fnArgs = JSON.parse((toolCall as any).function.arguments);
             } catch {}
+
+            if (fnName === 'mark_chart_and_analyze') {
+              detectedChartAnalysis = {
+                symbol: (fnArgs.symbol || 'BTCUSDT').toUpperCase().replace(/[\/\s]/g, ''),
+                timeframe: fnArgs.timeframe || '15m',
+                bias: fnArgs.bias || 'NEUTRAL',
+                keyLevels: Array.isArray(fnArgs.keyLevels) ? fnArgs.keyLevels : [],
+                summary: fnArgs.summary || '',
+              };
+            }
 
             const toolResult = await this.executeToolCall(fnName, fnArgs, userId);
             conversationWithTools.push({
@@ -773,13 +883,17 @@ ${marketSnapshot}
           max_tokens: 350,
         });
 
-        return secondResponse.choices[0]?.message?.content || "Where is your invalidation on this setup?";
+        const reply = secondResponse.choices[0]?.message?.content || "Where is your invalidation on this setup?";
+        return { replyText: reply, chartAnalysis: detectedChartAnalysis };
       }
 
-      return choice.message.content || "Where is your invalidation on this setup?";
+      return {
+        replyText: choice.message.content || "Where is your invalidation on this setup?",
+        chartAnalysis: detectedChartAnalysis,
+      };
     } catch (err: any) {
       console.error('[CopilotService] OpenAI API error:', err.message);
-      return this.generateSimulatedTradeBroResponse(messages as any);
+      return { replyText: this.generateSimulatedTradeBroResponse(messages as any) };
     }
   }
 
