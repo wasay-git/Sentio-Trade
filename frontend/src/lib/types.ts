@@ -147,7 +147,25 @@ export interface TraderProfile {
 export interface ChartKeyLevel {
   price: number;
   label: string;
-  type: 'STOP_LOSS' | 'TARGET' | 'SWEEP_LEVEL' | 'SUPPORT' | 'RESISTANCE' | 'ENTRY';
+  type:
+    | 'STOP_LOSS'
+    | 'TARGET'
+    | 'SWEEP_LEVEL'
+    | 'SUPPORT'
+    | 'RESISTANCE'
+    | 'ENTRY'
+    | 'ABCD_POINT_A'
+    | 'ABCD_POINT_B'
+    | 'ABCD_POINT_C'
+    | 'ABCD_POINT_D'
+    | 'FVG_TOP'
+    | 'FVG_BOTTOM'
+    | 'LOCAL_SUPPORT'
+    | 'LOCAL_RESISTANCE'
+    | 'FIBONACCI'
+    | 'GOLDEN_POCKET'
+    | 'LIQUIDITY_BSL'
+    | 'LIQUIDITY_SSL';
   color?: string;
 }
 

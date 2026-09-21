@@ -83,6 +83,25 @@ export function TradeBroChartCard({ analysis }: TradeBroChartCardProps) {
       borderVisible: false,
       wickUpColor: "#10b981",
       wickDownColor: "#f43f5e",
+      autoscaleInfoProvider: (original: any) => {
+        const res = original();
+        if (!res || !analysis.keyLevels || analysis.keyLevels.length === 0) return res;
+        let minPrice = res.priceRange.minValue;
+        let maxPrice = res.priceRange.maxValue;
+        for (const lvl of analysis.keyLevels) {
+          if (typeof lvl.price === "number" && !isNaN(lvl.price) && lvl.price > 0) {
+            minPrice = Math.min(minPrice, lvl.price);
+            maxPrice = Math.max(maxPrice, lvl.price);
+          }
+        }
+        const padding = (maxPrice - minPrice) * 0.05;
+        return {
+          priceRange: {
+            minValue: minPrice - padding,
+            maxValue: maxPrice + padding,
+          },
+        };
+      },
     });
 
     seriesRef.current = candleSeries;
@@ -160,12 +179,30 @@ export function TradeBroChartCard({ analysis }: TradeBroChartCardProps) {
         return "#10b981";
       case "SWEEP_LEVEL":
         return "#f59e0b";
+      case "LOCAL_SUPPORT":
       case "SUPPORT":
         return "#06b6d4";
+      case "LOCAL_RESISTANCE":
       case "RESISTANCE":
-        return "#a855f7";
+        return "#f43f5e";
       case "ENTRY":
-        return "#3b82f6";
+        return "#6366f1";
+      case "ABCD_POINT_A":
+      case "ABCD_POINT_B":
+      case "ABCD_POINT_C":
+        return "#0ea5e9";
+      case "ABCD_POINT_D":
+        return "#10b981";
+      case "FVG_TOP":
+      case "FVG_BOTTOM":
+        return "#a855f7";
+      case "GOLDEN_POCKET":
+        return "#eab308";
+      case "FIBONACCI":
+        return "#06b6d4";
+      case "LIQUIDITY_BSL":
+      case "LIQUIDITY_SSL":
+        return "#f59e0b";
       default:
         return "#94a3b8";
     }

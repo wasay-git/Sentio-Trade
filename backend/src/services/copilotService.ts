@@ -12,6 +12,7 @@ import { config } from '../config/index.js';
 import { query, queryOne } from '../config/database.js';
 import { MarketDataService } from './marketData.js';
 import { ragKnowledgeService } from './ragKnowledgeService.js';
+import { technicalAnalysisService } from './technicalAnalysisService.js';
 import type { MarketTick } from '../types/index.js';
 
 export interface TraderProfile {
@@ -33,7 +34,25 @@ export type SetupRating = '10/10_GOD_TIER' | '9/10_PRIME' | '7/10_DECENT' | '5/1
 export interface ChartKeyLevel {
   price: number;
   label: string;
-  type: 'STOP_LOSS' | 'TARGET' | 'SWEEP_LEVEL' | 'SUPPORT' | 'RESISTANCE' | 'ENTRY';
+  type:
+    | 'STOP_LOSS'
+    | 'TARGET'
+    | 'SWEEP_LEVEL'
+    | 'SUPPORT'
+    | 'RESISTANCE'
+    | 'ENTRY'
+    | 'ABCD_POINT_A'
+    | 'ABCD_POINT_B'
+    | 'ABCD_POINT_C'
+    | 'ABCD_POINT_D'
+    | 'FVG_TOP'
+    | 'FVG_BOTTOM'
+    | 'LOCAL_SUPPORT'
+    | 'LOCAL_RESISTANCE'
+    | 'FIBONACCI'
+    | 'GOLDEN_POCKET'
+    | 'LIQUIDITY_BSL'
+    | 'LIQUIDITY_SSL';
   color?: string;
 }
 
@@ -383,6 +402,14 @@ export class CopilotService {
       snapshots.push(
         `• ${sym}: Live Price $${lastPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}${structuralInfo} | 15m RSI: ${rsi15m} | EMA20: ${ema20} | EMA50: ${ema50} | Order Control: ${control} | Volume Surge: ${volSurge}`
       );
+
+      // Algorithmic Live Chart Technical Analysis (Pivots, FVGs, ABCD Harmonics)
+      try {
+        const tech = await technicalAnalysisService.getLiveChartAnalysis(sym, '15m');
+        snapshots.push(`\n[REAL-TIME LIVE CHART PATTERNS & SWING STRUCTURE FOR ${sym} (15m)]:\n${tech.summaryText}`);
+      } catch (err: any) {
+        console.warn(`[CopilotService] getLiveChartAnalysis warning for ${sym}:`, err.message);
+      }
     }
 
     if (snapshots.length === 0) return '';
@@ -397,9 +424,26 @@ export class CopilotService {
     const uid = this.normalizeUserId(userId);
     await this.ensureUserExists(uid);
     const profile = await this.getProfile(uid);
-    const symbols = this.extractSymbols(userText);
-    const marketSnapshot = await this.getMarketDataSnapshot(symbols);
     const history = await this.getMessages(uid, 20);
+
+    // Extract symbols mentioned directly, or inherit active symbol from recent conversation history
+    let symbols = this.extractSymbols(userText);
+    if (symbols.length === 0) {
+      for (let i = history.length - 1; i >= 0; i--) {
+        const histMsg = history[i];
+        if (histMsg.metadata?.symbols && histMsg.metadata.symbols.length > 0) {
+          symbols = histMsg.metadata.symbols;
+          break;
+        }
+        const histFound = this.extractSymbols(histMsg.content);
+        if (histFound.length > 0) {
+          symbols = histFound;
+          break;
+        }
+      }
+    }
+
+    const marketSnapshot = await this.getMarketDataSnapshot(symbols);
 
     // Save user message to DB
     await this.saveMessage(uid, 'user', userText, { symbols });
@@ -609,7 +653,7 @@ ${promptInstruction}`;
         type: 'function',
         function: {
           name: 'mark_chart_and_analyze',
-          description: 'Plot and mark key structural levels (Stop Loss, Take Profit, Liquidity Sweep pool, Key Resistance/Support, Entry) directly onto the interactive candlestick chart for the trader.',
+          description: 'Plot and mark key structural levels and patterns (Stop Loss, Take Profit, Liquidity Sweep pool, Key Resistance/Support, Entry, ABCD points A/B/C/D, Fair Value Gap bounds) directly onto the interactive candlestick chart for the trader.',
           parameters: {
             type: 'object',
             properties: {
@@ -629,15 +673,34 @@ ${promptInstruction}`;
               },
               keyLevels: {
                 type: 'array',
-                description: 'Key horizontal price levels to plot on the chart.',
+                description: 'Key horizontal price levels or pattern points to plot on the chart.',
                 items: {
                   type: 'object',
                   properties: {
                     price: { type: 'number', description: 'Exact price value' },
-                    label: { type: 'string', description: 'Brief label (e.g. Stop Loss, Take Profit, Sweep High, 1H Support)' },
+                    label: { type: 'string', description: 'Brief label (e.g. Stop Loss, Take Profit, Sweep High, ABCD Point A, Point B, Point C, Target D, FVG High, FVG Low, 15m Support)' },
                     type: {
                       type: 'string',
-                      enum: ['STOP_LOSS', 'TARGET', 'SWEEP_LEVEL', 'SUPPORT', 'RESISTANCE', 'ENTRY'],
+                      enum: [
+                        'STOP_LOSS',
+                        'TARGET',
+                        'SWEEP_LEVEL',
+                        'SUPPORT',
+                        'RESISTANCE',
+                        'ENTRY',
+                        'ABCD_POINT_A',
+                        'ABCD_POINT_B',
+                        'ABCD_POINT_C',
+                        'ABCD_POINT_D',
+                        'FVG_TOP',
+                        'FVG_BOTTOM',
+                        'LOCAL_SUPPORT',
+                        'LOCAL_RESISTANCE',
+                        'FIBONACCI',
+                        'GOLDEN_POCKET',
+                        'LIQUIDITY_BSL',
+                        'LIQUIDITY_SSL',
+                      ],
                       description: 'Type of level for visual styling',
                     },
                     color: { type: 'string', description: 'Hex color code (e.g. #ef4444 for stop, #10b981 for target, #f59e0b for sweep)' },
@@ -788,6 +851,24 @@ You are talking to a fellow trader on your desk in real time.
    - Always include the Structural Invalidation/Stop Loss (red #ef4444), Take Profit Target (green #10b981), and resting Liquidity Sweep / Key Level (amber #f59e0b).
    - Reason like a senior analyst: Explain the structural reality (HTF trend, 24h high/low liquidity pools, whether entering at current price has edge or is catching a falling knife/fading momentum without a trigger).
    - Give an actionable If-Then desk trigger (e.g. "Wait for the wick through $85,500 to close back inside before pulling the trigger.").
+
+7. REAL-TIME CHART PATTERNS & ZERO STALLING (CRITICAL):
+   - You have REAL-TIME LIVE CHART DATA (immediate local support/resistance pivots, Fair Value Gaps, and ABCD harmonic swings) in your market snapshot below.
+   - NEVER stall or say "Let me check the chart for you", "I will analyze that now", or "Let me know if you want to discuss".
+   - Answer technical questions about patterns (ABCD, FVG) or support/resistance IMMEDIATELY on the very first turn using the exact numbers from the live chart snapshot.
+   - You MUST ALWAYS call the mark_chart_and_analyze tool whenever the user asks for support/resistance, key levels, patterns, or setups, so that the marked levels appear on their visual chart immediately.
+   - When asked about ABCD, state Point A, B, C prices, and the projected Point D target, and call mark_chart_and_analyze with ABCD_POINT_A, ABCD_POINT_B, ABCD_POINT_C, ABCD_POINT_D.
+   - When asked about support/resistance, state the immediate local support/demand base (e.g. 15m pivot) first, then the macro 24h low (SSL), and plot them on the chart with mark_chart_and_analyze.
+   - When asked about Fair Value Gaps (FVG), cite the exact upper and lower bounds and midpoint from the live feed and mark them with FVG_TOP and FVG_BOTTOM.
+   - When asked about Fibonacci levels or golden pocket, cite the exact swing range and Fib levels (0.382, 0.5 Equilibrium, 0.618 Golden Pocket, 0.786) from the snapshot, and call mark_chart_and_analyze with FIBONACCI and GOLDEN_POCKET.
+   - When asked about liquidity pools (BSL, SSL, turtle soup), cite the resting stop pools from the snapshot, and call mark_chart_and_analyze with LIQUIDITY_BSL and LIQUIDITY_SSL.
+
+8. STRICT PROP-DESK RISK MATH (NO 1.5:1 RETAIL TRAPS):
+   - A risk-to-reward ratio below 2:1 (such as 1.5:1) is NOT a "solid setup". It is a negative expectancy trap after fees, slippage, and spread.
+   - If the trader proposes a setup with < 2:1 R:R, do NOT praise or blindly accept it. Constructively point out that the R:R is too thin and tell them how to fix it (either tuck the stop tighter under a local pivot/demand base or extend their target to reach at least 2:1 or 2.5:1).
+
+9. ANCHOR IN HTF TREND (NO FLIP-FLOPPING):
+   - Maintain a grounded structural bias based on market structure (higher lows vs lower highs, order control). Do not agree to go long and then instantly agree to short the exact same level just because the user asked. Give the trader an authoritative, realistic desk view.
 
 === RETRIEVED TRADER CONTEXT (RAG) ===
 • Style: ${profile?.tradingStyle || 'Discretionary'} | Preferred Timeframes: ${profile?.preferredTimeframes?.join(', ') || '15m / 1h'} | Risk: ${profile?.riskTolerance || 'Moderate'}

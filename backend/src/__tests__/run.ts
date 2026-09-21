@@ -3,6 +3,7 @@ import { runTierEnforceTests } from './tierEnforce.test.js';
 import { runCopilotTests } from './copilot.test.js';
 import { runJournalTests } from './journal.test.js';
 import { runJournalNotesTests } from './journalNotes.test.js';
+import { runTechnicalAnalysisTests } from './technicalAnalysis.test.js';
 
 async function runAll() {
   console.log('🧪 ==================================================');
@@ -12,6 +13,7 @@ async function runAll() {
   try {
     await runEvaluatorTests();
     await runTierEnforceTests();
+    await runTechnicalAnalysisTests();
     await runCopilotTests();
     await runJournalTests();
     await runJournalNotesTests();
