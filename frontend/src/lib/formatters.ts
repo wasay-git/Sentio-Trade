@@ -68,3 +68,79 @@ export function formatSymbol(rawSymbol: string): FormattedSymbol {
     fullLabel: isFutures ? `${symbol} [Futures]` : symbol,
   };
 }
+
+const COIN_NAMES: Record<string, string> = {
+  BTC: 'Bitcoin',
+  ETH: 'Ethereum',
+  SOL: 'Solana',
+  BNB: 'BNB',
+  ADA: 'Cardano',
+  XRP: 'XRP',
+  DOGE: 'Dogecoin',
+  AVAX: 'Avalanche',
+  LINK: 'Chainlink',
+  DOT: 'Polkadot',
+  NEAR: 'NEAR Protocol',
+  SUI: 'Sui',
+  POL: 'Polygon',
+  MATIC: 'Polygon',
+  PEPE: 'Pepe',
+  SHIB: 'Shiba Inu',
+  LTC: 'Litecoin',
+  TRX: 'TRON',
+  BCH: 'Bitcoin Cash',
+  UNI: 'Uniswap',
+  APT: 'Aptos',
+  ATOM: 'Cosmos',
+  FIL: 'Filecoin',
+  ARB: 'Arbitrum',
+  OP: 'Optimism',
+  INJ: 'Injective',
+  FET: 'Artificial Superintelligence Alliance',
+  RENDER: 'Render',
+  RNDR: 'Render',
+  TIA: 'Celestia',
+  SEI: 'Sei',
+  KAS: 'Kaspa',
+  ICP: 'Internet Computer',
+  ETC: 'Ethereum Classic',
+  XLM: 'Stellar',
+  ALGO: 'Algorand',
+  FTM: 'Fantom',
+  SAND: 'The Sandbox',
+  MANA: 'Decentraland',
+  AAVE: 'Aave',
+  MKR: 'Maker',
+  CRV: 'Curve DAO',
+  LDO: 'Lido DAO',
+  STX: 'Stacks',
+  IMX: 'Immutable',
+  GRT: 'The Graph',
+  RUNE: 'THORChain',
+  WIF: 'dogwifhat',
+  BONK: 'Bonk',
+  FLOKI: 'Floki',
+  JUP: 'Jupiter',
+  PYTH: 'Pyth Network',
+  ORDI: 'ORDI',
+  WLD: 'Worldcoin',
+  PENDLE: 'Pendle',
+  ENA: 'Ethena',
+  ONDO: 'Ondo Finance',
+  TAO: 'Bittensor',
+  TON: 'Toncoin',
+};
+
+/**
+ * Returns the clean, authentic full cryptocurrency name (e.g. "Solana" for SOLUSDT / SOLUSDT_PERP).
+ */
+export function getCoinFullName(rawSymbol: string): string {
+  if (!rawSymbol) return '';
+  const fmt = formatSymbol(rawSymbol);
+  const base = fmt.base.toUpperCase();
+  if (COIN_NAMES[base]) {
+    return COIN_NAMES[base];
+  }
+  return base || rawSymbol;
+}
+

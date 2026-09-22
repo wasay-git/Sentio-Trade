@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 import type { LiveAssetState } from "@/lib/types";
-import { formatSymbol } from "@/lib/formatters";
+import { formatSymbol, getCoinFullName } from "@/lib/formatters";
 
 interface AssetTechnicalDetailModalProps {
   asset: LiveAssetState;
@@ -192,7 +192,7 @@ export function AssetTechnicalDetailModal({
                       {timeframe} interval
                     </span>
                   </div>
-                  <p className="text-xs font-medium text-slate-400">{asset.name}</p>
+                  <p className="text-xs font-medium text-slate-400">{getCoinFullName(asset.symbol)}</p>
                 </div>
               </div>
             );

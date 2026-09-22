@@ -20,6 +20,7 @@ import { JournalDiary } from "@/components/journal/JournalDiary";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { useWebSocket } from "@/lib/useWebSocket";
 import { api } from "@/lib/api";
+import { getCoinFullName } from "@/lib/formatters";
 import type {
   LiveAssetState,
   AlertRule,
@@ -144,7 +145,7 @@ export default function Dashboard() {
             const newPlaceholders = missing.map((sym: string, index: number) => ({
               id: `w-${Date.now()}-${index}`,
               symbol: sym,
-              name: `Spot Crypto (${sym})`,
+              name: getCoinFullName(sym),
               assetClass: "CRYPTO" as any,
               country: "GLOBAL",
               price: 0,
@@ -431,7 +432,7 @@ export default function Dashboard() {
       const newPlaceholders = missing.map((sym: string, index: number) => ({
         id: `w-${Date.now()}-${index}`,
         symbol: sym,
-        name: `Spot Crypto (${sym})`,
+        name: getCoinFullName(sym),
         assetClass: "CRYPTO" as any,
         country: "GLOBAL",
         price: 0,

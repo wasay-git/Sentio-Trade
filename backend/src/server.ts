@@ -336,21 +336,43 @@ async function boot(): Promise<void> {
 
       // 5. Seed default crypto assets
       const defaultCrypto = [
-        { symbol: 'BTCUSDT', name: 'Bitcoin / Tether Spot Crypto' },
-        { symbol: 'ETHUSDT', name: 'Ethereum / Tether Spot Crypto' },
-        { symbol: 'SOLUSDT', name: 'Solana / Tether Spot Crypto' },
-        { symbol: 'BNBUSDT', name: 'BNB / Tether Spot Crypto' },
-        { symbol: 'ADAUSDT', name: 'Cardano / Tether Spot Crypto' }
+        { symbol: 'BTCUSDT', name: 'Bitcoin' },
+        { symbol: 'ETHUSDT', name: 'Ethereum' },
+        { symbol: 'SOLUSDT', name: 'Solana' },
+        { symbol: 'BNBUSDT', name: 'BNB' },
+        { symbol: 'ADAUSDT', name: 'Cardano' }
       ];
 
       for (const crypto of defaultCrypto) {
         await query(
           `INSERT INTO assets (id, symbol, name, asset_class, is_active)
            VALUES ($1, $2, $3, 'CRYPTO', true)
-           ON CONFLICT (symbol) DO NOTHING`,
+           ON CONFLICT (symbol) DO UPDATE SET name = EXCLUDED.name`,
           [uuid(), crypto.symbol, crypto.name]
         );
       }
+
+      // Clean any legacy asset names with "Spot Crypto" or "Perpetual Futures"
+      await query(`
+        UPDATE assets 
+        SET name = CASE 
+          WHEN symbol LIKE 'BTC%' THEN 'Bitcoin'
+          WHEN symbol LIKE 'ETH%' THEN 'Ethereum'
+          WHEN symbol LIKE 'SOL%' THEN 'Solana'
+          WHEN symbol LIKE 'BNB%' THEN 'BNB'
+          WHEN symbol LIKE 'ADA%' THEN 'Cardano'
+          WHEN symbol LIKE 'XRP%' THEN 'XRP'
+          WHEN symbol LIKE 'DOGE%' THEN 'Dogecoin'
+          WHEN symbol LIKE 'AVAX%' THEN 'Avalanche'
+          WHEN symbol LIKE 'LINK%' THEN 'Chainlink'
+          WHEN symbol LIKE 'DOT%' THEN 'Polkadot'
+          WHEN symbol LIKE 'NEAR%' THEN 'NEAR Protocol'
+          WHEN symbol LIKE 'SUI%' THEN 'Sui'
+          WHEN symbol LIKE 'POL%' THEN 'Polygon'
+          ELSE REPLACE(REPLACE(name, ' Spot Crypto', ''), ' Perpetual Futures', '')
+        END
+        WHERE name LIKE '%Spot Crypto%' OR name LIKE '%Perpetual Futures%'
+      `).catch(() => {});
 
       // 6. Add user_feedback column to trigger_logs if not exists
       await query(

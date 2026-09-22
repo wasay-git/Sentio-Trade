@@ -7,7 +7,7 @@
 import type { LiveAssetState } from "@/lib/types";
 import { useState, useEffect } from "react";
 import { AssetTechnicalDetailModal } from "./AssetTechnicalDetailModal";
-import { formatSymbol } from "@/lib/formatters";
+import { formatSymbol, getCoinFullName } from "@/lib/formatters";
 
 interface WatchlistTableProps {
   assets: LiveAssetState[];
@@ -142,7 +142,7 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
                                 </span>
                               )}
                             </div>
-                            <div className="text-[0.72rem] text-slate-500">{a.name}</div>
+                            <div className="text-[0.72rem] text-slate-400 font-medium">{getCoinFullName(a.symbol)}</div>
                           </div>
                         </div>
                       );

@@ -589,13 +589,10 @@ export function TradeBroPanel({ user, assets = [] }: TradeBroPanelProps) {
             {isLoading && (
               <div className="flex justify-start">
                 <div className="rounded-2xl rounded-tl-none border border-white/[0.08] bg-slate-900/90 px-4 py-3 backdrop-blur-md">
-                  <div className="flex items-center gap-2 text-xs text-indigo-300 font-medium">
-                    <div className="flex gap-1">
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-400" />
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-400 [animation-delay:0.2s]" />
-                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-400 [animation-delay:0.4s]" />
-                    </div>
-                    <span>Your Trade Bro is analyzing chart structure & confluence...</span>
+                  <div className="flex items-center gap-1.5 py-1 px-1">
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400 [animation-delay:0.2s]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400 [animation-delay:0.4s]" />
                   </div>
                 </div>
               </div>

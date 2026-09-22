@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from "react";
 import { api } from "@/lib/api";
-import { formatSymbol } from "@/lib/formatters";
+import { formatSymbol, getCoinFullName } from "@/lib/formatters";
 
 interface WatchlistSelectorModalProps {
   isOpen: boolean;
@@ -41,9 +41,7 @@ export function WatchlistSelectorModal({
 
       const seededAssets = currentSymbols.map((sym) => ({
         symbol: sym,
-        name: sym.endsWith('_PERP')
-          ? `${sym.replace('_PERP', '')} Perpetual Futures`
-          : `${sym} Spot Crypto`
+        name: getCoinFullName(sym)
       }));
       setCustomAssets(seededAssets);
 
@@ -82,9 +80,7 @@ export function WatchlistSelectorModal({
 
     const newAsset = { 
       symbol, 
-      name: symbol.endsWith('_PERP')
-        ? `${symbol.replace('_PERP', '')} Perpetual Futures`
-        : `${symbol} Spot Crypto`
+      name: getCoinFullName(symbol)
     };
     setCustomAssets((prev) => [...prev, newAsset]);
     setSelected((prev) => [...prev, symbol]);
@@ -277,7 +273,7 @@ export function WatchlistSelectorModal({
                             </span>
                           )}
                         </div>
-                        <div className="text-[0.68rem] text-slate-500 truncate">{asset.name}</div>
+                        <div className="text-[0.68rem] text-slate-400 font-medium truncate">{getCoinFullName(asset.symbol)}</div>
                       </div>
                       <div className="flex items-center gap-2.5">
                         <div

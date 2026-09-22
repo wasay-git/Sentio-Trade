@@ -10,6 +10,73 @@ import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 
+const COIN_NAMES: Record<string, string> = {
+  BTC: 'Bitcoin',
+  ETH: 'Ethereum',
+  SOL: 'Solana',
+  BNB: 'BNB',
+  ADA: 'Cardano',
+  XRP: 'XRP',
+  DOGE: 'Dogecoin',
+  AVAX: 'Avalanche',
+  LINK: 'Chainlink',
+  DOT: 'Polkadot',
+  NEAR: 'NEAR Protocol',
+  SUI: 'Sui',
+  POL: 'Polygon',
+  MATIC: 'Polygon',
+  PEPE: 'Pepe',
+  SHIB: 'Shiba Inu',
+  LTC: 'Litecoin',
+  TRX: 'TRON',
+  BCH: 'Bitcoin Cash',
+  UNI: 'Uniswap',
+  APT: 'Aptos',
+  ATOM: 'Cosmos',
+  FIL: 'Filecoin',
+  ARB: 'Arbitrum',
+  OP: 'Optimism',
+  INJ: 'Injective',
+  FET: 'Artificial Superintelligence Alliance',
+  RENDER: 'Render',
+  RNDR: 'Render',
+  TIA: 'Celestia',
+  SEI: 'Sei',
+  KAS: 'Kaspa',
+  ICP: 'Internet Computer',
+  ETC: 'Ethereum Classic',
+  XLM: 'Stellar',
+  ALGO: 'Algorand',
+  FTM: 'Fantom',
+  SAND: 'The Sandbox',
+  MANA: 'Decentraland',
+  AAVE: 'Aave',
+  MKR: 'Maker',
+  CRV: 'Curve DAO',
+  LDO: 'Lido DAO',
+  STX: 'Stacks',
+  IMX: 'Immutable',
+  GRT: 'The Graph',
+  RUNE: 'THORChain',
+  WIF: 'dogwifhat',
+  BONK: 'Bonk',
+  FLOKI: 'Floki',
+  JUP: 'Jupiter',
+  PYTH: 'Pyth Network',
+  ORDI: 'ORDI',
+  WLD: 'Worldcoin',
+  PENDLE: 'Pendle',
+  ENA: 'Ethena',
+  ONDO: 'Ondo Finance',
+  TAO: 'Bittensor',
+  TON: 'Toncoin',
+};
+
+function getCleanCoinName(symbol: string): string {
+  const clean = symbol.replace('_PERP', '').replace(/(USDT|USD|BUSD|FDUSD|USDC)$/i, '').toUpperCase();
+  return COIN_NAMES[clean] || clean;
+}
+
 // Apply authentication to all watchlist endpoints
 router.use(requireAuth);
 
@@ -87,27 +154,8 @@ router.post('/:id/items', async (req: Request, res: Response) => {
     if (!asset) {
       // Auto-seed missing asset
       const isFutures = upperSymbol.endsWith('_PERP');
-      const baseSymbol = isFutures ? upperSymbol.replace('_PERP', '') : upperSymbol;
-      let name = isFutures ? `${baseSymbol} Perpetual Futures` : `${upperSymbol} Spot Crypto`;
+      let name = getCleanCoinName(upperSymbol);
       const assetClass = 'CRYPTO';
-
-      try {
-        const endpoint = isFutures
-          ? `https://fapi.binance.com/fapi/v1/exchangeInfo?symbol=${baseSymbol}`
-          : `https://api.binance.com/api/v3/exchangeInfo?symbol=${upperSymbol}`;
-        const res = await fetch(endpoint);
-        if (res.ok) {
-          const body = await res.json() as any;
-          if (body.symbols && body.symbols.length > 0) {
-            const match = body.symbols[0];
-            name = isFutures
-              ? `${match.baseAsset}/${match.quoteAsset} Perpetual Futures`
-              : `${match.baseAsset}/${match.quoteAsset} Spot Crypto`;
-          }
-        }
-      } catch (err: any) {
-        console.warn(`[Watchlist Route] Binance symbol lookup error for ${upperSymbol}:`, err.message);
-      }
 
       const assetId = uuid();
       await query(
@@ -215,27 +263,8 @@ router.put('/', async (req: Request, res: Response) => {
       // Resolve and seed any missing symbols
       for (const symbol of missingSymbols) {
         const isFutures = symbol.endsWith('_PERP');
-        const baseSymbol = isFutures ? symbol.replace('_PERP', '') : symbol;
-        let name = isFutures ? `${baseSymbol} Perpetual Futures` : `${symbol} Spot Crypto`;
+        let name = getCleanCoinName(symbol);
         const assetClass = 'CRYPTO';
-
-        try {
-          const endpoint = isFutures
-            ? `https://fapi.binance.com/fapi/v1/exchangeInfo?symbol=${baseSymbol}`
-            : `https://api.binance.com/api/v3/exchangeInfo?symbol=${symbol}`;
-          const res = await fetch(endpoint);
-          if (res.ok) {
-            const body = await res.json() as any;
-            if (body.symbols && body.symbols.length > 0) {
-              const match = body.symbols[0];
-              name = isFutures
-                ? `${match.baseAsset}/${match.quoteAsset} Perpetual Futures`
-                : `${match.baseAsset}/${match.quoteAsset} Spot Crypto`;
-            }
-          }
-        } catch (err: any) {
-          console.warn(`[Watchlist Route] Binance symbol lookup error for ${symbol}:`, err.message);
-        }
 
         try {
           await query(

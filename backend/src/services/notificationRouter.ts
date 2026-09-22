@@ -6,10 +6,8 @@
 
 import { config } from '../config/index.js';
 import type { AlertPayload, AlertRule, ChannelType, UserPreferences } from '../types/index.js';
-import { TelegramChannel } from './channels/telegram.js';
 import { WhatsAppChannel } from './channels/whatsapp.js';
 import { EmailChannel } from './channels/email.js';
-import { DiscordChannel } from './channels/discord.js';
 
 export interface NotificationChannel {
   send(userId: string, preferences: UserPreferences, payload: AlertPayload): Promise<boolean>;
@@ -19,10 +17,8 @@ export class NotificationRouter {
   private channels: Map<ChannelType, NotificationChannel> = new Map();
 
   constructor() {
-    this.channels.set('TELEGRAM', new TelegramChannel());
     this.channels.set('WHATSAPP', new WhatsAppChannel());
     this.channels.set('EMAIL', new EmailChannel());
-    this.channels.set('DISCORD', new DiscordChannel());
   }
 
   /**
