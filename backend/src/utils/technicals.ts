@@ -15,28 +15,36 @@ import {
 } from 'technicalindicators';
 
 /**
- * Calculate Relative Strength Index (RSI) over N periods.
+ * Calculate Relative Strength Index (RSI) using Wilder's smoothed moving average (TradingView/Binance standard).
  */
 export function calculateRSI(prices: number[], period: number = 14): number {
-  if (prices.length < period) return 50; // neutral fallback
-
-  const actualPeriod = Math.min(period, prices.length - 1);
-  if (actualPeriod <= 0) return 50;
+  if (!prices || prices.length <= period) return 50; // neutral fallback
 
   let gains = 0;
   let losses = 0;
 
-  // Initial average gain/loss
-  for (let i = 1; i <= actualPeriod; i++) {
-    const change = prices[prices.length - actualPeriod - 1 + i] - prices[prices.length - actualPeriod - 1 + i - 1];
+  // 1. Initial average gain and loss over first `period` bars
+  for (let i = 1; i <= period; i++) {
+    const change = prices[i] - prices[i - 1];
     if (change >= 0) gains += change;
     else losses += Math.abs(change);
   }
 
-  let avgGain = gains / actualPeriod;
-  let avgLoss = losses / actualPeriod;
+  let avgGain = gains / period;
+  let avgLoss = losses / period;
+
+  // 2. Wilder's continuous exponential smoothing over remaining history
+  for (let i = period + 1; i < prices.length; i++) {
+    const change = prices[i] - prices[i - 1];
+    const gain = change >= 0 ? change : 0;
+    const loss = change < 0 ? Math.abs(change) : 0;
+
+    avgGain = (avgGain * (period - 1) + gain) / period;
+    avgLoss = (avgLoss * (period - 1) + loss) / period;
+  }
 
   if (avgLoss === 0) return 100;
+  if (avgGain === 0) return 0;
 
   const rs = avgGain / avgLoss;
   return parseFloat((100 - 100 / (1 + rs)).toFixed(2));
