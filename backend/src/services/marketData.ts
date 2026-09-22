@@ -32,6 +32,8 @@ export class MarketDataService extends EventEmitter {
   private candleLowHistory: Map<string, number[]> = new Map();
   private subscribedSymbols: Set<string> = new Set();
   private latestTicks: Map<string, MarketTick> = new Map();
+  private lastCumulativeVolume: Map<string, number> = new Map();
+  private lastTickPrice: Map<string, number> = new Map();
 
   constructor() {
     super();
@@ -175,23 +177,26 @@ export class MarketDataService extends EventEmitter {
       return;
     }
 
-    // Pre-seed Binance Spot candle history for all active timeframes concurrently
+    // Pre-seed Binance Spot candle history for all active timeframes in background with rate-limit protection
     const timeframes = ['1m', '5m', '15m', '30m', '1h', '2h', '4h', '1d', '1w', '1M'];
-    for (const s of symbols) {
-      const upper = s.toUpperCase();
-      for (const tf of timeframes) {
-        const key = `${upper}_${tf}`;
-        if (!this.candlePriceHistory.has(key) || this.candlePriceHistory.get(key)!.length === 0) {
-          this.seedHistoryFromBinance(upper, tf);
+    (async () => {
+      for (const s of symbols) {
+        const upper = s.toUpperCase();
+        for (const tf of timeframes) {
+          const key = `${upper}_${tf}`;
+          if (!this.candlePriceHistory.has(key) || this.candlePriceHistory.get(key)!.length === 0) {
+            await this.seedHistoryFromBinance(upper, tf);
+            await new Promise(r => setTimeout(r, 60));
+          }
         }
       }
-    }
+    })().catch(err => console.warn('[MarketData] Spot pre-seeding warning:', err.message));
 
-    // For combined streams, the base URL format is wss://stream.binance.com:9443/stream?streams=btcusdt@trade/ethusdt@trade
+    // Combined ticker streams emit 1000ms aggregated ticks with zero backpressure
     const streamsList = symbols
-      .map(s => `${s.toLowerCase().replace('-', '').replace('/', '')}@trade`);
+      .map(s => `${s.toLowerCase().replace('-', '').replace('/', '')}@ticker`);
     
-    const streamsParam = streamsList.length > 0 ? streamsList.join('/') : 'btcusdt@trade';
+    const streamsParam = streamsList.length > 0 ? streamsList.join('/') : 'btcusdt@ticker';
     const baseUrl = config.marketData.binance.wsUrl.replace('/ws', '/stream');
     const url = `${baseUrl}?streams=${streamsParam}`;
 
@@ -206,7 +211,29 @@ export class MarketDataService extends EventEmitter {
       try {
         const msg = JSON.parse(raw.toString());
         const data = msg.data || msg;
-        if (data.e === 'trade') {
+        if (data.e === '24hrTicker') {
+          const sym = data.s.toUpperCase();
+          const price = parseFloat(data.c);
+          const change24h = parseFloat(data.P);
+          const high24h = parseFloat(data.h);
+          const low24h = parseFloat(data.l);
+          const cumVol = parseFloat(data.v);
+
+          // Calculate incremental volume since last tick
+          const prevVol = this.lastCumulativeVolume.get(sym);
+          let tickVol = 0;
+          if (prevVol !== undefined && cumVol >= prevVol) {
+            tickVol = cumVol - prevVol;
+          }
+          this.lastCumulativeVolume.set(sym, cumVol);
+
+          // Infer buyer/seller aggression from tick direction (Lee-Ready rule)
+          const prevPrice = this.lastTickPrice.get(sym) ?? price;
+          const isBuyerMaker = price < prevPrice;
+          this.lastTickPrice.set(sym, price);
+
+          this.processTick(sym, price, tickVol, isBuyerMaker, change24h, high24h, low24h);
+        } else if (data.e === 'trade') {
           this.processTick(data.s.toUpperCase(), parseFloat(data.p), parseFloat(data.q), data.m);
         }
       } catch { /* skip */ }
@@ -224,23 +251,26 @@ export class MarketDataService extends EventEmitter {
       return;
     }
 
-    // Pre-seed Binance Futures candle history for all active timeframes concurrently
+    // Pre-seed Binance Futures candle history in background with rate-limit protection
     const timeframes = ['1m', '5m', '15m', '30m', '1h', '2h', '4h', '1d', '1w', '1M'];
-    for (const s of symbols) {
-      const upper = s.toUpperCase();
-      for (const tf of timeframes) {
-        const key = `${upper}_${tf}`;
-        if (!this.candlePriceHistory.has(key) || this.candlePriceHistory.get(key)!.length === 0) {
-          this.seedHistoryFromBinance(upper, tf);
+    (async () => {
+      for (const s of symbols) {
+        const upper = s.toUpperCase();
+        for (const tf of timeframes) {
+          const key = `${upper}_${tf}`;
+          if (!this.candlePriceHistory.has(key) || this.candlePriceHistory.get(key)!.length === 0) {
+            await this.seedHistoryFromBinance(upper, tf);
+            await new Promise(r => setTimeout(r, 60));
+          }
         }
       }
-    }
+    })().catch(err => console.warn('[MarketData] Futures pre-seeding warning:', err.message));
 
     const streamsList = symbols
-      .map(s => `${s.toLowerCase().replace('_perp', '')}@trade`);
+      .map(s => `${s.toLowerCase().replace('_perp', '')}@ticker`);
     
-    const streamsParam = streamsList.length > 0 ? streamsList.join('/') : 'btcusdt@trade';
-    const url = `wss://fstream.binance.com/stream?streams=${streamsParam}`;
+    const streamsParam = streamsList.length > 0 ? streamsList.join('/') : 'btcusdt@ticker';
+    const url = `wss://fstream.binance.com/market/stream?streams=${streamsParam}`;
 
     console.log(`[MarketData] Connecting to Binance Futures WebSocket: ${url}`);
     this.wsFutures = new WebSocket(url);
@@ -253,7 +283,27 @@ export class MarketDataService extends EventEmitter {
       try {
         const msg = JSON.parse(raw.toString());
         const data = msg.data || msg;
-        if (data.e === 'trade') {
+        if (data.e === '24hrTicker') {
+          const sym = `${data.s.toUpperCase()}_PERP`;
+          const price = parseFloat(data.c);
+          const change24h = parseFloat(data.P);
+          const high24h = parseFloat(data.h);
+          const low24h = parseFloat(data.l);
+          const cumVol = parseFloat(data.v);
+
+          const prevVol = this.lastCumulativeVolume.get(sym);
+          let tickVol = 0;
+          if (prevVol !== undefined && cumVol >= prevVol) {
+            tickVol = cumVol - prevVol;
+          }
+          this.lastCumulativeVolume.set(sym, cumVol);
+
+          const prevPrice = this.lastTickPrice.get(sym) ?? price;
+          const isBuyerMaker = price < prevPrice;
+          this.lastTickPrice.set(sym, price);
+
+          this.processTick(sym, price, tickVol, isBuyerMaker, change24h, high24h, low24h);
+        } else if (data.e === 'trade') {
           const symbolWithSuffix = `${data.s.toUpperCase()}_PERP`;
           this.processTick(symbolWithSuffix, parseFloat(data.p), parseFloat(data.q), data.m);
         }
@@ -565,7 +615,15 @@ export class MarketDataService extends EventEmitter {
    * Normalizes and enriches each tick with RSI / EMA indicators based on 
    * 1-minute aggregated candles, then emits to downstream listeners.
    */
-  private processTick(symbol: string, price: number, volume: number, isBuyerMaker: boolean = false): void {
+  private processTick(
+    symbol: string,
+    price: number,
+    volume: number,
+    isBuyerMaker: boolean = false,
+    change24h?: number,
+    high24h?: number,
+    low24h?: number
+  ): void {
     const now = Date.now();
     const timeframes = ['1m', '5m', '15m', '30m', '1h', '2h', '4h', '1d', '1w', '1M'];
     const tfData: Record<string, any> = {};
@@ -729,8 +787,9 @@ export class MarketDataService extends EventEmitter {
       assetId: symbol,
       price,
       volume: tfData['1m'].volume ? volume : 0, // baseline legacy volume placeholder
-      high: price,
-      low: price,
+      high: high24h !== undefined ? high24h : price,
+      low: low24h !== undefined ? low24h : price,
+      change24h,
       rsi14: tfData['1m'].rsi14,
       ema20: tfData['1m'].ema20,
       ema50: tfData['1m'].ema50,

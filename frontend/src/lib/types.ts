@@ -126,6 +126,7 @@ export interface TickEvent {
   assetId: string;
   price: number;
   volume: number;
+  change24h?: number;
   rsi14: number | null;
   timestamp: number;
 }

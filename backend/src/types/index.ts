@@ -70,6 +70,7 @@ export interface MarketTick {
   volume: number;
   high: number;
   low: number;
+  change24h?: number;
   rsi14: number | null;
   ema20: number | null;
   ema50: number | null;

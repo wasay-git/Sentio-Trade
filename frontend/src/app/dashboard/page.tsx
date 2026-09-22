@@ -277,7 +277,9 @@ export default function Dashboard() {
       const tick = event.data;
       const symbol: string = tick.assetId;
       const base = basePrices.current.get(symbol);
-      const change = base ? ((tick.price - base) / base) * 100 : 0;
+      const changeVal = tick.change24h !== undefined
+        ? parseFloat(Number(tick.change24h).toFixed(2))
+        : (base ? parseFloat((((tick.price - base) / base) * 100).toFixed(2)) : 0);
 
       // Track volume surge
       const surge = tick.smaVolume20 && tick.smaVolume20 > 0
@@ -285,21 +287,42 @@ export default function Dashboard() {
         : volumeSurge.current.get(symbol) || 1;
       volumeSurge.current.set(symbol, surge);
 
-      setAssets((prev) =>
-        prev.map((a) => {
-          if (a.symbol !== symbol) return a;
+      setAssets((prev) => {
+        const index = prev.findIndex((a) => a.symbol === symbol);
+        if (index === -1) {
+          return [
+            ...prev,
+            {
+              id: `live-${symbol}`,
+              symbol,
+              name: `${symbol} Spot`,
+              assetClass: "CRYPTO" as any,
+              country: "GLOBAL",
+              price: tick.price,
+              change: changeVal,
+              volume: `${surge.toFixed(1)}x`,
+              rsi: tick.rsi14 ?? 50.0,
+              sentiment: 0.5,
+              zone: "Active Live Feed",
+              buyerSellerControl: tick.buyerSellerControl,
+              timeframes: tick.timeframes,
+            },
+          ];
+        }
+        return prev.map((a, i) => {
+          if (i !== index) return a;
           const newRsi = tick.rsi14 ?? a.rsi;
           return {
             ...a,
             price: tick.price,
-            change: parseFloat(change.toFixed(2)),
+            change: changeVal,
             volume: `${surge.toFixed(1)}x`,
             rsi: newRsi,
             buyerSellerControl: tick.buyerSellerControl,
             timeframes: tick.timeframes,
           };
-        })
-      );
+        });
+      });
     } else if (event.event === "alert:triggered") {
       setAlerts((prev) => [event.data.payload, ...prev]);
     }

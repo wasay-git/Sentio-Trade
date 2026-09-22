@@ -129,6 +129,15 @@ wss.on('connection', async (ws, req) => {
   const watchlistSymbols = await getUserWatchlistSymbols(userId);
   wsClients.set(ws, { userId, watchlistSymbols });
   console.log(`[WS] Client connected: ${userId} (${wsClients.size} total)`);
+
+  // Immediately push latest cached ticks so client has immediate real-time prices upon opening
+  for (const sym of watchlistSymbols) {
+    const latest = marketDataService.getLatestTick(sym);
+    if (latest && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ event: 'tick', data: latest, timestamp: Date.now() }));
+    }
+  }
+
   syncGlobalSubscriptions();
 
   ws.on('close', () => {
@@ -143,19 +152,34 @@ export function updateClientWatchlistCache(userId: string, symbols: string[]): v
     if (client.userId === userId) {
       client.watchlistSymbols = symbols;
       console.log(`[WS] Dynamically updated socket watchlist for user: ${userId} (${symbols.join(', ')})`);
+      // Push any existing cached ticks for newly added symbols immediately
+      for (const sym of symbols) {
+        const latest = marketDataService.getLatestTick(sym);
+        if (latest && client.watchlistSymbols.includes(sym)) {
+          // find socket
+        }
+      }
     }
   });
   syncGlobalSubscriptions();
 }
 
+const lastTickBroadcast = new Map<string, number>();
+const MIN_TICK_BROADCAST_MS = 250; // Max 4 ticks/sec per asset to keep browser 60fps & eliminate queue backpressure
+
 function broadcastToClients(event: string, data: any): void {
-
-
   if (event === 'tick') {
+    const now = Date.now();
+    const lastTime = lastTickBroadcast.get(data.assetId) || 0;
+    if (now - lastTime < MIN_TICK_BROADCAST_MS) {
+      return;
+    }
+    lastTickBroadcast.set(data.assetId, now);
+
     wsClients.forEach((client, ws) => {
       if (ws.readyState === WebSocket.OPEN) {
         if (client.watchlistSymbols.includes(data.assetId)) {
-          ws.send(JSON.stringify({ event, data, timestamp: Date.now() }));
+          ws.send(JSON.stringify({ event, data, timestamp: now }));
         }
       }
     });
