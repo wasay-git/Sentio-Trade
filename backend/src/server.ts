@@ -39,6 +39,7 @@ const httpServer = createServer(app);
 
 app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:3000' }));
 app.use(express.json({
+  limit: '20mb',
   verify: (req: any, res, buf) => {
     if (req.originalUrl && req.originalUrl.includes('/webhook')) {
       req.rawBody = buf;
@@ -400,15 +401,27 @@ async function boot(): Promise<void> {
         );
         CREATE INDEX IF NOT EXISTS idx_trader_profiles_user ON trader_profiles(user_id);
 
+        CREATE TABLE IF NOT EXISTS copilot_sessions (
+          id         UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+          user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          title      VARCHAR(255) NOT NULL DEFAULT 'New Discussion',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS idx_copilot_sessions_user ON copilot_sessions(user_id, updated_at DESC);
+
         CREATE TABLE IF NOT EXISTS copilot_messages (
           id         UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
           user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          session_id UUID REFERENCES copilot_sessions(id) ON DELETE CASCADE,
           role       VARCHAR(20) NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
           content    TEXT NOT NULL,
           metadata   JSONB DEFAULT '{}',
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        ALTER TABLE copilot_messages ADD COLUMN IF NOT EXISTS session_id UUID REFERENCES copilot_sessions(id) ON DELETE CASCADE;
         CREATE INDEX IF NOT EXISTS idx_copilot_messages_user ON copilot_messages(user_id, created_at ASC);
+        CREATE INDEX IF NOT EXISTS idx_copilot_messages_session ON copilot_messages(session_id, created_at ASC);
 
         CREATE TABLE IF NOT EXISTS trading_journal_entries (
           id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

@@ -2,7 +2,7 @@
 // SENTIO TRADE — API CLIENT
 // ============================================================================
 
-import type { TraderProfile, CopilotMessage, JournalEntry, JournalStats, JournalNote, JournalLesson } from './types';
+import type { TraderProfile, CopilotSession, CopilotMessage, JournalEntry, JournalStats, JournalNote, JournalLesson } from './types';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -101,14 +101,33 @@ export const api = {
   getCopilotProfile: (userId?: string) =>
     request<TraderProfile>(`/copilot/profile${userId ? `?userId=${userId}` : ''}`),
 
-  sendCopilotMessage: (message: string, userId?: string) =>
-    request<CopilotMessage>('/copilot/message', {
+  getCopilotSessions: (userId?: string) =>
+    request<CopilotSession[]>(`/copilot/sessions${userId ? `?userId=${userId}` : ''}`),
+
+  createCopilotSession: (title?: string, userId?: string) =>
+    request<CopilotSession>('/copilot/sessions', {
       method: 'POST',
-      body: JSON.stringify({ message, userId }),
+      body: JSON.stringify({ title, userId }),
     }),
 
-  getCopilotHistory: (userId?: string, limit = 50) =>
-    request<CopilotMessage[]>(`/copilot/history?limit=${limit}${userId ? `&userId=${userId}` : ''}`),
+  deleteCopilotSession: (sessionId: string, userId?: string) =>
+    request<{ success: boolean; message: string }>(`/copilot/sessions/${sessionId}${userId ? `?userId=${userId}` : ''}`, {
+      method: 'DELETE',
+    }),
+
+  sendCopilotMessage: (message: string, userId?: string, sessionId?: string, imageUrl?: string) =>
+    request<CopilotMessage>('/copilot/message', {
+      method: 'POST',
+      body: JSON.stringify({ message, userId, sessionId, imageUrl }),
+    }),
+
+  getCopilotHistory: (userId?: string, limit = 50, sessionId?: string) => {
+    const q = new URLSearchParams();
+    if (limit) q.set('limit', limit.toString());
+    if (userId) q.set('userId', userId);
+    if (sessionId) q.set('sessionId', sessionId);
+    return request<CopilotMessage[]>(`/copilot/history?${q.toString()}`);
+  },
 
   resetCopilot: (userId?: string) =>
     request<{ success: boolean; message: string }>('/copilot/reset', {
@@ -116,10 +135,15 @@ export const api = {
       body: JSON.stringify({ userId }),
     }),
 
-  clearCopilotHistory: (userId?: string) =>
-    request<{ success: boolean; message: string }>(`/copilot/history${userId ? `?userId=${userId}` : ''}`, {
+  clearCopilotHistory: (userId?: string, sessionId?: string) => {
+    const q = new URLSearchParams();
+    if (userId) q.set('userId', userId);
+    if (sessionId) q.set('sessionId', sessionId);
+    const qs = q.toString() ? `?${q.toString()}` : '';
+    return request<{ success: boolean; message: string }>(`/copilot/history${qs}`, {
       method: 'DELETE',
-    }),
+    });
+  },
 
   getCopilotKlines: (symbol: string, interval = '15m', limit = 100) =>
     request<{ time: number; open: number; high: number; low: number; close: number; volume: number }[]>(

@@ -178,9 +178,18 @@ export interface ChartAnalysisData {
   summary?: string;
 }
 
+export interface CopilotSession {
+  id: string;
+  userId: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface CopilotMessage {
   id?: string;
   userId: string;
+  sessionId?: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   metadata?: {
@@ -199,6 +208,7 @@ export interface CopilotMessage {
     isOffTopic?: boolean;
     isFomoIntervention?: boolean;
     chartAnalysis?: ChartAnalysisData;
+    imageUrl?: string;
   };
   createdAt?: string;
 }

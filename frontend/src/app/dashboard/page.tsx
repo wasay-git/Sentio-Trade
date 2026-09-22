@@ -495,9 +495,9 @@ export default function Dashboard() {
           ))}
         </nav>
 
-        {/* Tab Content */}
-        <div className="fade-in" key={activeTab}>
-          {activeTab === "radar" && (
+        {/* Tab Content — Preserved in DOM to prevent reloads on tab switch */}
+        <div>
+          <div className={activeTab === "radar" ? "block fade-in" : "hidden"}>
             <div className="flex flex-col gap-4">
               <div className="flex justify-end items-center">
                 <button
@@ -509,17 +509,17 @@ export default function Dashboard() {
               </div>
               <WatchlistTable assets={filteredAssets} />
             </div>
-          )}
+          </div>
 
-          {activeTab === "copilot" && (
+          <div className={activeTab === "copilot" ? "block fade-in" : "hidden"}>
             <TradeBroPanel user={user} assets={filteredAssets} />
-          )}
+          </div>
 
-          {activeTab === "journal" && (
+          <div className={activeTab === "journal" ? "block fade-in" : "hidden"}>
             <JournalDiary user={user} />
-          )}
+          </div>
 
-          {activeTab === "rules" && (
+          <div className={activeTab === "rules" ? "block fade-in" : "hidden"}>
             <RuleList
               rules={rules}
               onToggle={handleToggleRule}
@@ -535,23 +535,25 @@ export default function Dashboard() {
               }}
               userTier={user?.tier === 'STARTER' ? 'OBSERVER' : (user?.tier || 'OBSERVER')}
             />
-          )}
+          </div>
 
-          {activeTab === "alerts" && <AlertFeed alerts={alerts} rules={rules} />}
+          <div className={activeTab === "alerts" ? "block fade-in" : "hidden"}>
+            <AlertFeed alerts={alerts} rules={rules} />
+          </div>
 
-          {activeTab === "settings" && (
+          <div className={activeTab === "settings" ? "block fade-in" : "hidden"}>
             <SettingsPanel 
               initialPreferences={preferences} 
               onSave={handleSavePreferences} 
             />
-          )}
+          </div>
 
-          {activeTab === "subscription" && (
+          <div className={activeTab === "subscription" ? "block fade-in" : "hidden"}>
             <SubscriptionPanel 
               user={user} 
               onRefreshUser={loadUserData} 
             />
-          )}
+          </div>
         </div>
       </main>
 

@@ -44,14 +44,62 @@ router.put('/profile', async (req: Request, res: Response) => {
 });
 
 /**
+ * GET /api/copilot/sessions
+ * Fetch all chat sessions for the user
+ */
+router.get('/sessions', async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    const sessions = await copilotService.getSessions(userId);
+    res.json({ success: true, data: sessions });
+  } catch (err: any) {
+    console.error('[CopilotRoute] getSessions error:', err);
+    res.status(500).json({ error: err.message || 'Failed to fetch chat sessions' });
+  }
+});
+
+/**
+ * POST /api/copilot/sessions
+ * Create a new chat session thread
+ */
+router.post('/sessions', async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    const title = req.body?.title || 'New Discussion';
+    const session = await copilotService.createSession(userId, title);
+    res.json({ success: true, data: session });
+  } catch (err: any) {
+    console.error('[CopilotRoute] createSession error:', err);
+    res.status(500).json({ error: err.message || 'Failed to create chat session' });
+  }
+});
+
+/**
+ * DELETE /api/copilot/sessions/:sessionId
+ * Delete a specific chat session and all its messages
+ */
+router.delete('/sessions/:sessionId', async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    const sessionId = req.params.sessionId as string;
+    await copilotService.deleteSession(userId, sessionId);
+    res.json({ success: true, message: 'Chat session deleted successfully' });
+  } catch (err: any) {
+    console.error('[CopilotRoute] deleteSession error:', err);
+    res.status(500).json({ error: err.message || 'Failed to delete chat session' });
+  }
+});
+
+/**
  * GET /api/copilot/history
- * Fetch recent chat history
+ * Fetch recent chat history, optionally filtered by session
  */
 router.get('/history', async (req: Request, res: Response) => {
   try {
     const userId = getUserId(req);
     const limit = parseInt(req.query.limit as string) || 50;
-    const messages = await copilotService.getMessages(userId, limit);
+    const sessionId = req.query.sessionId as string | undefined;
+    const messages = await copilotService.getMessages(userId, limit, sessionId);
     res.json({ success: true, data: messages });
   } catch (err: any) {
     console.error('[CopilotRoute] getHistory error:', err);
@@ -61,19 +109,24 @@ router.get('/history', async (req: Request, res: Response) => {
 
 /**
  * POST /api/copilot/message
- * Send a message to Trade Bro Copilot
+ * Send a message or chart screenshot to Trade Bro Copilot
  */
 router.post('/message', async (req: Request, res: Response) => {
   try {
     const userId = getUserId(req);
-    const { message } = req.body;
+    const { message, sessionId, imageUrl } = req.body;
 
-    if (!message || typeof message !== 'string' || message.trim().length === 0) {
-      res.status(400).json({ error: 'Message content is required' });
+    if ((!message || typeof message !== 'string' || message.trim().length === 0) && !imageUrl) {
+      res.status(400).json({ error: 'Message content or image is required' });
       return;
     }
 
-    const responseMessage = await copilotService.processMessage(userId, message.trim());
+    const responseMessage = await copilotService.processMessage(
+      userId,
+      (message || '').trim(),
+      sessionId,
+      imageUrl
+    );
     res.json({ success: true, data: responseMessage });
   } catch (err: any) {
     console.error('[CopilotRoute] processMessage error:', err);
@@ -98,12 +151,13 @@ router.post('/reset', async (req: Request, res: Response) => {
 
 /**
  * DELETE /api/copilot/history
- * Clear chat history only
+ * Clear chat history only (or for a specific session)
  */
 router.delete('/history', async (req: Request, res: Response) => {
   try {
     const userId = getUserId(req);
-    await copilotService.clearMessages(userId);
+    const sessionId = req.query.sessionId as string | undefined;
+    await copilotService.clearMessages(userId, sessionId);
     res.json({ success: true, message: 'Chat history cleared successfully' });
   } catch (err: any) {
     console.error('[CopilotRoute] clearHistory error:', err);

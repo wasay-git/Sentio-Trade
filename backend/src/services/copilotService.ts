@@ -64,9 +64,18 @@ export interface ChartAnalysisData {
   summary?: string;
 }
 
+export interface CopilotSession {
+  id: string;
+  userId: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface CopilotMessage {
   id?: string;
   userId: string;
+  sessionId?: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   metadata?: {
@@ -85,6 +94,7 @@ export interface CopilotMessage {
     isOffTopic?: boolean;
     isFomoIntervention?: boolean;
     chartAnalysis?: ChartAnalysisData;
+    imageUrl?: string;
   };
   createdAt?: string;
 }
@@ -215,6 +225,93 @@ export class CopilotService {
   }
 
   /**
+   * Fetch all chat sessions for a user, newest updated first.
+   */
+  async getSessions(userId: string): Promise<CopilotSession[]> {
+    const uid = this.normalizeUserId(userId);
+    await this.ensureUserExists(uid);
+    try {
+      const rows = await query<any>(
+        `SELECT * FROM copilot_sessions 
+         WHERE user_id = $1 
+         ORDER BY updated_at DESC, created_at DESC`,
+        [uid]
+      );
+      return rows.map((r: any) => ({
+        id: r.id,
+        userId: r.user_id,
+        title: r.title,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      }));
+    } catch (err: any) {
+      console.error('[CopilotService] getSessions error:', err.message);
+      return [];
+    }
+  }
+
+  /**
+   * Create a new chat session for a user.
+   */
+  async createSession(userId: string, title = 'New Discussion'): Promise<CopilotSession> {
+    const uid = this.normalizeUserId(userId);
+    await this.ensureUserExists(uid);
+    try {
+      const row = await queryOne<any>(
+        `INSERT INTO copilot_sessions (user_id, title)
+         VALUES ($1, $2)
+         RETURNING *`,
+        [uid, title]
+      );
+      return {
+        id: row.id,
+        userId: row.user_id,
+        title: row.title,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+      };
+    } catch (err: any) {
+      console.error('[CopilotService] createSession error:', err.message);
+      throw err;
+    }
+  }
+
+  /**
+   * Get active session or create a default session if none exist.
+   */
+  async getOrCreateActiveSession(userId: string): Promise<CopilotSession> {
+    const sessions = await this.getSessions(userId);
+    if (sessions.length > 0) {
+      return sessions[0];
+    }
+    return await this.createSession(userId, 'New Discussion');
+  }
+
+  /**
+   * Delete a chat session and its messages (cascaded).
+   */
+  async deleteSession(userId: string, sessionId: string): Promise<void> {
+    const uid = this.normalizeUserId(userId);
+    await query(
+      `DELETE FROM copilot_sessions WHERE id = $1 AND user_id = $2`,
+      [sessionId, uid]
+    );
+  }
+
+  /**
+   * Update session title (e.g. auto-title or user rename).
+   */
+  async updateSessionTitle(userId: string, sessionId: string, title: string): Promise<void> {
+    const uid = this.normalizeUserId(userId);
+    await query(
+      `UPDATE copilot_sessions 
+       SET title = $1, updated_at = NOW() 
+       WHERE id = $2 AND user_id = $3`,
+      [title, sessionId, uid]
+    );
+  }
+
+  /**
    * Reset onboarding discovery and chat history.
    */
   async resetProfile(userId: string): Promise<void> {
@@ -232,25 +329,38 @@ export class CopilotService {
        WHERE user_id = $1`,
       [uid]
     );
+    await query('DELETE FROM copilot_sessions WHERE user_id = $1', [uid]);
     await query('DELETE FROM copilot_messages WHERE user_id = $1', [uid]);
   }
 
   /**
-   * Fetch recent message history.
+   * Fetch recent message history, optionally filtered by session.
    */
-  async getMessages(userId: string, limit = 50): Promise<CopilotMessage[]> {
+  async getMessages(userId: string, limit = 50, sessionId?: string): Promise<CopilotMessage[]> {
     const uid = this.normalizeUserId(userId);
     try {
-      const rows = await query(
-        `SELECT * FROM copilot_messages 
-         WHERE user_id = $1 
-         ORDER BY created_at ASC 
-         LIMIT $2`,
-        [uid, limit]
-      );
+      let rows: any[];
+      if (sessionId) {
+        rows = await query(
+          `SELECT * FROM copilot_messages 
+           WHERE user_id = $1 AND session_id = $2 
+           ORDER BY created_at ASC 
+           LIMIT $3`,
+          [uid, sessionId, limit]
+        );
+      } else {
+        rows = await query(
+          `SELECT * FROM copilot_messages 
+           WHERE user_id = $1 
+           ORDER BY created_at ASC 
+           LIMIT $2`,
+          [uid, limit]
+        );
+      }
       return rows.map((r: any) => ({
         id: r.id,
         userId: r.user_id,
+        sessionId: r.session_id,
         role: r.role,
         content: r.content,
         metadata: typeof r.metadata === 'string' ? JSON.parse(r.metadata) : r.metadata,
@@ -263,27 +373,41 @@ export class CopilotService {
   }
 
   /**
-   * Save a single chat message to PostgreSQL.
+   * Save a single chat message to PostgreSQL, associated with a session if provided.
    */
   async saveMessage(
     userId: string,
     role: 'user' | 'assistant' | 'system',
     content: string,
-    metadata: Record<string, any> = {}
+    metadata: Record<string, any> = {},
+    sessionId?: string
   ): Promise<CopilotMessage> {
     const uid = this.normalizeUserId(userId);
     await this.ensureUserExists(uid);
     const cleanedContent = role === 'assistant' ? this.sanitizeResponse(content) : content;
     try {
-      const res = await queryOne<any>(
-        `INSERT INTO copilot_messages (user_id, role, content, metadata)
-         VALUES ($1, $2, $3, $4)
-         RETURNING *`,
-        [uid, role, cleanedContent, JSON.stringify(metadata)]
-      );
+      let res: any;
+      if (sessionId) {
+        res = await queryOne<any>(
+          `INSERT INTO copilot_messages (user_id, role, content, metadata, session_id)
+           VALUES ($1, $2, $3, $4, $5)
+           RETURNING *`,
+          [uid, role, cleanedContent, JSON.stringify(metadata), sessionId]
+        );
+        // bump session updated_at
+        await query(`UPDATE copilot_sessions SET updated_at = NOW() WHERE id = $1`, [sessionId]).catch(() => {});
+      } else {
+        res = await queryOne<any>(
+          `INSERT INTO copilot_messages (user_id, role, content, metadata)
+           VALUES ($1, $2, $3, $4)
+           RETURNING *`,
+          [uid, role, cleanedContent, JSON.stringify(metadata)]
+        );
+      }
       return {
         id: res.id,
         userId: res.user_id,
+        sessionId: res.session_id,
         role: res.role,
         content: res.content,
         metadata: res.metadata,
@@ -291,16 +415,20 @@ export class CopilotService {
       };
     } catch (err: any) {
       console.error('[CopilotService] saveMessage error:', err.message);
-      return { userId: uid, role, content: cleanedContent, metadata, createdAt: new Date().toISOString() };
+      return { userId: uid, sessionId, role, content: cleanedContent, metadata, createdAt: new Date().toISOString() };
     }
   }
 
   /**
-   * Clear all conversation messages for a user.
+   * Clear conversation messages for a user, or a specific session if provided.
    */
-  async clearMessages(userId: string): Promise<void> {
+  async clearMessages(userId: string, sessionId?: string): Promise<void> {
     const uid = this.normalizeUserId(userId);
-    await query('DELETE FROM copilot_messages WHERE user_id = $1', [uid]);
+    if (sessionId) {
+      await query('DELETE FROM copilot_messages WHERE user_id = $1 AND session_id = $2', [uid, sessionId]);
+    } else {
+      await query('DELETE FROM copilot_messages WHERE user_id = $1', [uid]);
+    }
   }
 
   /**
@@ -416,15 +544,50 @@ export class CopilotService {
     return `\n[LIVE SENTIO MARKET FEED & STRUCTURE SNAPSHOT]:\n${snapshots.join('\n')}\n`;
   }
 
+  private generateSessionTitle(text: string, symbols: string[], hasImage?: boolean): string {
+    if (symbols.length > 0) {
+      const sym = symbols[0].replace('USDT', '');
+      const lower = text.toLowerCase();
+      if (lower.includes('long')) return `${sym} Long Analysis`;
+      if (lower.includes('short')) return `${sym} Short Analysis`;
+      if (lower.includes('fvg')) return `${sym} FVG Setup`;
+      if (lower.includes('abcd')) return `${sym} ABCD Harmonic`;
+      if (lower.includes('fib')) return `${sym} Fib Retracement`;
+      if (lower.includes('review') || lower.includes('critique')) return `${sym} Setup Review`;
+      return `${sym} Chart Discussion`;
+    }
+    if (hasImage) {
+      return 'Chart Screenshot Critique';
+    }
+    const words = text.trim().split(/\s+/).slice(0, 5).join(' ');
+    if (words.length > 3) {
+      return words.length > 28 ? words.substring(0, 25) + '...' : words;
+    }
+    return 'Trade Discussion';
+  }
+
   /**
    * Main conversation processor:
    * Handles Discovery, Normal Conversation, 10/10 Critic, Scope Filtering, and FOMO interventions.
+   * Scoped to chat sessions and supports multimodal image input.
    */
-  async processMessage(userId: string, userText: string): Promise<CopilotMessage> {
+  async processMessage(
+    userId: string,
+    userText: string,
+    sessionId?: string,
+    imageUrl?: string
+  ): Promise<CopilotMessage> {
     const uid = this.normalizeUserId(userId);
     await this.ensureUserExists(uid);
+
+    let activeSessionId = sessionId;
+    if (!activeSessionId) {
+      const activeSession = await this.getOrCreateActiveSession(uid);
+      activeSessionId = activeSession.id;
+    }
+
     const profile = await this.getProfile(uid);
-    const history = await this.getMessages(uid, 20);
+    const history = await this.getMessages(uid, 20, activeSessionId);
 
     // Extract symbols mentioned directly, or inherit active symbol from recent conversation history
     let symbols = this.extractSymbols(userText);
@@ -445,16 +608,39 @@ export class CopilotService {
 
     const marketSnapshot = await this.getMarketDataSnapshot(symbols);
 
+    // Auto-title session if it's currently 'New Discussion'
+    if (activeSessionId) {
+      try {
+        const currentSession = await queryOne<any>(
+          `SELECT title FROM copilot_sessions WHERE id = $1`,
+          [activeSessionId]
+        );
+        if (currentSession && (currentSession.title === 'New Discussion' || !currentSession.title)) {
+          const autoTitle = this.generateSessionTitle(userText, symbols, !!imageUrl);
+          await this.updateSessionTitle(uid, activeSessionId, autoTitle);
+        }
+      } catch {}
+    }
+
     // Save user message to DB
-    await this.saveMessage(uid, 'user', userText, { symbols });
+    await this.saveMessage(uid, 'user', userText, { symbols, imageUrl }, activeSessionId);
 
     // Handle First-Time Onboarding Flow if not completed
     if (!profile.onboardingCompleted) {
-      return await this.handleOnboardingFlow(uid, userText, profile, history);
+      return await this.handleOnboardingFlow(uid, userText, profile, history, activeSessionId);
     }
 
     // Normal Conversation & Trade Critic Flow
-    return await this.handleDeskConversation(uid, userText, profile, history, symbols, marketSnapshot);
+    return await this.handleDeskConversation(
+      uid,
+      userText,
+      profile,
+      history,
+      symbols,
+      marketSnapshot,
+      activeSessionId,
+      imageUrl
+    );
   }
 
   /**
@@ -465,7 +651,8 @@ export class CopilotService {
     userId: string,
     userText: string,
     profile: TraderProfile,
-    history: CopilotMessage[]
+    history: CopilotMessage[],
+    sessionId?: string
   ): Promise<CopilotMessage> {
     // Count prior user messages in onboarding
     const userTurnCount = history.filter((m) => m.role === 'user').length;
@@ -503,7 +690,7 @@ What's on your radar today?`;
           isOnboarding: false,
           onboardingCompleted: true,
           traderDna: updated,
-        });
+        }, sessionId);
         return reply;
       }
     }
@@ -533,7 +720,7 @@ ${promptInstruction}`;
     const reply = await this.saveMessage(userId, 'assistant', replyText, {
       isOnboarding: true,
       onboardingCompleted: false,
-    });
+    }, sessionId);
     return reply;
   }
 
@@ -800,7 +987,9 @@ ${promptInstruction}`;
     profile: TraderProfile,
     history: CopilotMessage[],
     symbols: string[],
-    marketSnapshot: string
+    marketSnapshot: string,
+    activeSessionId?: string,
+    imageUrl?: string
   ): Promise<CopilotMessage> {
     const isGreeting = this.checkGreeting(userText);
     const isOffTopic = this.checkOffTopic(userText);
@@ -870,6 +1059,11 @@ You are talking to a fellow trader on your desk in real time.
 9. ANCHOR IN HTF TREND (NO FLIP-FLOPPING):
    - Maintain a grounded structural bias based on market structure (higher lows vs lower highs, order control). Do not agree to go long and then instantly agree to short the exact same level just because the user asked. Give the trader an authoritative, realistic desk view.
 
+10. CHART SCREENSHOT CRITIQUE & MULTIMODAL VISION:
+   - When the trader uploads a chart screenshot, inspect the visible candles, swings, key levels, drawn trendlines, and indicators (RSI, EMA, Volume) thoroughly.
+   - Directly evaluate their drawn levels: confirm whether their stop loss is protected or an obvious liquidity target, whether their entry is chasing or disciplined, and whether their target aligns with structural supply/demand.
+   - Point out missing confluences or blind spots on their visual chart without sugarcoating.
+
 === RETRIEVED TRADER CONTEXT (RAG) ===
 • Style: ${profile?.tradingStyle || 'Discretionary'} | Preferred Timeframes: ${profile?.preferredTimeframes?.join(', ') || '15m / 1h'} | Risk: ${profile?.riskTolerance || 'Moderate'}
 • Known Pitfalls: ${profile?.psychologicalPitfalls?.join(', ') || 'Chasing green candles, revenge trading'}
@@ -880,10 +1074,17 @@ ${knowledgeContext}
 ${marketSnapshot}
 `;
 
+    const userContent: any = imageUrl
+      ? [
+          { type: 'text', text: userText || 'Review this chart setup and identify key levels, risks, and invalidation.' },
+          { type: 'image_url', image_url: { url: imageUrl, detail: 'high' } },
+        ]
+      : userText;
+
     const messagesForOpenAI: any[] = [
       { role: 'system', content: systemPrompt },
       ...history.slice(-8).map((h) => ({ role: h.role, content: h.content })),
-      { role: 'user', content: userText },
+      { role: 'user', content: userContent },
     ];
 
     const { replyText, chartAnalysis } = await this.generateOpenAIResponseWithTools(messagesForOpenAI, userId);
@@ -894,7 +1095,7 @@ ${marketSnapshot}
       isOffTopic,
       isFomoIntervention: isFomoOrTilt,
       chartAnalysis,
-    });
+    }, activeSessionId);
 
     return reply;
   }
@@ -903,7 +1104,7 @@ ${marketSnapshot}
    * Call OpenAI with tool support, or fallback to simulated response.
    */
   private async generateOpenAIResponseWithTools(
-    messages: { role: 'system' | 'user' | 'assistant' | 'tool'; content: string; tool_call_id?: string; name?: string }[],
+    messages: { role: 'system' | 'user' | 'assistant' | 'tool'; content: any; tool_call_id?: string; name?: string }[],
     userId: string
   ): Promise<{ replyText: string; chartAnalysis?: ChartAnalysisData }> {
     if (!this.openai) {
@@ -1078,9 +1279,19 @@ Only output the JSON object, nothing else.`;
    * Rule-based fallback when OpenAI is offline or rate-limited.
    */
   private generateSimulatedTradeBroResponse(
-    messages: { role: 'system' | 'user' | 'assistant'; content: string }[]
+    messages: { role: 'system' | 'user' | 'assistant'; content: any }[]
   ): string {
-    const lastUserMsg = messages[messages.length - 1]?.content || '';
+    const lastMsgContent = messages[messages.length - 1]?.content;
+    const lastUserMsg = typeof lastMsgContent === 'string'
+      ? lastMsgContent
+      : Array.isArray(lastMsgContent)
+        ? lastMsgContent.find((p: any) => p.type === 'text')?.text || ''
+        : '';
+    const hasImage = Array.isArray(lastMsgContent) && lastMsgContent.some((p: any) => p.type === 'image_url');
+
+    if (hasImage) {
+      return `I received your chart screenshot. In live market conditions, verify your structural invalidation level, check whether price is into HTF resistance, and stick to your defined stop loss.`;
+    }
 
     if (this.checkGreeting(lastUserMsg)) {
       return `What's moving on your charts today? Got a setup you're eyeing?`;
