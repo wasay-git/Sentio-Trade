@@ -5,7 +5,7 @@
 
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { api } from "@/lib/api";
 import type {
   JournalNote,
@@ -138,6 +138,9 @@ export function JournalDiary({ user }: JournalDiaryProps) {
   const [notes, setNotes] = useState<JournalNote[]>([]);
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [isCreatingNew, setIsCreatingNew] = useState(false);
+  const isCreatingNewRef = useRef(false);
+  isCreatingNewRef.current = isCreatingNew;
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -169,15 +172,23 @@ export function JournalDiary({ user }: JournalDiaryProps) {
       const data = await api.getJournalNotes({ userId: user?.id });
       setNotes(data || []);
 
-      if (data && data.length > 0 && !selectedNoteId) {
-        setSelectedNoteId(data[0].id);
-      }
+      setSelectedNoteId((curr) => {
+        // If the user is currently writing a brand-new entry, don't force select an existing note
+        if (isCreatingNewRef.current) {
+          return null;
+        }
+        // If previously selected note still exists in the fetched list, keep it
+        if (curr && (data || []).some((n) => n.id === curr)) {
+          return curr;
+        }
+        return data && data.length > 0 ? data[0].id : null;
+      });
     } catch (err) {
       console.error("[JournalDiary] Failed to load notes:", err);
     } finally {
       setIsLoading(false);
     }
-  }, [user?.id, selectedNoteId]);
+  }, [user?.id]);
 
   useEffect(() => {
     loadNotes();
@@ -188,9 +199,9 @@ export function JournalDiary({ user }: JournalDiaryProps) {
     return notes.find((n) => n.id === selectedNoteId) || null;
   }, [notes, selectedNoteId]);
 
-  // Populate editor when active note changes
+  // Populate editor when active note changes (only when not drafting a new entry)
   useEffect(() => {
-    if (activeNote) {
+    if (activeNote && !isCreatingNew) {
       setTitle(activeNote.title);
       setCategory(activeNote.category);
       setSession(activeNote.session);
@@ -201,7 +212,7 @@ export function JournalDiary({ user }: JournalDiaryProps) {
       setEntryDate(activeNote.entryDate || new Date().toISOString().split("T")[0]);
       setIsEditing(false);
     }
-  }, [activeNote]);
+  }, [activeNote, isCreatingNew]);
 
   // Filtered notes list
   const filteredNotes = useMemo(() => {
@@ -260,10 +271,11 @@ export function JournalDiary({ user }: JournalDiaryProps) {
 
   // Start new entry with template
   const handleStartNewNote = (tplKey: JournalCategory = "DAILY_PREP") => {
-    const tpl = TEMPLATES[tplKey];
+    const tpl = TEMPLATES[tplKey] || TEMPLATES.DAILY_PREP;
     const todayStr = new Date().toISOString().split("T")[0];
     const formattedToday = formatEntryDate(todayStr);
 
+    setIsCreatingNew(true);
     setSelectedNoteId(null);
     setTitle(tpl.title(formattedToday));
     setCategory(tpl.category);
@@ -275,6 +287,15 @@ export function JournalDiary({ user }: JournalDiaryProps) {
     setEntryDate(todayStr);
     setIsEditing(true);
     setShowTemplateDropdown(false);
+  };
+
+  // Cancel editing or drafting
+  const handleCancel = () => {
+    setIsCreatingNew(false);
+    setIsEditing(false);
+    if (!selectedNoteId && notes.length > 0) {
+      setSelectedNoteId(notes[0].id);
+    }
   };
 
   // Save entry
@@ -302,15 +323,17 @@ export function JournalDiary({ user }: JournalDiaryProps) {
 
     try {
       setIsSaving(true);
-      if (selectedNoteId) {
+      if (selectedNoteId && !isCreatingNew) {
         const updated = await api.updateJournalNote(selectedNoteId, payload);
         setNotes((prev) => prev.map((n) => (n.id === selectedNoteId ? updated : n)));
+        setIsEditing(false);
       } else {
         const created = await api.createJournalNote(payload);
         setNotes((prev) => [created, ...prev]);
         setSelectedNoteId(created.id);
+        setIsCreatingNew(false);
+        setIsEditing(false);
       }
-      setIsEditing(false);
     } catch (err: any) {
       console.error("[JournalDiary] Save error:", err);
       alert(err.message || "Failed to save journal entry.");
@@ -327,7 +350,9 @@ export function JournalDiary({ user }: JournalDiaryProps) {
       const remaining = notes.filter((n) => n.id !== noteId);
       setNotes(remaining);
       if (selectedNoteId === noteId) {
+        setIsCreatingNew(false);
         setSelectedNoteId(remaining.length > 0 ? remaining[0].id : null);
+        setIsEditing(false);
       }
     } catch (err) {
       console.error("[JournalDiary] Delete error:", err);
@@ -341,7 +366,7 @@ export function JournalDiary({ user }: JournalDiaryProps) {
     );
     setChecklist(updated);
 
-    if (selectedNoteId && !isEditing) {
+    if (selectedNoteId && !isEditing && !isCreatingNew) {
       try {
         const saved = await api.updateJournalNote(selectedNoteId, {
           checklist: updated,
@@ -414,12 +439,22 @@ export function JournalDiary({ user }: JournalDiaryProps) {
             )}
           </div>
 
-          <div className="relative">
+          {/* Split button: Instant 1-click "+ New Entry" + template chooser dropdown */}
+          <div className="relative inline-flex rounded-lg shadow-sm">
             <button
-              onClick={() => setShowTemplateDropdown((prev) => !prev)}
-              className="flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition"
+              type="button"
+              onClick={() => handleStartNewNote("DAILY_PREP")}
+              className="flex items-center gap-1.5 rounded-l-lg bg-indigo-600 hover:bg-indigo-500 px-3.5 py-1.5 text-xs font-semibold text-white transition active:bg-indigo-700"
             >
               <span>+ New Entry</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowTemplateDropdown((prev) => !prev)}
+              className="flex items-center justify-center rounded-r-lg border-l border-indigo-700/60 bg-indigo-600 hover:bg-indigo-500 px-2 py-1.5 text-xs text-white transition hover:bg-indigo-500/90"
+              title="Select Template"
+              aria-label="Select Template"
+            >
               <span className="text-[9px]">▼</span>
             </button>
 
@@ -437,9 +472,12 @@ export function JournalDiary({ user }: JournalDiaryProps) {
                     <button
                       key={cat.id}
                       onClick={() => handleStartNewNote(cat.id as JournalCategory)}
-                      className="w-full rounded-lg px-2.5 py-1.5 text-left text-xs text-slate-200 hover:bg-white/[0.06] hover:text-white transition"
+                      className="w-full rounded-lg px-2.5 py-1.5 text-left text-xs text-slate-200 hover:bg-white/[0.06] hover:text-white transition flex items-center justify-between"
                     >
-                      {cat.label}
+                      <span>{cat.label}</span>
+                      {cat.id === "DAILY_PREP" && (
+                        <span className="text-[10px] text-indigo-400 font-mono">Default</span>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -454,11 +492,38 @@ export function JournalDiary({ user }: JournalDiaryProps) {
         {/* ── Left Sidebar: Notes List (4 Cols) ─────────────────────────────── */}
         <div className="lg:col-span-4 flex flex-col rounded-xl border border-white/[0.08] bg-slate-900/40 overflow-hidden">
           <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2.5 text-xs font-semibold text-slate-400">
-            <span>Entries</span>
-            <span className="font-mono text-[11px]">{filteredNotes.length}</span>
+            <div className="flex items-center gap-2">
+              <span>Entries</span>
+              <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-slate-400">
+                {filteredNotes.length}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleStartNewNote("DAILY_PREP")}
+              className="flex items-center gap-1 rounded bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 hover:text-indigo-300 px-2 py-0.5 text-[11px] font-medium transition"
+              title="Create new entry"
+            >
+              <span>+ New</span>
+            </button>
           </div>
 
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
+            {isCreatingNew && (
+              <div className="rounded-lg p-3 bg-indigo-500/10 border border-indigo-500/30 text-white">
+                <div className="flex items-center justify-between text-[10px] text-indigo-300">
+                  <span className="font-mono">{entryDate}</span>
+                  <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-200">
+                    Draft
+                  </span>
+                </div>
+                <h4 className="text-xs font-semibold text-white mt-1 line-clamp-1">
+                  {title || "Untitled Draft"}
+                </h4>
+                <p className="text-[10px] text-slate-400 mt-0.5">Editing new entry...</p>
+              </div>
+            )}
+
             {isLoading ? (
               <div className="flex h-40 items-center justify-center">
                 <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-400 border-t-transparent" />
@@ -492,6 +557,7 @@ export function JournalDiary({ user }: JournalDiaryProps) {
                   <div
                     key={note.id}
                     onClick={() => {
+                      setIsCreatingNew(false);
                       setSelectedNoteId(note.id);
                       setIsEditing(false);
                     }}
@@ -541,19 +607,26 @@ export function JournalDiary({ user }: JournalDiaryProps) {
 
         {/* ── Right Canvas: Active Note Reader / Editor (8 Cols) ───────────── */}
         <div className="lg:col-span-8 flex flex-col rounded-xl border border-white/[0.08] bg-slate-900/40 overflow-hidden">
-          {isEditing || !activeNote ? (
+          {isEditing || isCreatingNew || !activeNote ? (
             /* ── Edit Mode ─────────────────────────────────────────────────── */
             <div className="flex-1 flex flex-col p-5 overflow-y-auto space-y-4">
               <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
-                <span className="text-xs font-semibold text-slate-300">
-                  {selectedNoteId ? "Edit Entry" : "New Entry"}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-slate-300">
+                    {isCreatingNew || !selectedNoteId ? "New Entry" : "Edit Entry"}
+                  </span>
+                  {isCreatingNew && (
+                    <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[10px] font-medium text-indigo-300">
+                      Draft
+                    </span>
+                  )}
+                </div>
 
                 <div className="flex items-center gap-2">
-                  {selectedNoteId && (
+                  {(isCreatingNew || isEditing) && (
                     <button
                       type="button"
-                      onClick={() => setIsEditing(false)}
+                      onClick={handleCancel}
                       className="rounded-lg border border-white/[0.1] px-3 py-1 text-xs font-medium text-slate-400 hover:text-white transition"
                     >
                       Cancel
