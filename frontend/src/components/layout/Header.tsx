@@ -48,14 +48,12 @@ export function Header({
 
         {/* Stats & Actions */}
         <div className="flex items-center gap-3">
-          {/* Status Indicator */}
+          {/* Review Link */}
           <Link
-            href="/status"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300 hover:bg-emerald-500/20 transition font-mono"
-            title="View Real-Time System Status & Reliability"
+            href="/review"
+            className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-white transition"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Systems OK</span>
+            Review
           </Link>
 
           {/* Quick Tour Button */}
@@ -64,7 +62,6 @@ export function Header({
               onClick={onOpenTour}
               className="hidden md:inline-flex items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-white transition"
             >
-              <span>🧭</span>
               <span>Tour</span>
             </button>
           )}
@@ -75,7 +72,6 @@ export function Header({
               onClick={onOpenGuide}
               className="hidden md:inline-flex items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-white transition"
             >
-              <span>📖</span>
               <span>Rule Guide</span>
             </button>
           )}
@@ -86,7 +82,6 @@ export function Header({
               onClick={onOpenSupport}
               className="inline-flex items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-white transition"
             >
-              <span>💬</span>
               <span>Support</span>
             </button>
           )}

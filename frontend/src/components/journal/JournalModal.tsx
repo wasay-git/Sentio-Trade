@@ -31,12 +31,12 @@ const DEFAULT_CONFLUENCES = [
 ];
 
 const EMOTIONS = [
-  { id: "Disciplined", label: "Disciplined", icon: "🧘", desc: "Followed trading plan strictly", safe: true },
-  { id: "Confident", label: "Confident", icon: "🔥", desc: "High conviction confluence setup", safe: true },
-  { id: "Calm", label: "Calm / Steady", icon: "⚖️", desc: "Composed, objective mindset", safe: true },
-  { id: "FOMO", label: "FOMO", icon: "⚠️", desc: "Chased move without proper entry", safe: false },
-  { id: "Revenge", label: "Revenge", icon: "😡", desc: "Urge to win back past loss", safe: false },
-  { id: "Anxious", label: "Anxious", icon: "😰", desc: "Oversized or fearful execution", safe: false },
+  { id: "Disciplined", label: "Disciplined", icon: "", desc: "Followed trading plan strictly", safe: true },
+  { id: "Confident", label: "Confident", icon: "", desc: "High conviction confluence setup", safe: true },
+  { id: "Calm", label: "Calm / Steady", icon: "", desc: "Composed, objective mindset", safe: true },
+  { id: "FOMO", label: "FOMO", icon: "", desc: "Chased move without proper entry", safe: false },
+  { id: "Revenge", label: "Revenge", icon: "", desc: "Urge to win back past loss", safe: false },
+  { id: "Anxious", label: "Anxious", icon: "", desc: "Oversized or fearful execution", safe: false },
 ];
 
 export function JournalModal({ isOpen, onClose, onSave, initialData }: JournalModalProps) {
@@ -212,7 +212,7 @@ export function JournalModal({ isOpen, onClose, onSave, initialData }: JournalMo
 
         {errorMsg && (
           <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300 font-medium">
-            ⚠️ {errorMsg}
+            {errorMsg}
           </div>
         )}
 

@@ -5,6 +5,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import type { Urgency } from "@/lib/types";
 import { api } from "@/lib/api";
 
@@ -139,6 +140,24 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
       </div>
 
 
+
+      {/* Review Re-direction */}
+      <div className="glass-panel space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-white">Leave Us a Review</h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Share your feedback on confluence triggers, alert speed, and journaling to help improve Sentio.
+            </p>
+          </div>
+          <Link
+            href="/review"
+            className="rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-4 py-2 text-xs font-bold text-indigo-300 hover:bg-indigo-500/20 transition hover:scale-[1.02] text-center shrink-0"
+          >
+            Leave a Review
+          </Link>
+        </div>
+      </div>
 
       {/* Save Button */}
       <div className="flex justify-end">

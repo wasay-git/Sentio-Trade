@@ -336,7 +336,7 @@ export function JournalPanel({ user }: JournalPanelProps) {
         <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-slate-950/70 p-5 shadow-xl backdrop-blur-xl transition hover:border-white/[0.15]">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-400 mb-2">
             <span>Discipline Score</span>
-            <span className="text-base">🧘</span>
+            <span className="text-xs font-mono text-emerald-400">Strict</span>
           </div>
           <div className="flex items-baseline gap-2">
             <span
@@ -376,8 +376,8 @@ export function JournalPanel({ user }: JournalPanelProps) {
               : "border-indigo-500/30 bg-indigo-950/20 shadow-indigo-500/5"
           }`}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900/80 border border-white/[0.08] text-lg">
-            {tradeBroPsychInsight.tone === "warning" ? "⚠️" : tradeBroPsychInsight.tone === "stellar" ? "🏆" : "🤖"}
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900/80 border border-white/[0.08] text-xs font-mono font-bold text-indigo-400">
+            {tradeBroPsychInsight.tone === "warning" ? "!" : tradeBroPsychInsight.tone === "stellar" ? "+" : "AI"}
           </div>
           <div className="flex-1">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-1">
@@ -691,14 +691,14 @@ export function JournalPanel({ user }: JournalPanelProps) {
                       }`}
                     >
                       {entry.emotionalState.includes("FOMO")
-                        ? "⚠️ FOMO"
+                        ? "FOMO"
                         : entry.emotionalState.includes("Revenge")
-                        ? "😡 Revenge"
+                        ? "Revenge"
                         : entry.emotionalState.includes("Confident")
-                        ? "🔥 Confident"
+                        ? "Confident"
                         : entry.emotionalState.includes("Disciplined")
-                        ? "🧘 Disciplined"
-                        : `⚖️ ${entry.emotionalState}`}
+                        ? "Disciplined"
+                        : entry.emotionalState}
                     </span>
                     <span className="text-[10px] text-slate-500">
                       Quality: {entry.rating}/10

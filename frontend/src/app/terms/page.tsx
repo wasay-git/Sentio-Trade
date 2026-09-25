@@ -24,7 +24,7 @@ export default function TermsPage() {
           </Link>
           <div className="flex items-center gap-4 text-xs font-semibold">
             <Link href="/" className="text-slate-400 hover:text-white transition">Home</Link>
-            <Link href="/pricing" className="text-slate-400 hover:text-white transition">Pricing</Link>
+            <Link href="/review" className="text-slate-400 hover:text-white transition">Reviews</Link>
             <Link href="/dashboard" className="rounded-full bg-indigo-600 px-4 py-1.5 text-white hover:bg-indigo-500 transition">Terminal</Link>
           </div>
         </div>

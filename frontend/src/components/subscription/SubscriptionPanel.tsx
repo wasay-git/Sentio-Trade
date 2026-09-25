@@ -164,14 +164,14 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
             disabled={loadingTier !== null}
             className="whitespace-nowrap rounded-xl bg-white/[0.05] border border-white/[0.07] px-4 py-2 text-xs font-bold text-slate-300 hover:text-white hover:bg-white/[0.1] transition"
           >
-            {loadingTier === 'PORTAL' ? 'Connecting...' : '💳 Open Billing Portal'}
+            {loadingTier === 'PORTAL' ? 'Connecting...' : 'Open Billing Portal'}
           </button>
         )}
       </div>
 
       {billingSuccess && (
         <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs font-semibold text-emerald-400 flex items-center justify-between fade-in">
-          <span>🎉 {billingSuccess}</span>
+          <span>{billingSuccess}</span>
           <button 
             type="button" 
             onClick={() => setBillingSuccess(null)} 
@@ -184,7 +184,7 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
 
       {billingError && (
         <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-4 text-xs font-semibold text-rose-400">
-          ⚠️ {billingError}
+          {billingError}
         </div>
       )}
 
@@ -247,10 +247,19 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
             </span>
           )}
           <div>
-            <h3 className="text-xs font-black uppercase tracking-widest text-indigo-400">Pro Trader (Strategist)</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-black uppercase tracking-widest text-indigo-400">Pro Trader (Strategist)</h3>
+              <span className="text-[10px] text-amber-400 font-bold bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
+                20% off annual
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] font-medium text-indigo-300">
+              Keep everyday&apos;s FOMO away with only $0.75 a day.
+            </p>
             <div className="my-3 flex items-baseline gap-1">
-              <span className="text-3xl font-black text-white">$29</span>
+              <span className="text-3xl font-black text-white">$23</span>
               <span className="text-[10px] text-slate-500 font-bold">/ month</span>
+              <span className="text-[10px] text-slate-400 ml-2">(or $18.40/mo billed annually)</span>
             </div>
             <ul className="mt-6 space-y-3.5 text-xs text-slate-400">
               <li className="flex items-center gap-2">
@@ -282,7 +291,7 @@ export function SubscriptionPanel({ user, onRefreshUser }: SubscriptionPanelProp
                     {loadingTier === 'REACTIVATE' ? 'Reactivating...' : 'Reactivate Auto-Renew'}
                   </button>
                   <p className="text-[10px] text-amber-500 font-semibold text-center mt-1">
-                    ⚠️ Cancels on next renewal date
+                    Cancels on next renewal date
                   </p>
                 </>
               ) : (

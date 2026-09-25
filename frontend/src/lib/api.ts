@@ -231,4 +231,20 @@ export const api = {
     }).catch(() => ({ recorded: false })),
 
   getAnalyticsFunnel: () => request<{ funnel: any[]; generatedAt: string }>('/analytics/funnel'),
+
+  // Support Tickets
+  createSupportTicket: (data: { category: string; message: string; email?: string }) =>
+    request<{ success: boolean; data: any }>('/support', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  // Reviews
+  submitReview: (data: { userName: string; tradingStyle?: string; rating: number; reviewText: string; allowDisplay?: boolean }) =>
+    request<{ success: boolean; data: any }>('/reviews', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  getReviews: () => request<any[]>('/reviews'),
 };

@@ -409,7 +409,7 @@ export function RuleBuilderModal({
           <form onSubmit={handleSubmit} className="space-y-5">
             {errorMsg && (
               <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs font-bold text-rose-400">
-                ⚠️ {errorMsg}
+                {errorMsg}
               </div>
             )}
 

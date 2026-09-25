@@ -13,15 +13,6 @@ interface TradeBroComingSoonProps {
 }
 
 export function TradeBroComingSoon({ onExploreRadar, onExploreRules }: TradeBroComingSoonProps) {
-  const [emailInput, setEmailInput] = useState("");
-  const [isSubscribed, setIsSubscribed] = useState(false);
-
-  const handleNotifyMe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!emailInput.trim()) return;
-    setIsSubscribed(true);
-  };
-
   return (
     <div className="flex h-[calc(100vh-210px)] min-h-[620px] flex-col rounded-xl border border-white/[0.08] bg-slate-950/70 shadow-2xl backdrop-blur-xl overflow-y-auto">
       {/* ── Top Ambient Banner ────────────────────────────────────────────────── */}
@@ -168,35 +159,10 @@ export function TradeBroComingSoon({ onExploreRadar, onExploreRules }: TradeBroC
             </div>
           </div>
 
-          {/* Waitlist / Launch Notification */}
-          <div className="mt-6 pt-5 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <span className="text-xs font-bold text-white block">Get Early Access When Trade Bro Opens</span>
-              <span className="text-[11px] text-slate-400">Be first in line to access AI vision chart critique and conversational setup audits.</span>
-            </div>
-
-            {isSubscribed ? (
-              <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-2 text-xs font-bold text-emerald-300">
-                <span>✓ You&apos;re on the priority notification list!</span>
-              </div>
-            ) : (
-              <form onSubmit={handleNotifyMe} className="flex items-center gap-2 w-full sm:w-auto">
-                <input
-                  type="email"
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="Enter your email"
-                  required
-                  className="rounded-xl border border-white/[0.1] bg-slate-950/80 px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
-                />
-                <button
-                  type="submit"
-                  className="rounded-xl bg-gradient-to-r from-indigo-500 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-md hover:from-indigo-600 hover:to-indigo-700 transition"
-                >
-                  Notify Me
-                </button>
-              </form>
-            )}
+          {/* Development Status */}
+          <div className="mt-5 pt-4 border-t border-white/[0.06] flex items-center justify-between text-xs font-mono text-slate-400">
+            <span>Engineering Status: Model Calibration & Guardrails</span>
+            <span className="text-amber-400 font-semibold">Planned for V2 Release</span>
           </div>
         </div>
       </div>

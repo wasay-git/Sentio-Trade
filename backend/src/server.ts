@@ -31,6 +31,8 @@ import copilotRoutes from './routes/copilot.js';
 import journalRoutes from './routes/journal.js';
 import statusRoutes from './routes/status.js';
 import analyticsRoutes from './routes/analytics.js';
+import { supportRoutes } from './routes/support.js';
+import { reviewRoutes } from './routes/reviews.js';
 
 import type { MarketTick } from './types/index.js';
 
@@ -79,6 +81,8 @@ app.use('/api/billing', billingRoutes);
 app.use('/api/journal', journalRoutes);
 app.use('/api/status', statusRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/support', supportRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 // ── WebSocket Server (Real-time tick stream to frontend clients) ───────────
 

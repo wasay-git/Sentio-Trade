@@ -22,16 +22,19 @@ export function SupportModal({ isOpen, onClose, userEmail }: SupportModalProps) 
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!message.trim()) return;
 
-    // Log telemetry event
-    api.trackEvent("SUPPORT_REQUEST_SUBMITTED", {
-      category,
-      email: email || "anonymous",
-      messageLength: message.length,
-    });
+    try {
+      await api.createSupportTicket({
+        category,
+        message: message.trim(),
+        email: email || undefined,
+      });
+    } catch (err) {
+      console.warn("[Support] Error saving ticket:", err);
+    }
 
     setIsSubmitted(true);
   };
@@ -48,7 +51,9 @@ export function SupportModal({ isOpen, onClose, userEmail }: SupportModalProps) 
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4 bg-slate-900/60">
           <div className="flex items-center gap-2">
-            <span className="text-base">💬</span>
+            <svg className="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
             <h3 className="font-bold text-white text-sm">Help & Support Channel</h3>
           </div>
           <button
