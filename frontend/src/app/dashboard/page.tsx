@@ -15,7 +15,7 @@ import { AlertFeed } from "@/components/alerts/AlertFeed";
 import { SettingsPanel } from "@/components/settings/SettingsPanel";
 import { SubscriptionPanel } from "@/components/subscription/SubscriptionPanel";
 import { SubscriptionPromptModal } from "@/components/subscription/SubscriptionPromptModal";
-import { TradeBroPanel } from "@/components/copilot/TradeBroPanel";
+import { TradeBroComingSoon } from "@/components/copilot/TradeBroComingSoon";
 import { JournalDiary } from "@/components/journal/JournalDiary";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { useWebSocket } from "@/lib/useWebSocket";
@@ -488,8 +488,8 @@ export default function Dashboard() {
             >
               <span>{tab.label}</span>
               {tab.id === "copilot" && (
-                <span className="ml-2 rounded bg-indigo-500/20 border border-indigo-400/30 px-1.5 py-0.2 text-[10px] font-bold text-indigo-300">
-                  AI
+                <span className="ml-2 rounded-full bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-amber-300">
+                  Coming Soon
                 </span>
               )}
             </button>
@@ -513,7 +513,10 @@ export default function Dashboard() {
           </div>
 
           <div className={activeTab === "copilot" ? "block fade-in" : "hidden"}>
-            <TradeBroPanel user={user} assets={filteredAssets} />
+            <TradeBroComingSoon 
+              onExploreRadar={() => setActiveTab("radar")}
+              onExploreRules={() => setActiveTab("rules")}
+            />
           </div>
 
           <div className={activeTab === "journal" ? "block fade-in" : "hidden"}>

@@ -73,7 +73,7 @@ app.use('/api/alerts', alertRoutes);
 app.use('/api/watchlists', watchlistRoutes);
 app.use('/api/preferences', preferenceRoutes);
 app.use('/api/billing', billingRoutes);
-app.use('/api/copilot', copilotRoutes);
+// app.use('/api/copilot', copilotRoutes); // V2 Feature: Gated for V1 launch (Preview only)
 app.use('/api/journal', journalRoutes);
 
 // ── WebSocket Server (Real-time tick stream to frontend clients) ───────────
