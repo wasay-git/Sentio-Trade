@@ -7,10 +7,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/layout/Logo";
+import { RiskDisclaimer } from "@/components/layout/RiskDisclaimer";
+import { SupportModal } from "@/components/layout/SupportModal";
 
 export default function LandingPage() {
   // Pricing State
   const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annually">("monthly");
+
+  // Support Modal State
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
 
   // FAQ Accordion State
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
@@ -51,10 +56,20 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <nav className="hidden md:flex items-center gap-8 text-[11px] font-bold uppercase tracking-wider text-slate-300">
-            <a href="#problems" className="hover:text-white transition">The Pain Points</a>
-            <a href="#limitations" className="hover:text-white transition">Beyond Limits</a>
-            <a href="#pricing" className="hover:text-white transition">Pricing</a>
+          <nav className="hidden md:flex items-center gap-7 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+            <a href="#problems" className="hover:text-white transition">Pain Points</a>
+            <Link href="/pricing" className="hover:text-white transition">Pricing</Link>
+            <Link href="/status" className="hover:text-white transition flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <span>Status</span>
+            </Link>
+            <Link href="/breakthrough" className="hover:text-white transition">18 Indicators</Link>
+            <button
+              onClick={() => setIsSupportOpen(true)}
+              className="text-slate-400 hover:text-white transition uppercase font-semibold"
+            >
+              Support
+            </button>
           </nav>
 
           <div className="flex items-center gap-4">
@@ -74,38 +89,40 @@ export default function LandingPage() {
         </div>
       </header>
 
+      {/* Non-Custodial Transparency Banner */}
+      <RiskDisclaimer variant="banner" />
+
       {/* Hero Section */}
-      <section className="relative mx-auto max-w-7xl px-6 pt-24 pb-20 text-center border-b border-slate-800/80">
+      <section className="relative mx-auto max-w-7xl px-6 pt-20 pb-20 text-center border-b border-slate-800/80">
         <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1 text-[9px] font-bold uppercase text-indigo-400 tracking-widest font-mono">
-          Free Yourself from Screen Slavery
+          Free Yourself from Screen Slavery • Sub-Second WhatsApp & Email Alerts
         </span>
-        <h2 className="mx-auto max-w-4xl text-4xl sm:text-5xl lg:text-6xl font-normal tracking-tight text-white leading-[1.2] mb-6 mt-6">
-          Stop Chasing the Green. <br />
-          <span className="text-indigo-400 italic">
-            Stop Fearing the Dump.
+        <h2 className="mx-auto max-w-4xl text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.15] mb-6 mt-6">
+          Never Miss Your Setup Again. <br />
+          <span className="bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400 bg-clip-text text-transparent italic font-normal">
+            Multi-Condition Confluence Alerts for Crypto.
           </span>
         </h2>
 
         <p className="mx-auto max-w-2xl text-xs sm:text-sm text-slate-300 leading-relaxed mb-10 font-sans">
-          Sentio Trade is an automated <strong>confluence alert engine</strong> designed to monitor cryptocurrency spot feeds 24/7. 
-          It tracks price zones, volume spikes, and technical indicators, alerting you instantly when your target configurations are met.
-          <span className="block mt-5 rounded-xl border border-indigo-500/20 bg-indigo-950/10 p-4 text-slate-400 text-[11px] leading-normal italic text-left max-w-xl mx-auto">
-            Note: Sentio Trade does NOT provide buy/sell signals, market calls, or financial advice. To get the most from this platform, users must have technical analysis skills. You perform your own analysis, establish the confluence rules, and the engine acts as your tireless cloud observer, alerting you when your specific setup is met.
+          Stop staring at charts and suffering FOMO. Set custom <strong>Boolean rules</strong> combining Price Zones, RSI Oversold/Overbought, EMA Crossovers, and Volume Surges across multiple timeframes. Sentio Trade monitors Binance 24/7 and delivers actionable alerts directly to WhatsApp and Email before the move happens.
+          <span className="block mt-5 rounded-xl border border-indigo-500/20 bg-indigo-950/20 p-4 text-slate-300 text-[11px] leading-normal italic text-left max-w-xl mx-auto">
+            <strong>Non-Custodial Guarantee:</strong> Sentio Trade does not execute trades, manage funds, or provide financial advice. You define the logical rules, and our cloud engine acts as your tireless market observer.
           </span>
         </p>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-20">
+        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
           <Link 
             href="/dashboard"
-            className="w-full sm:w-auto rounded-full bg-indigo-600 px-8 py-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-indigo-500 transition hover:scale-[1.01]"
+            className="w-full sm:w-auto rounded-full bg-indigo-600 px-8 py-3.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-indigo-500 transition hover:scale-[1.01] shadow-lg shadow-indigo-600/25"
           >
-            Launch Trading Terminal
+            Launch Trading Terminal Free
           </Link>
           <Link 
-            href="/breakthrough"
-            className="w-full sm:w-auto rounded-full border border-slate-800 bg-slate-900/40 px-8 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-300 hover:bg-slate-900/60 hover:text-white transition"
+            href="/pricing"
+            className="w-full sm:w-auto rounded-full border border-slate-800 bg-slate-900/60 px-8 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-300 hover:bg-slate-900 hover:text-white transition"
           >
-            Technical Indicators Breakthrough
+            View Pricing & Plans
           </Link>
         </div>
       </section>
@@ -357,33 +374,49 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-800 py-8 text-[10px] text-slate-500 bg-[#030712]">
-        <div className="mx-auto max-w-7xl px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+      <footer className="border-t border-slate-800 py-10 text-[11px] text-slate-500 bg-[#030712]">
+        <div className="mx-auto max-w-7xl px-6 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
             <Logo className="h-6 w-6" />
             <span>&copy; {new Date().getFullYear()} Sentio Trade. All rights reserved.</span>
           </div>
-          <div className="flex items-center gap-6">
-            <button 
-              onClick={() => {
-                alert("Terms of Service\n\nWelcome to Sentio Trade. By using our cloud-based alert triggers, you agree to our terms. Sentio Trade does not execute financial transactions and is not an investment advisor. You are solely responsible for configuring rules and evaluating your risks.");
-              }}
-              className="hover:text-white transition cursor-pointer bg-transparent border-none outline-none"
-            >
+
+          <div className="flex flex-wrap items-center justify-center gap-6">
+            <Link href="/pricing" className="hover:text-white transition">
+              Pricing
+            </Link>
+            <Link href="/status" className="hover:text-white transition flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <span>System Status</span>
+            </Link>
+            <Link href="/breakthrough" className="hover:text-white transition">
+              18 Indicators
+            </Link>
+            <Link href="/terms" className="hover:text-white transition">
               Terms of Service
-            </button>
-            <button 
-              onClick={() => {
-                alert("Privacy Policy\n\nWe care about your privacy. Sentio Trade processes user credentials, watchlists, rules configurations, and notification preferences (chat IDs, webhook URLs, and email addresses). We never sell your data or request custodial access to exchange APIs.");
-              }}
-              className="hover:text-white transition cursor-pointer bg-transparent border-none outline-none"
-            >
+            </Link>
+            <Link href="/privacy" className="hover:text-white transition">
               Privacy Policy
+            </Link>
+            <button
+              onClick={() => setIsSupportOpen(true)}
+              className="text-indigo-400 hover:text-indigo-300 font-semibold transition"
+            >
+              Contact Support
             </button>
           </div>
         </div>
+
+        <div className="mx-auto max-w-5xl px-6 mt-6 pt-6 border-t border-slate-800/60 text-center">
+          <RiskDisclaimer variant="compact" />
+        </div>
       </footer>
 
+      {/* Support Channel Modal */}
+      <SupportModal
+        isOpen={isSupportOpen}
+        onClose={() => setIsSupportOpen(false)}
+      />
     </div>
   );
 }

@@ -42,15 +42,30 @@ export class NotificationRouter {
       const channel = this.channels.get(channelType);
       if (!channel) continue;
 
-      try {
-        const success = await channel.send(preferences.userId, preferences, payload);
-        if (success) {
-          sent.push(channelType);
-        } else {
-          failed.push(channelType);
+      // Exponential-backoff delivery retries (up to 3 attempts) for network resilience
+      let delivered = false;
+      const MAX_RETRIES = 3;
+      const RETRY_DELAYS = [0, 1000, 2500];
+
+      for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+        if (attempt > 1) {
+          await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS[attempt - 1]));
         }
-      } catch (err: any) {
-        console.error(`[Notify] ${channelType} delivery failed:`, err.message);
+
+        try {
+          const success = await channel.send(preferences.userId, preferences, payload);
+          if (success) {
+            delivered = true;
+            sent.push(channelType);
+            break;
+          }
+        } catch (err: any) {
+          console.warn(`[Notify] ${channelType} delivery attempt ${attempt}/${MAX_RETRIES} failed:`, err.message);
+        }
+      }
+
+      if (!delivered) {
+        console.error(`[Notify] ${channelType} delivery failed after ${MAX_RETRIES} attempts.`);
         failed.push(channelType);
       }
     }

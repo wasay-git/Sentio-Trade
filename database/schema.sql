@@ -273,3 +273,19 @@ CREATE TABLE IF NOT EXISTS trading_knowledge_chunks (
 CREATE INDEX IF NOT EXISTS idx_knowledge_category ON trading_knowledge_chunks(category);
 CREATE INDEX IF NOT EXISTS idx_knowledge_embedding ON trading_knowledge_chunks USING hnsw (embedding vector_cosine_ops);
 
+-- ============================================================================
+-- 13. ACTIVATION & RETENTION TELEMETRY
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS analytics_events (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id     UUID REFERENCES users(id) ON DELETE SET NULL,
+  event_name  VARCHAR(100) NOT NULL,
+  properties  JSONB DEFAULT '{}',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_events_name ON analytics_events(event_name);
+CREATE INDEX IF NOT EXISTS idx_analytics_events_user ON analytics_events(user_id);
+CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at DESC);
+

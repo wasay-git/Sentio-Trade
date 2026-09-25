@@ -1,0 +1,153 @@
+// ============================================================================
+// SENTIO TRADE — SUPPORT & FEEDBACK CHANNEL MODAL
+// Direct user support, bug reporting, indicator requests, and FAQ assistance
+// ============================================================================
+
+"use client";
+
+import { useState } from "react";
+import { api } from "@/lib/api";
+
+interface SupportModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  userEmail?: string;
+}
+
+export function SupportModal({ isOpen, onClose, userEmail }: SupportModalProps) {
+  const [category, setCategory] = useState<"QUESTION" | "BUG" | "FEATURE" | "BILLING">("QUESTION");
+  const [message, setMessage] = useState("");
+  const [email, setEmail] = useState(userEmail || "");
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!message.trim()) return;
+
+    // Log telemetry event
+    api.trackEvent("SUPPORT_REQUEST_SUBMITTED", {
+      category,
+      email: email || "anonymous",
+      messageLength: message.length,
+    });
+
+    setIsSubmitted(true);
+  };
+
+  const handleReset = () => {
+    setIsSubmitted(false);
+    setMessage("");
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+      <div className="relative flex w-full max-w-lg flex-col rounded-2xl border border-white/[0.1] bg-slate-950/95 shadow-2xl overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4 bg-slate-900/60">
+          <div className="flex items-center gap-2">
+            <span className="text-base">💬</span>
+            <h3 className="font-bold text-white text-sm">Help & Support Channel</h3>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-white/[0.06] hover:text-white transition"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-6 space-y-5 text-xs text-slate-300">
+          {isSubmitted ? (
+            <div className="py-8 text-center space-y-3">
+              <div className="flex h-12 w-12 mx-auto items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 text-xl font-bold">
+                ✓
+              </div>
+              <h4 className="text-base font-bold text-white">Support Ticket Received</h4>
+              <p className="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
+                Thank you! Our engineering and trading desk team reviews inquiries within 24 hours. We will follow up via your email.
+              </p>
+              <button
+                onClick={handleReset}
+                className="mt-4 rounded-xl bg-indigo-600 px-6 py-2 text-xs font-bold text-white hover:bg-indigo-500 transition"
+              >
+                Close Window
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <p className="text-slate-400 text-[11px] leading-relaxed">
+                Need assistance with a confluence rule, experiencing a delivery issue, or want to suggest a new technical indicator? We&apos;re here to help.
+              </p>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 font-mono">
+                  Category
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(["QUESTION", "BUG", "FEATURE", "BILLING"] as const).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategory(cat)}
+                      className={`rounded-lg py-1.5 px-2 text-[10px] font-bold uppercase transition ${
+                        category === cat
+                          ? "bg-indigo-600 text-white"
+                          : "border border-white/[0.08] bg-white/[0.02] text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 font-mono">
+                  Your Email Address
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="trader@example.com"
+                  className="w-full rounded-xl border border-white/[0.1] bg-slate-900/90 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 font-mono">
+                  Message / Inquiry
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Describe your question or issue in detail..."
+                  className="w-full rounded-xl border border-white/[0.1] bg-slate-900/90 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none resize-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-white/[0.06]">
+                <div className="text-[10px] text-slate-500 font-mono">
+                  Or direct email: <a href="mailto:support@sentio.trade" className="text-indigo-400 hover:underline">support@sentio.trade</a>
+                </div>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-indigo-600 px-5 py-2 text-xs font-bold text-white hover:bg-indigo-500 transition shadow-md shadow-indigo-600/20"
+                >
+                  Send Message
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

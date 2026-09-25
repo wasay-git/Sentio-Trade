@@ -32,7 +32,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   }
 
   const json = await res.json();
-  return json.data;
+  return json.data !== undefined ? json.data : json;
 }
 
 export const api = {
@@ -219,6 +219,16 @@ export const api = {
   getJournalLessons: (userId?: string) =>
     request<JournalLesson[]>(`/journal/lessons${userId ? `?userId=${userId}` : ''}`),
 
-  // Health
+  // Health & Status
   health: () => request<any>('/health'),
+  getSystemStatus: () => request<any>('/status'),
+
+  // Analytics & Retention Telemetry
+  trackEvent: (eventName: string, properties?: Record<string, any>, userId?: string) =>
+    request<{ recorded: boolean }>('/analytics/event', {
+      method: 'POST',
+      body: JSON.stringify({ eventName, properties, userId }),
+    }).catch(() => ({ recorded: false })),
+
+  getAnalyticsFunnel: () => request<{ funnel: any[]; generatedAt: string }>('/analytics/funnel'),
 };

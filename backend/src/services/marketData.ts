@@ -35,6 +35,17 @@ export class MarketDataService extends EventEmitter {
   private lastCumulativeVolume: Map<string, number> = new Map();
   private lastTickPrice: Map<string, number> = new Map();
 
+  // Reliability & Lifecycle Tracking (Binance 24h limit, Heartbeat & Watchdogs)
+  private lastSpotMessageTime: number = Date.now();
+  private lastFuturesMessageTime: number = Date.now();
+  private spotReconnectCount: number = 0;
+  private futuresReconnectCount: number = 0;
+  private spotConnectedAt: number = 0;
+  private futuresConnectedAt: number = 0;
+  private spotRolloverTimer: NodeJS.Timeout | null = null;
+  private futuresRolloverTimer: NodeJS.Timeout | null = null;
+  private watchdogTimer: NodeJS.Timeout | null = null;
+
   constructor() {
     super();
     MarketDataService.instance = this;
@@ -234,10 +245,22 @@ export class MarketDataService extends EventEmitter {
     this.ws = new WebSocket(url);
 
     this.ws.on('open', () => {
+      this.spotConnectedAt = Date.now();
+      this.lastSpotMessageTime = Date.now();
       console.log('[MarketData] Connected to Binance Spot WebSocket');
+
+      // Proactive 23-hour lifecycle rollover to prevent Binance 24h hard disconnect
+      if (this.spotRolloverTimer) clearTimeout(this.spotRolloverTimer);
+      this.spotRolloverTimer = setTimeout(() => {
+        console.log('[MarketData] 23-Hour Binance Spot rollover reached. Gracefully renewing connection...');
+        this.ws?.close(1000, '23-hour rollover');
+      }, 23 * 60 * 60 * 1000);
+
+      this.ensureWatchdogRunning();
     });
 
     this.ws.on('message', (raw: Buffer) => {
+      this.lastSpotMessageTime = Date.now();
       try {
         const msg = JSON.parse(raw.toString());
         const data = msg.data || msg;
@@ -307,10 +330,22 @@ export class MarketDataService extends EventEmitter {
     this.wsFutures = new WebSocket(url);
 
     this.wsFutures.on('open', () => {
+      this.futuresConnectedAt = Date.now();
+      this.lastFuturesMessageTime = Date.now();
       console.log('[MarketData] Connected to Binance Futures WebSocket');
+
+      // Proactive 23-hour lifecycle rollover to prevent Binance 24h hard disconnect
+      if (this.futuresRolloverTimer) clearTimeout(this.futuresRolloverTimer);
+      this.futuresRolloverTimer = setTimeout(() => {
+        console.log('[MarketData] 23-Hour Binance Futures rollover reached. Gracefully renewing connection...');
+        this.wsFutures?.close(1000, '23-hour rollover');
+      }, 23 * 60 * 60 * 1000);
+
+      this.ensureWatchdogRunning();
     });
 
     this.wsFutures.on('message', (raw: Buffer) => {
+      this.lastFuturesMessageTime = Date.now();
       try {
         const msg = JSON.parse(raw.toString());
         const data = msg.data || msg;
@@ -870,8 +905,30 @@ export class MarketDataService extends EventEmitter {
     this.emit('tick', tick);
   }
 
+  private ensureWatchdogRunning(): void {
+    if (this.watchdogTimer) return;
+    this.watchdogTimer = setInterval(() => {
+      const now = Date.now();
+      // Watchdog: detect dead TCP sockets (no tick message in > 45s when subscribed)
+      if (this.ws && this.ws.readyState === WebSocket.OPEN && this.subscribedSymbols.size > 0) {
+        if (now - this.lastSpotMessageTime > 45000) {
+          console.warn('[MarketData] Watchdog: Zero Binance Spot ticks in 45s. Forcing reconnect...');
+          this.ws.terminate();
+        }
+      }
+
+      if (this.wsFutures && this.wsFutures.readyState === WebSocket.OPEN && this.subscribedSymbols.size > 0) {
+        if (now - this.lastFuturesMessageTime > 45000) {
+          console.warn('[MarketData] Watchdog: Zero Binance Futures ticks in 45s. Forcing reconnect...');
+          this.wsFutures.terminate();
+        }
+      }
+    }, 20000);
+  }
+
   private scheduleReconnectSpot(): void {
-    console.log('[MarketData] Binance Spot Connection lost. Reconnecting in 5s...');
+    this.spotReconnectCount++;
+    console.log(`[MarketData] Binance Spot Connection lost (Reconnect #${this.spotReconnectCount}). Reconnecting in 5s...`);
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = setTimeout(() => {
       const activeSymbols = Array.from(this.subscribedSymbols);
@@ -880,7 +937,8 @@ export class MarketDataService extends EventEmitter {
   }
 
   private scheduleReconnectFutures(): void {
-    console.log('[MarketData] Binance Futures Connection lost. Reconnecting in 5s...');
+    this.futuresReconnectCount++;
+    console.log(`[MarketData] Binance Futures Connection lost (Reconnect #${this.futuresReconnectCount}). Reconnecting in 5s...`);
     if (this.reconnectTimerFutures) clearTimeout(this.reconnectTimerFutures);
     this.reconnectTimerFutures = setTimeout(() => {
       const activeSymbols = Array.from(this.subscribedSymbols);
@@ -897,11 +955,38 @@ export class MarketDataService extends EventEmitter {
     }, 5000);
   }
 
+  public getReliabilityStats() {
+    const now = Date.now();
+    return {
+      provider: config.marketData.provider,
+      spot: {
+        connected: this.ws?.readyState === WebSocket.OPEN,
+        uptimeSeconds: this.spotConnectedAt ? Math.floor((now - this.spotConnectedAt) / 1000) : 0,
+        reconnectCount: this.spotReconnectCount,
+        lastMessageSecondsAgo: Math.floor((now - this.lastSpotMessageTime) / 1000),
+        lifecycleRolloverConfigured: true,
+        maxLifecycleHours: 23,
+      },
+      futures: {
+        connected: this.wsFutures?.readyState === WebSocket.OPEN,
+        uptimeSeconds: this.futuresConnectedAt ? Math.floor((now - this.futuresConnectedAt) / 1000) : 0,
+        reconnectCount: this.futuresReconnectCount,
+        lastMessageSecondsAgo: Math.floor((now - this.lastFuturesMessageTime) / 1000),
+        lifecycleRolloverConfigured: true,
+        maxLifecycleHours: 23,
+      },
+      monitoredSymbols: Array.from(this.subscribedSymbols),
+    };
+  }
+
   stop(): void {
     this.ws?.close();
     this.wsFutures?.close();
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.reconnectTimerFutures) clearTimeout(this.reconnectTimerFutures);
+    if (this.spotRolloverTimer) clearTimeout(this.spotRolloverTimer);
+    if (this.futuresRolloverTimer) clearTimeout(this.futuresRolloverTimer);
+    if (this.watchdogTimer) clearInterval(this.watchdogTimer);
     if (this.pollTimer) clearInterval(this.pollTimer);
   }
 }

@@ -4,6 +4,7 @@
 
 "use client";
 
+import Link from "next/link";
 import { Logo } from "./Logo";
 
 interface HeaderProps {
@@ -11,6 +12,9 @@ interface HeaderProps {
   activeSignals: number;
   user: any;
   onAuthClick: () => void;
+  onOpenTour?: () => void;
+  onOpenSupport?: () => void;
+  onOpenGuide?: () => void;
 }
 
 export function Header({
@@ -18,30 +22,77 @@ export function Header({
   activeSignals,
   user,
   onAuthClick,
+  onOpenTour,
+  onOpenSupport,
+  onOpenGuide,
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-[rgba(3,7,18,0.85)] backdrop-blur-xl">
       <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-3">
         {/* Brand */}
         <div className="flex items-center gap-3">
-          <Logo className="h-10 w-10" />
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="bg-gradient-to-r from-white to-slate-400 bg-clip-text text-xl font-extrabold tracking-tight text-transparent">
-                Sentio Trade
-              </span>
+          <Link href="/" className="flex items-center gap-3 hover:opacity-90 transition">
+            <Logo className="h-10 w-10" />
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="bg-gradient-to-r from-white to-slate-400 bg-clip-text text-xl font-extrabold tracking-tight text-transparent">
+                  Sentio Trade
+                </span>
+              </div>
+              <p className="text-[0.72rem] text-slate-400">
+                Real-Time Financial Intelligence Network
+              </p>
             </div>
-            <p className="text-[0.72rem] text-slate-400">
-              Real-Time Financial Intelligence Network
-            </p>
-          </div>
+          </Link>
         </div>
 
         {/* Stats & Actions */}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 rounded-full border border-indigo-500/30 bg-white/[0.03] px-4 py-1.5 text-sm text-slate-400">
-            Active Rules:{" "}
-            <strong className="text-indigo-400">{activeSignals}</strong>
+        <div className="flex items-center gap-3">
+          {/* Status Indicator */}
+          <Link
+            href="/status"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300 hover:bg-emerald-500/20 transition font-mono"
+            title="View Real-Time System Status & Reliability"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>Systems OK</span>
+          </Link>
+
+          {/* Quick Tour Button */}
+          {onOpenTour && (
+            <button
+              onClick={onOpenTour}
+              className="hidden md:inline-flex items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-white transition"
+            >
+              <span>🧭</span>
+              <span>Tour</span>
+            </button>
+          )}
+
+          {/* Guide Button */}
+          {onOpenGuide && (
+            <button
+              onClick={onOpenGuide}
+              className="hidden md:inline-flex items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-white transition"
+            >
+              <span>📖</span>
+              <span>Rule Guide</span>
+            </button>
+          )}
+
+          {/* Support Button */}
+          {onOpenSupport && (
+            <button
+              onClick={onOpenSupport}
+              className="inline-flex items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-white transition"
+            >
+              <span>💬</span>
+              <span>Support</span>
+            </button>
+          )}
+
+          <div className="flex items-center gap-2 rounded-full border border-indigo-500/30 bg-white/[0.03] px-3.5 py-1 text-xs text-slate-400 font-mono">
+            Rules: <strong className="text-indigo-400">{activeSignals}</strong>
           </div>
 
           <button

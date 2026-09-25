@@ -18,6 +18,10 @@ import { SubscriptionPromptModal } from "@/components/subscription/SubscriptionP
 import { TradeBroComingSoon } from "@/components/copilot/TradeBroComingSoon";
 import { JournalDiary } from "@/components/journal/JournalDiary";
 import { AuthModal } from "@/components/auth/AuthModal";
+import { OnboardingChecklist } from "@/components/dashboard/OnboardingChecklist";
+import { RuleDocumentationModal } from "@/components/rules/RuleDocumentationModal";
+import { ProductWalkthroughModal } from "@/components/dashboard/ProductWalkthroughModal";
+import { SupportModal } from "@/components/layout/SupportModal";
 import { useWebSocket } from "@/lib/useWebSocket";
 import { api } from "@/lib/api";
 import { getCoinFullName } from "@/lib/formatters";
@@ -100,6 +104,9 @@ export default function Dashboard() {
   const [isWatchlistModalOpen, setIsWatchlistModalOpen] = useState(false);
   const [preferences, setPreferences] = useState<any>(null);
   const [isSubscriptionPromptOpen, setIsSubscriptionPromptOpen] = useState(false);
+  const [isTourOpen, setIsTourOpen] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
 
   const loadUserData = useCallback(async () => {
     try {
@@ -470,10 +477,26 @@ export default function Dashboard() {
         activeSignals={rules.filter((r) => r.isEnabled).length}
         user={user}
         onAuthClick={() => setIsAuthOpen(true)}
+        onOpenTour={() => setIsTourOpen(true)}
+        onOpenGuide={() => setIsGuideOpen(true)}
+        onOpenSupport={() => setIsSupportOpen(true)}
       />
 
       {/* Main Viewport */}
       <main className="mx-auto max-w-[1600px] px-6 py-5">
+        {/* Onboarding Activation Checklist */}
+        <OnboardingChecklist
+          watchlistCount={watchlistSymbols.length}
+          rulesCount={rules.length}
+          preferences={preferences}
+          userId={user?.id}
+          onNavigateTab={(tabId) => setActiveTab(tabId as TabId)}
+          onOpenRuleBuilder={() => {
+            setRuleDefaultSymbol(undefined);
+            setIsRuleModalOpen(true);
+          }}
+        />
+
         {/* Tab Navigation */}
         <nav className="mb-5 flex gap-2 overflow-x-auto border-b border-white/[0.07]">
           {TABS.map((tab) => (
@@ -524,6 +547,15 @@ export default function Dashboard() {
           </div>
 
           <div className={activeTab === "rules" ? "block fade-in" : "hidden"}>
+            <div className="flex justify-end items-center mb-3">
+              <button
+                onClick={() => setIsGuideOpen(true)}
+                className="rounded-lg bg-indigo-500/[0.08] border border-indigo-400/30 px-3.5 py-1.5 text-xs font-bold text-indigo-400 hover:bg-indigo-500/20 transition flex items-center gap-1.5"
+              >
+                <span>📖</span>
+                <span>Rule Strategy Guide & Blueprints</span>
+              </button>
+            </div>
             <RuleList
               rules={rules}
               onToggle={handleToggleRule}
@@ -603,6 +635,26 @@ export default function Dashboard() {
         currentSymbols={watchlistSymbols}
         onSave={handleSaveWatchlist}
         forceSelection={watchlistSymbols.length === 0}
+      />
+
+      {/* Rule Documentation & Strategy Blueprints Modal */}
+      <RuleDocumentationModal
+        isOpen={isGuideOpen}
+        onClose={() => setIsGuideOpen(false)}
+      />
+
+      {/* Interactive Product Walkthrough Modal */}
+      <ProductWalkthroughModal
+        isOpen={isTourOpen}
+        onClose={() => setIsTourOpen(false)}
+        onNavigateTab={(tabId) => setActiveTab(tabId as TabId)}
+      />
+
+      {/* Support & Feedback Channel Modal */}
+      <SupportModal
+        isOpen={isSupportOpen}
+        onClose={() => setIsSupportOpen(false)}
+        userEmail={user?.email}
       />
     </div>
   );
