@@ -22,24 +22,30 @@ query(`
   )
 `).catch((err) => console.warn('[Reviews] Table init warning:', err.message));
 
-// Seed standard reviews if table is empty
-async function seedReviewsIfEmpty() {
-  try {
-    const existing = await query('SELECT count(*) FROM user_reviews');
-    if (existing[0]?.count === '0' || existing[0]?.count === 0) {
-      await query(`
-        INSERT INTO user_reviews (user_name, trading_style, rating, review_text) VALUES
-        ('Marcus V.', 'SMC / 15m Reversals', 5, 'Sentio completely broke my habit of staring at 15m candles all day. Now I just wait for the WhatsApp ping with my exact 3-condition confluence.'),
-        ('Elena R.', 'Swing Trader (4H/Daily)', 5, 'The 3-pane trading journal is the best review tool I have used. Seeing my expectancy difference when following rules vs FOMO was eye-opening.'),
-        ('David K.', 'Momentum Scalper', 4, 'Sub-second Binance WebSocket speed is reliable. The EMA + RSI volume surge alert triggers right when order books absorb.')
-      `);
-      console.log('[Reviews] Initial reviews seeded.');
-    }
-  } catch (err: any) {
-    // ignore
-  }
-}
-seedReviewsIfEmpty();
+// Clean up any previously seeded dummy reviews if present
+query(`
+  DELETE FROM user_reviews 
+  WHERE user_name IN ('Marcus V.', 'Elena R.', 'David K.')
+     OR review_text LIKE '%Sentio completely broke my habit%'
+     OR review_text LIKE '%The 3-pane trading journal%'
+     OR review_text LIKE '%Sub-second Binance WebSocket%'
+`).catch(() => {});
+
+// Ensure review_text is nullable if table already created
+query(`
+  ALTER TABLE user_reviews ALTER COLUMN review_text DROP NOT NULL;
+`).catch(() => {});
+
+// In-memory fallback if Postgres is offline in local development
+const inMemoryReviews: Array<{
+  id: string;
+  user_name: string;
+  trading_style?: string;
+  rating: number;
+  review_text: string;
+  allow_display: boolean;
+  created_at: string;
+}> = [];
 
 // POST /api/reviews — Submit a new review
 reviewRoutes.post('/', async (req: Request, res: Response) => {
@@ -50,26 +56,42 @@ reviewRoutes.post('/', async (req: Request, res: Response) => {
     if (!userName || !userName.trim()) {
       return res.status(400).json({ success: false, error: 'Name is required' });
     }
-    if (!reviewText || !reviewText.trim()) {
-      return res.status(400).json({ success: false, error: 'Review text is required' });
-    }
+    
+    // Review text is now optional (traders may submit only star ratings)
+    const cleanText = (reviewText || '').trim();
     const cleanRating = Math.max(1, Math.min(5, parseInt(rating || 5, 10)));
+    const cleanStyle = tradingStyle?.trim() || null;
+    const shouldDisplay = allowDisplay !== undefined ? Boolean(allowDisplay) : true;
 
-    const rows = await query(
-      `INSERT INTO user_reviews (user_id, user_name, trading_style, rating, review_text, allow_display)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING *`,
-      [
-        userId,
-        userName.trim(),
-        tradingStyle?.trim() || 'Discretionary',
-        cleanRating,
-        reviewText.trim(),
-        allowDisplay ?? true,
-      ]
-    );
-
-    return res.json({ success: true, data: rows[0] });
+    try {
+      const rows = await query(
+        `INSERT INTO user_reviews (user_id, user_name, trading_style, rating, review_text, allow_display)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING *`,
+        [
+          userId,
+          userName.trim(),
+          cleanStyle,
+          cleanRating,
+          cleanText,
+          shouldDisplay,
+        ]
+      );
+      return res.json({ success: true, data: rows[0] });
+    } catch (dbErr: any) {
+      console.warn('[Reviews] DB unavailable, saving to in-memory store:', dbErr.message);
+      const newReview = {
+        id: `rev-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        user_name: userName.trim(),
+        trading_style: cleanStyle || undefined,
+        rating: cleanRating,
+        review_text: cleanText,
+        allow_display: shouldDisplay,
+        created_at: new Date().toISOString(),
+      };
+      inMemoryReviews.unshift(newReview);
+      return res.json({ success: true, data: newReview });
+    }
   } catch (err: any) {
     console.error('[Reviews] Creation error:', err.message);
     return res.status(500).json({ success: false, error: 'Failed to save review' });
@@ -83,7 +105,8 @@ reviewRoutes.get('/', async (req: Request, res: Response) => {
       'SELECT id, user_name, trading_style, rating, review_text, created_at FROM user_reviews WHERE allow_display = TRUE ORDER BY created_at DESC LIMIT 50'
     );
     return res.json({ success: true, data: rows });
-  } catch (err: any) {
-    return res.status(500).json({ success: false, error: err.message });
+  } catch (dbErr: any) {
+    const visible = inMemoryReviews.filter((r) => r.allow_display);
+    return res.json({ success: true, data: visible });
   }
 });

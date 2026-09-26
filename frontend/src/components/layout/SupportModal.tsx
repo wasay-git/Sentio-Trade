@@ -15,7 +15,7 @@ interface SupportModalProps {
 }
 
 export function SupportModal({ isOpen, onClose, userEmail }: SupportModalProps) {
-  const [category, setCategory] = useState<"QUESTION" | "BUG" | "FEATURE" | "BILLING">("QUESTION");
+  const [category, setCategory] = useState<"QUESTION" | "BUG" | "FEATURE" | "SUGGESTION">("QUESTION");
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState(userEmail || "");
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -93,7 +93,7 @@ export function SupportModal({ isOpen, onClose, userEmail }: SupportModalProps) 
                   Category
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(["QUESTION", "BUG", "FEATURE", "BILLING"] as const).map((cat) => (
+                  {(["QUESTION", "BUG", "FEATURE", "SUGGESTION"] as const).map((cat) => (
                     <button
                       key={cat}
                       type="button"

@@ -241,10 +241,10 @@ export default function BreakthroughPage() {
               Home
             </Link>
             <Link 
-              href="/dashboard"
+              href="/signup"
               className="rounded-full bg-indigo-600 px-5 py-2 text-[11px] font-extrabold text-white uppercase tracking-wider hover:bg-indigo-500 transition shadow-sm"
             >
-              Launch Terminal
+              Get Started
             </Link>
           </div>
         </div>
