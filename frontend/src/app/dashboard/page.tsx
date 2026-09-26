@@ -22,6 +22,8 @@ import { OnboardingChecklist } from "@/components/dashboard/OnboardingChecklist"
 import { RuleDocumentationModal } from "@/components/rules/RuleDocumentationModal";
 import { ProductWalkthroughModal } from "@/components/dashboard/ProductWalkthroughModal";
 import { SupportModal } from "@/components/layout/SupportModal";
+import { ReviewModal } from "@/components/review/ReviewModal";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { useWebSocket } from "@/lib/useWebSocket";
 import { api } from "@/lib/api";
 import { getCoinFullName } from "@/lib/formatters";
@@ -107,8 +109,11 @@ export default function Dashboard() {
   const [isTourOpen, setIsTourOpen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(false);
 
   const loadUserData = useCallback(async () => {
+    setIsLoadingData(true);
     try {
       const storedUser = localStorage.getItem("sentio_user");
       if (storedUser) {
@@ -242,6 +247,8 @@ export default function Dashboard() {
       }
     } catch (err) {
       console.error("[Auth] Failed to sync data:", err);
+    } finally {
+      setIsLoadingData(false);
     }
   }, []);
 
@@ -480,7 +487,16 @@ export default function Dashboard() {
         onOpenTour={() => setIsTourOpen(true)}
         onOpenGuide={() => setIsGuideOpen(true)}
         onOpenSupport={() => setIsSupportOpen(true)}
+        onOpenReview={() => setIsReviewOpen(true)}
       />
+
+      {/* Global Sync Indicator */}
+      {isLoadingData && (
+        <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-xl border border-indigo-500/30 bg-slate-900/95 px-3.5 py-2 shadow-2xl backdrop-blur">
+          <LoadingSpinner size="xs" />
+          <span className="text-[11px] font-mono text-slate-300">Syncing workstation data...</span>
+        </div>
+      )}
 
       {/* Main Viewport */}
       <main className="mx-auto max-w-[1600px] px-6 py-5">
@@ -531,7 +547,7 @@ export default function Dashboard() {
                   Manage Watchlist
                 </button>
               </div>
-              <WatchlistTable assets={filteredAssets} />
+              <WatchlistTable assets={filteredAssets} isLoading={isLoadingData} />
             </div>
           </div>
 
@@ -550,14 +566,17 @@ export default function Dashboard() {
             <div className="flex justify-end items-center mb-3">
               <button
                 onClick={() => setIsGuideOpen(true)}
-                className="rounded-lg bg-indigo-500/[0.08] border border-indigo-400/30 px-3.5 py-1.5 text-xs font-bold text-indigo-400 hover:bg-indigo-500/20 transition flex items-center gap-1.5"
+                className="rounded-lg bg-indigo-500/[0.08] border border-indigo-400/30 px-3.5 py-1.5 text-xs font-bold text-indigo-400 hover:bg-indigo-500/20 transition flex items-center gap-2"
               >
-                <span>📖</span>
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
                 <span>Rule Strategy Guide & Blueprints</span>
               </button>
             </div>
             <RuleList
               rules={rules}
+              isLoading={isLoadingData}
               onToggle={handleToggleRule}
               onDelete={handleDeleteRule}
               onCreateNew={() => {
@@ -581,6 +600,7 @@ export default function Dashboard() {
             <SettingsPanel 
               initialPreferences={preferences} 
               onSave={handleSavePreferences} 
+              onOpenReview={() => setIsReviewOpen(true)}
             />
           </div>
 
@@ -655,6 +675,13 @@ export default function Dashboard() {
         isOpen={isSupportOpen}
         onClose={() => setIsSupportOpen(false)}
         userEmail={user?.email}
+      />
+
+      {/* In-Workstation Review Modal */}
+      <ReviewModal
+        isOpen={isReviewOpen}
+        onClose={() => setIsReviewOpen(false)}
+        user={user}
       />
     </div>
   );

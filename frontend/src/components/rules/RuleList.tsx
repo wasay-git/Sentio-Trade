@@ -6,6 +6,7 @@
 
 import type { AlertRule } from "@/lib/types";
 import { formatSymbol } from "@/lib/formatters";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 
 interface RuleListProps {
   rules: AlertRule[];
@@ -13,6 +14,7 @@ interface RuleListProps {
   onDelete: (ruleId: string) => void;
   onCreateNew: () => void;
   userTier?: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER';
+  isLoading?: boolean;
 }
 
 function formatConditionInEnglish(condition: any): string {
@@ -40,7 +42,7 @@ function formatConditionInEnglish(condition: any): string {
   }
 }
 
-export function RuleList({ rules, onToggle, onDelete, onCreateNew, userTier }: RuleListProps) {
+export function RuleList({ rules, onToggle, onDelete, onCreateNew, userTier, isLoading }: RuleListProps) {
   return (
     <div className="glass-panel">
       <div className="mb-4 flex items-center justify-between border-b border-white/[0.07] pb-3">
@@ -53,11 +55,13 @@ export function RuleList({ rules, onToggle, onDelete, onCreateNew, userTier }: R
         </button>
       </div>
 
-
-
-      {rules.length === 0 && (
+      {isLoading ? (
+        <div className="py-12 text-center">
+          <LoadingSpinner size="md" label="Loading confluence rules..." />
+        </div>
+      ) : rules.length === 0 ? (
         <p className="text-sm text-slate-500">No rules configured. Click &quot;+ New Rule&quot; to get started.</p>
-      )}
+      ) : null}
 
       <div className="space-y-3">
         {rules.map((r) => (

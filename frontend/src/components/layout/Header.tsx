@@ -15,6 +15,7 @@ interface HeaderProps {
   onOpenTour?: () => void;
   onOpenSupport?: () => void;
   onOpenGuide?: () => void;
+  onOpenReview?: () => void;
 }
 
 export function Header({
@@ -25,6 +26,7 @@ export function Header({
   onOpenTour,
   onOpenSupport,
   onOpenGuide,
+  onOpenReview,
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-[rgba(3,7,18,0.85)] backdrop-blur-xl">
@@ -48,13 +50,15 @@ export function Header({
 
         {/* Stats & Actions */}
         <div className="flex items-center gap-3">
-          {/* Review Link */}
-          <Link
-            href="/review"
-            className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-white transition"
-          >
-            Review
-          </Link>
+          {/* Review Modal Trigger */}
+          {onOpenReview && (
+            <button
+              onClick={onOpenReview}
+              className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/[0.08] hover:text-white transition"
+            >
+              <span>Review</span>
+            </button>
+          )}
 
           {/* Quick Tour Button */}
           {onOpenTour && (

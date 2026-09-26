@@ -12,9 +12,10 @@ import { api } from "@/lib/api";
 interface SettingsProps {
   initialPreferences?: any;
   onSave: (prefs: any) => void;
+  onOpenReview?: () => void;
 }
 
-export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
+export function SettingsPanel({ initialPreferences, onSave, onOpenReview }: SettingsProps) {
   const [telegramEnabled, setTelegramEnabled] = useState(false);
   const [telegramChatId, setTelegramChatId] = useState("");
   const [whatsappEnabled, setWhatsappEnabled] = useState(false);
@@ -150,12 +151,13 @@ export function SettingsPanel({ initialPreferences, onSave }: SettingsProps) {
               Share your feedback on confluence triggers, alert speed, and journaling to help improve Sentio.
             </p>
           </div>
-          <Link
-            href="/review"
-            className="rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-4 py-2 text-xs font-bold text-indigo-300 hover:bg-indigo-500/20 transition hover:scale-[1.02] text-center shrink-0"
+          <button
+            type="button"
+            onClick={onOpenReview}
+            className="rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-4 py-2 text-xs font-bold text-indigo-300 hover:bg-indigo-500/20 transition hover:scale-[1.02] text-center shrink-0 cursor-pointer"
           >
             Leave a Review
-          </Link>
+          </button>
         </div>
       </div>
 

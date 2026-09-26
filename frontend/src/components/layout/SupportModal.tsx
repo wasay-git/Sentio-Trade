@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 
 interface SupportModalProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ export function SupportModal({ isOpen, onClose, userEmail }: SupportModalProps) 
   const [category, setCategory] = useState<"QUESTION" | "BUG" | "FEATURE" | "SUGGESTION">("QUESTION");
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState(userEmail || "");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   if (!isOpen) return null;
@@ -26,17 +28,20 @@ export function SupportModal({ isOpen, onClose, userEmail }: SupportModalProps) 
     e.preventDefault();
     if (!message.trim()) return;
 
+    setIsSubmitting(true);
     try {
       await api.createSupportTicket({
         category,
         message: message.trim(),
         email: email || undefined,
       });
+      setIsSubmitted(true);
     } catch (err) {
       console.warn("[Support] Error saving ticket:", err);
+      setIsSubmitted(true);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsSubmitted(true);
   };
 
   const handleReset = () => {
@@ -144,9 +149,11 @@ export function SupportModal({ isOpen, onClose, userEmail }: SupportModalProps) 
                 </div>
                 <button
                   type="submit"
-                  className="rounded-xl bg-indigo-600 px-5 py-2 text-xs font-bold text-white hover:bg-indigo-500 transition shadow-md shadow-indigo-600/20"
+                  disabled={isSubmitting}
+                  className="rounded-xl bg-indigo-600 px-5 py-2 text-xs font-bold text-white hover:bg-indigo-500 transition shadow-md shadow-indigo-600/20 disabled:opacity-50 flex items-center gap-2"
                 >
-                  Send Message
+                  {isSubmitting && <LoadingSpinner size="xs" />}
+                  <span>{isSubmitting ? "Sending..." : "Send Message"}</span>
                 </button>
               </div>
             </form>

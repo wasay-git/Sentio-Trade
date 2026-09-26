@@ -9,6 +9,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/layout/Logo";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -275,19 +276,20 @@ export default function LoginPage() {
                   )}
                 </div>
 
-                <div className="pt-2">
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full rounded-xl bg-indigo-600 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-indigo-500 transition shadow-lg shadow-indigo-600/25 font-mono disabled:opacity-50"
+                    className="w-full rounded-xl bg-indigo-600 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-indigo-500 transition shadow-lg shadow-indigo-600/25 font-mono disabled:opacity-50 flex items-center justify-center gap-2"
                   >
-                    {loading
-                      ? "Connecting..."
-                      : mode === "login"
-                      ? "Sign In"
-                      : "Create Free Account"}
+                    {loading && <LoadingSpinner size="xs" />}
+                    <span>
+                      {loading
+                        ? "Connecting..."
+                        : mode === "login"
+                        ? "Sign In"
+                        : "Create Free Account"}
+                    </span>
                   </button>
-                </div>
 
                 <div className="text-center pt-2 text-xs text-slate-400 font-sans">
                   {mode === "login" ? (

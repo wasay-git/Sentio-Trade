@@ -8,9 +8,11 @@ import type { LiveAssetState } from "@/lib/types";
 import { useState, useEffect } from "react";
 import { AssetTechnicalDetailModal } from "./AssetTechnicalDetailModal";
 import { formatSymbol, getCoinFullName } from "@/lib/formatters";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 
 interface WatchlistTableProps {
   assets: LiveAssetState[];
+  isLoading?: boolean;
 }
 
 const FILTERS: { label: string; value: string }[] = [
@@ -21,7 +23,7 @@ const FILTERS: { label: string; value: string }[] = [
   { label: "Commodities", value: "COMMODITY" },
 ];
 
-export function WatchlistTable({ assets }: WatchlistTableProps) {
+export function WatchlistTable({ assets, isLoading }: WatchlistTableProps) {
   const [timeframe, setTimeframe] = useState<string>("1m");
   const [selectedAsset, setSelectedAsset] = useState<LiveAssetState | null>(null);
 
@@ -112,7 +114,14 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
             </tr>
           </thead>
           <tbody>
-            {assets.map((a) => {
+            {assets.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-16 text-center">
+                  <LoadingSpinner size="md" label="Connecting to Binance WebSocket stream..." />
+                </td>
+              </tr>
+            ) : (
+              assets.map((a) => {
               const tfInfo = a.timeframes?.[timeframe];
               const displayVolume = tfInfo?.volume ?? a.volume;
               const displayRsi = tfInfo?.rsi14 ?? a.rsi;
@@ -292,8 +301,9 @@ export function WatchlistTable({ assets }: WatchlistTableProps) {
 
 
               </tr>
-            )})}
-          </tbody>
+            )})
+          )}
+        </tbody>
         </table>
       </div>
 

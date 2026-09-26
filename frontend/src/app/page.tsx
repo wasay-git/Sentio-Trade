@@ -332,20 +332,20 @@ export default function LandingPage() {
       <section className="py-14 bg-slate-950/60 border-b border-slate-800/80 text-center">
         <div className="mx-auto max-w-3xl px-6 space-y-3">
           <span className="text-[10px] font-mono text-indigo-400 uppercase tracking-widest font-bold">
-            Trader Feedback
+            Verified Trader Feedback
           </span>
           <h4 className="text-xl font-bold text-white">
-            Experienced with Sentio? Leave Us a Review
+            Real Reviews from Active Traders
           </h4>
           <p className="text-xs text-slate-400 max-w-lg mx-auto">
-            Read verified experiences from peer traders or submit your own review to help shape future roadmap features.
+            Read authentic experiences from registered traders utilizing Sentio Trade for multi-timeframe confluence and emotionless execution.
           </p>
           <div className="pt-2">
             <Link
               href="/review"
-              className="inline-block rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-5 py-2 text-xs font-bold text-indigo-300 hover:bg-indigo-500/20 transition"
+              className="inline-block rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-5 py-2 text-xs font-bold text-indigo-300 hover:bg-indigo-500/20 transition font-mono"
             >
-              Read Reviews &amp; Submit Yours
+              Read Community Reviews
             </Link>
           </div>
         </div>
@@ -361,7 +361,7 @@ export default function LandingPage() {
 
           <div className="flex flex-wrap items-center justify-center gap-6">
             <Link href="/review" className="hover:text-white transition">
-              Leave a Review
+              Trader Reviews
             </Link>
             <Link href="/breakthrough" className="hover:text-white transition">
               18 Indicators

@@ -5,20 +5,26 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface ProductWalkthroughModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onNavigateTab: (tabId: string) => void;
+  onNavigateTab?: (tabId: string) => void;
 }
 
 export function ProductWalkthroughModal({
   isOpen,
   onClose,
-  onNavigateTab,
 }: ProductWalkthroughModalProps) {
   const [currentStep, setCurrentStep] = useState(0);
+
+  // Always reset tour to step 1 (index 0) whenever opened
+  useEffect(() => {
+    if (isOpen) {
+      setCurrentStep(0);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -29,9 +35,6 @@ export function ProductWalkthroughModal({
       title: "Market Radar & Multi-Timeframe Ticks",
       description:
         "Sentio Trade connects directly to Binance WebSockets. Instead of staring at charts, observe live prices, 24h volume surges, and RSI status across 10 timeframes simultaneously in one clean matrix.",
-      targetTab: "radar",
-      highlightText: "Explore Radar",
-      icon: "📡",
     },
     {
       step: 2,
@@ -39,9 +42,6 @@ export function ProductWalkthroughModal({
       title: "Build Multi-Condition Alert Rules",
       description:
         "Ordinary alerts only check a price line. Sentio Trade lets you stack Boolean conditions: 'Price in zone AND RSI < 30 AND Volume > 2.0x'. The cloud engine observes the market 24/7 so you never suffer FOMO.",
-      targetTab: "rules",
-      highlightText: "Open Rule Manager",
-      icon: "⚙️",
     },
     {
       step: 3,
@@ -49,9 +49,6 @@ export function ProductWalkthroughModal({
       title: "Direct WhatsApp & Email Delivery",
       description:
         "When your exact confluence triggers, alerts are dispatched to your WhatsApp or Email with actionable metrics: price state, volume surge multiplier, technical status, and why it matters.",
-      targetTab: "settings",
-      highlightText: "Configure Channels",
-      icon: "⚡",
     },
     {
       step: 4,
@@ -59,9 +56,6 @@ export function ProductWalkthroughModal({
       title: "Trading Journal & Tilt Prevention",
       description:
         "Log your executions, measure R-multiples, track win rate, and tag emotional triggers (FOMO, revenge trading, rule-following). Review daily lessons to continually improve your edge.",
-      targetTab: "journal",
-      highlightText: "Open Journal",
-      icon: "📓",
     },
   ];
 
@@ -87,7 +81,9 @@ export function ProductWalkthroughModal({
         {/* Top Header */}
         <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4 bg-slate-900/60">
           <div className="flex items-center gap-2">
-            <span className="text-lg">{activeStep.icon}</span>
+            <svg className="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">
               Product Tour • Step {currentStep + 1} of {steps.length}
             </span>
@@ -134,30 +130,20 @@ export function ProductWalkthroughModal({
             onClick={handlePrev}
             disabled={currentStep === 0}
             className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
-              currentStep === 0 ? "opacity-30 cursor-not-allowed text-slate-500" : "text-slate-300 hover:text-white hover:bg-white/[0.05]"
+              currentStep === 0
+                ? "opacity-30 cursor-not-allowed text-slate-500"
+                : "text-slate-300 hover:text-white hover:bg-white/[0.05]"
             }`}
           >
             ← Previous
           </button>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => {
-                onNavigateTab(activeStep.targetTab);
-                onClose();
-              }}
-              className="rounded-xl border border-white/[0.1] bg-white/[0.04] px-4 py-2 text-xs font-bold text-slate-300 hover:bg-white/[0.08] hover:text-white transition"
-            >
-              {activeStep.highlightText}
-            </button>
-
-            <button
-              onClick={handleNext}
-              className="rounded-xl bg-indigo-600 px-5 py-2 text-xs font-bold text-white hover:bg-indigo-500 transition shadow-md shadow-indigo-600/20"
-            >
-              {currentStep === steps.length - 1 ? "Finish Tour" : "Next →"}
-            </button>
-          </div>
+          <button
+            onClick={handleNext}
+            className="rounded-xl bg-indigo-600 px-5 py-2 text-xs font-bold text-white hover:bg-indigo-500 transition shadow-md shadow-indigo-600/20"
+          >
+            {currentStep === steps.length - 1 ? "Finish Tour" : "Next →"}
+          </button>
         </div>
       </div>
     </div>
