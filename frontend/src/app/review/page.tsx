@@ -231,20 +231,12 @@ export default function ReviewPage() {
                 Leave a Review in Workstation
               </Link>
             ) : (
-              <div className="flex items-center gap-3">
-                <Link
-                  href="/login"
-                  className="rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-xs font-semibold text-slate-200 hover:text-white transition"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  href="/signup"
-                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500 transition shadow-md shadow-indigo-600/20 font-mono"
-                >
-                  Get Started
-                </Link>
-              </div>
+              <Link
+                href="/signup"
+                className="inline-block rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-500 transition shadow-md shadow-indigo-600/20 font-mono"
+              >
+                Get Started
+              </Link>
             )}
           </div>
         </div>

@@ -10,6 +10,7 @@ import { config } from '../config/index.js';
 import type { AlertPayload, AlertRule, UserPreferences } from '../types/index.js';
 import { NotificationRouter } from './notificationRouter.js';
 import { query, queryOne } from '../config/database.js';
+import { v4 as uuid } from 'uuid';
 
 interface NotificationJobData {
   rule: AlertRule;
@@ -116,6 +117,21 @@ export class NotificationQueueService {
     console.log(`[NotificationQueue] Processing alert for $${payload.symbol}...`);
 
     try {
+      // 0. Strict Cooldown Enforcement: Suppress duplicate dispatches within cooldown window
+      const cooldownMins = Number(rule.cooldownMinutes) > 0 ? Number(rule.cooldownMinutes) : 60;
+      if (rule.userId && rule.assetSymbol) {
+        const recentAlert = await queryOne(
+          `SELECT id, triggered_at FROM trigger_logs 
+           WHERE user_id = $1 AND asset_symbol = $2 AND triggered_at > NOW() - ($3 || ' minutes')::INTERVAL 
+           ORDER BY triggered_at DESC LIMIT 1`,
+          [rule.userId, rule.assetSymbol, cooldownMins]
+        );
+        if (recentAlert) {
+          console.log(`[NotificationQueue] Cooldown active (${cooldownMins}m) for ${rule.assetSymbol} (User: ${rule.userId}). Suppressing duplicate alert.`);
+          return;
+        }
+      }
+
       // 1. Fetch user preferences from the database inside background worker
       let prefs = await queryOne(
         'SELECT * FROM user_preferences WHERE user_id = $1',
@@ -158,17 +174,18 @@ export class NotificationQueueService {
       const { sent } = await this.notificationRouter.dispatch(rule, prefCamel, payload);
 
       // 3. Persist the alert to trigger_logs
+      const alertId = payload.id || uuid();
       await query(
-        `INSERT INTO trigger_logs (rule_id, user_id, asset_symbol, trigger_price, trigger_volume, trigger_rsi, sentiment_score, news_headline, confluence_score, alert_title, alert_body, channels_sent)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+        `INSERT INTO trigger_logs (id, rule_id, user_id, asset_symbol, trigger_price, trigger_volume, trigger_rsi, sentiment_score, news_headline, confluence_score, alert_title, alert_body, channels_sent)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
         [
+          alertId,
           rule.id.startsWith('r-') ? null : rule.id,
           rule.userId,
           rule.assetSymbol,
           parseFloat(payload.priceState.replace('$', '').replace(/,/g, '')) || 0,
-          null,
-          null,
-          null,
+          parseFloat(payload.volumeState?.replace(/[^0-9.]/g, '') || '0') || null,
+          parseFloat(payload.technicalState?.replace(/[^0-9.]/g, '') || '0') || null,
           payload.newsContext || null,
           null, // confluenceScore removed
           payload.title,

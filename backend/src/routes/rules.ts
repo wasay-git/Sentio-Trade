@@ -65,6 +65,49 @@ router.post('/', checkTierLimits, async (req: Request, res: Response) => {
   }
 });
 
+// PUT /api/rules/:id — Update/Edit an existing rule
+router.put('/:id', async (req: Request, res: Response) => {
+  try {
+    const body = req.body as Partial<CreateRuleRequest>;
+    const userId = (req as any).user.userId;
+    const ruleId = req.params.id;
+
+    await query(
+      `UPDATE alert_rules 
+       SET name = COALESCE($1, name),
+           conditions = COALESCE($2, conditions),
+           confluence_operator = COALESCE($3, confluence_operator),
+           channels = COALESCE($4, channels),
+           cooldown_minutes = COALESCE($5, cooldown_minutes),
+           asset_symbol = COALESCE($6, asset_symbol),
+           updated_at = NOW()
+       WHERE id = $7 AND user_id = $8`,
+      [
+        body.name || null,
+        body.conditions ? JSON.stringify(body.conditions) : null,
+        body.confluenceOperator || null,
+        body.channels || null,
+        body.cooldownMinutes !== undefined ? body.cooldownMinutes : null,
+        body.assetSymbol || null,
+        ruleId,
+        userId,
+      ]
+    );
+
+    const updated = await queryOne('SELECT * FROM alert_rules WHERE id = $1', [ruleId]);
+
+    if (eventBus.isActive()) {
+      await eventBus.publish('sentio:rules:updated', {});
+    } else {
+      eventBus.emit('local:rules:updated');
+    }
+
+    res.json({ data: updated });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // PATCH /api/rules/:id — Toggle rule enabled/disabled
 router.patch('/:id', async (req: Request, res: Response) => {
   try {

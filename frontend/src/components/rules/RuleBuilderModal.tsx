@@ -5,7 +5,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import type { RuleCondition, ChannelType, Urgency } from "@/lib/types";
+import type { RuleCondition, ChannelType, Urgency, AlertRule } from "@/lib/types";
 import { formatSymbol } from "@/lib/formatters";
 
 interface RuleBuilderModalProps {
@@ -20,6 +20,7 @@ interface RuleBuilderModalProps {
     confluenceOperator: "AND" | "OR";
   }) => void;
   defaultSymbol?: string;
+  initialRule?: AlertRule | null;
   watchlistSymbols?: string[];
   existingRuleSymbols?: string[];
   userTier?: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER';
@@ -31,6 +32,7 @@ export function RuleBuilderModal({
   onClose,
   onSave,
   defaultSymbol,
+  initialRule,
   watchlistSymbols = [],
   existingRuleSymbols = [],
   userTier = 'OBSERVER',
@@ -38,8 +40,10 @@ export function RuleBuilderModal({
 }: RuleBuilderModalProps) {
   // Paid tier (STRATEGIST) has unlimited rules, so they can set multiple rules per asset.
   const isPaidTier = userTier === 'STRATEGIST';
-  const symbols = isPaidTier 
-    ? watchlistSymbols 
+  const symbols = isPaidTier || initialRule
+    ? (initialRule && !watchlistSymbols.includes(initialRule.assetSymbol)
+        ? [initialRule.assetSymbol, ...watchlistSymbols]
+        : watchlistSymbols)
     : watchlistSymbols.filter((sym) => !existingRuleSymbols.includes(sym));
 
   
@@ -190,13 +194,83 @@ export function RuleBuilderModal({
   // Initialize symbol only once when opening the modal or if no symbol is selected yet
   useEffect(() => {
     if (isOpen && !symbol) {
-      if (defaultSymbol && symbols.includes(defaultSymbol)) {
+      if (initialRule) {
+        setSymbol(initialRule.assetSymbol);
+      } else if (defaultSymbol && symbols.includes(defaultSymbol)) {
         setSymbol(defaultSymbol);
       } else if (symbols.length > 0) {
         setSymbol(symbols[0]);
       }
     }
-  }, [isOpen, defaultSymbol, symbols, symbol]);
+  }, [isOpen, defaultSymbol, symbols, symbol, initialRule]);
+
+  // Populate form fields when opening in edit mode with initialRule
+  useEffect(() => {
+    if (isOpen && initialRule) {
+      setSymbol(initialRule.assetSymbol);
+      setCooldown(String(initialRule.cooldownMinutes || 60));
+      setOperator(initialRule.confluenceOperator || "AND");
+
+      // Reset all conditions first
+      setPriceEnabled(false);
+      setVolumeEnabled(false);
+      setRsiEnabled(false);
+      setEmaEnabled(false);
+      setSmaEnabled(false);
+      setMacdEnabled(false);
+      setBbEnabled(false);
+      setStochEnabled(false);
+      setCciEnabled(false);
+      setAdxEnabled(false);
+      setAoEnabled(false);
+      setMomEnabled(false);
+      setStochRsiEnabled(false);
+      setWilliamsEnabled(false);
+      setUoEnabled(false);
+      setIchimokuEnabled(false);
+      setVwmaEnabled(false);
+      setHmaEnabled(false);
+
+      // Populate conditions from initialRule
+      initialRule.conditions?.forEach((c: any) => {
+        if (c.type === "PRICE_ZONE") {
+          setPriceEnabled(true);
+          setPriceType("ZONE");
+          setPriceMin(String(c.params.min));
+          setPriceMax(String(c.params.max));
+        } else if (c.type === "PRICE_ABOVE") {
+          setPriceEnabled(true);
+          setPriceType("ABOVE");
+          setPriceValue(String(c.params.value));
+        } else if (c.type === "PRICE_BELOW") {
+          setPriceEnabled(true);
+          setPriceType("BELOW");
+          setPriceValue(String(c.params.value));
+        } else if (c.type === "VOLUME_SPIKE") {
+          setVolumeEnabled(true);
+          setVolumeMultiplier(String(c.params.multiplier));
+          if (c.params.timeframe) setVolumeTimeframe(c.params.timeframe);
+        } else if (c.type === "RSI_THRESHOLD") {
+          setRsiEnabled(true);
+          setRsiThreshold(String(c.params.value));
+          if (c.params.operator) setRsiOperator(c.params.operator);
+          if (c.params.timeframe) setRsiTimeframe(c.params.timeframe);
+        } else if (c.type === "EMA_CROSSOVER") {
+          setEmaEnabled(true);
+          if (c.params.operator) setEmaOperator(c.params.operator);
+          if (c.params.timeframe) setEmaTimeframe(c.params.timeframe);
+        } else if (c.type === "MACD_CROSSOVER") {
+          setMacdEnabled(true);
+          if (c.params.operator) setMacdOperator(c.params.operator);
+          if (c.params.timeframe) setMacdTimeframe(c.params.timeframe);
+        } else if (c.type === "BOLLINGER_BAND_BREAKOUT") {
+          setBbEnabled(true);
+          if (c.params.checkType) setBbCheckType(c.params.checkType);
+          if (c.params.timeframe) setBbTimeframe(c.params.timeframe);
+        }
+      });
+    }
+  }, [isOpen, initialRule]);
 
   if (!isOpen) return null;
 
@@ -359,7 +433,7 @@ export function RuleBuilderModal({
     // WhatsApp and Email alerts are routed based on user settings preferences.
     const defaultChannels: ChannelType[] = ["WHATSAPP", "EMAIL", "IN_APP"];
 
-    if (userTier === 'OBSERVER' || (userTier as string) === 'STARTER') {
+    if (!initialRule && (userTier === 'OBSERVER' || (userTier as string) === 'STARTER')) {
       if (existingRuleSymbols.length >= 1) {
         if (onUpgradeRequired) onUpgradeRequired();
         return;
@@ -368,9 +442,9 @@ export function RuleBuilderModal({
 
     onSave({
       assetSymbol: symbol,
-      name: `${symbol} Confluence Rule`,
+      name: initialRule?.name || `${symbol} Confluence Rule`,
       conditions,
-      channels: defaultChannels,
+      channels: initialRule?.channels || defaultChannels,
       cooldownMinutes: parseInt(cooldown, 10),
       confluenceOperator: operator,
     });
@@ -380,7 +454,9 @@ export function RuleBuilderModal({
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-[rgba(3,5,9,0.85)] backdrop-blur-sm">
       <div className="glass-panel w-[90%] max-w-[650px] max-h-[90vh] overflow-y-auto border-indigo-500/35 p-6">
         <div className="mb-4 flex items-center justify-between border-b border-white/[0.07] pb-3">
-          <h2 className="text-lg font-bold text-white">Create Alert Rule</h2>
+          <h2 className="text-lg font-bold text-white font-mono">
+            {initialRule ? `Edit Rule: ${initialRule.name || initialRule.assetSymbol}` : "Create Alert Rule"}
+          </h2>
           <button onClick={onClose} className="text-xl text-white hover:text-rose-400">X</button>
         </div>
 
@@ -1636,9 +1712,9 @@ export function RuleBuilderModal({
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-5 py-2 text-sm font-bold text-white shadow-[0_0_15px_rgba(99,102,241,0.3)] transition hover:-translate-y-0.5 cursor-pointer"
+                className="rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 px-5 py-2 text-sm font-bold text-white shadow-[0_0_15px_rgba(99,102,241,0.3)] transition hover:-translate-y-0.5 cursor-pointer font-mono"
               >
-                Save &amp; Activate Rule
+                {initialRule ? "Save Changes & Re-save" : "Save & Activate Rule"}
               </button>
             </div>
           </form>

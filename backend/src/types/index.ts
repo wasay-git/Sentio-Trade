@@ -155,6 +155,7 @@ export interface CreateRuleRequest {
 }
 
 export interface AlertPayload {
+  id?: string;
   symbol: string;
   title: string;
   urgency?: Urgency;
@@ -162,6 +163,7 @@ export interface AlertPayload {
   volumeState: string;
   technicalState: string;
   newsContext: string | null;
+  matchedConditions?: string[];
   whyItMatters: string;
   historicalPrecedent: string | null;
   watchNext: string;

@@ -20,6 +20,9 @@ export const metadata: Metadata = {
     "Never miss your setup again. Real-time multi-condition alerts combining price, volume, technicals, and news sentiment across stocks, crypto, forex, and commodities.",
 };
 
+import { Suspense } from "react";
+import { TabNavigationIndicator } from "@/components/common/TabNavigationIndicator";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -27,7 +30,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${jakarta.variable} ${jetbrains.variable}`}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <Suspense fallback={null}>
+          <TabNavigationIndicator />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }

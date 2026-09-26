@@ -216,7 +216,13 @@ function broadcastToClients(event: string, data: any): void {
 
 // Helper function to encapsulate local alert processing
 async function handleAlertTrigger({ rule, evaluation, payload }: any) {
-  console.log(`[Confluence] TRIGGERED: ${payload.title}`);
+  if (!payload.id) {
+    payload.id = uuid();
+  }
+  if (!payload.matchedConditions && evaluation?.matchedConditions) {
+    payload.matchedConditions = evaluation.matchedConditions;
+  }
+  console.log(`[Confluence] TRIGGERED: ${payload.title} (ID: ${payload.id})`);
   // Broadcast instantly to active dashboard socket clients (sub-millisecond WebSocket push)
   broadcastToClients('alert:triggered', { rule, evaluation, payload });
 
@@ -275,6 +281,12 @@ marketDataService.on('tick', (tick: MarketTick) => {
 });
 
 confluenceEvaluator.on('confluence:triggered', async ({ rule, evaluation, payload }) => {
+  if (!payload.id) {
+    payload.id = uuid();
+  }
+  if (!payload.matchedConditions && evaluation?.matchedConditions) {
+    payload.matchedConditions = evaluation.matchedConditions;
+  }
   if (eventBus.isActive()) {
     eventBus.publish('sentio:alerts:triggered', { rule, evaluation, payload });
   } else {

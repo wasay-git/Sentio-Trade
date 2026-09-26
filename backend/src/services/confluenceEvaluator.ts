@@ -25,6 +25,16 @@ export class ConfluenceEvaluator extends EventEmitter {
    */
   loadRules(rules: AlertRule[]): void {
     this.rules = rules.filter(r => r.isEnabled);
+    // Populate cooldowns from rule.lastTriggeredAt so server restarts / reloads never lose cooldown!
+    for (const rule of this.rules) {
+      if (rule.lastTriggeredAt) {
+        const lastTriggerTime = new Date(rule.lastTriggeredAt).getTime();
+        const existing = this.cooldowns.get(rule.id) || 0;
+        if (lastTriggerTime > existing) {
+          this.cooldowns.set(rule.id, lastTriggerTime);
+        }
+      }
+    }
     console.log(`[Confluence] Loaded ${this.rules.length} active rules`);
   }
 
@@ -364,6 +374,7 @@ export class ConfluenceEvaluator extends EventEmitter {
       volumeState: `${volumeSurge.toFixed(1)}x 20-period average`,
       technicalState: snapshot.rsi !== null ? `RSI(14) ${snapshot.rsi.toFixed(1)}` : 'N/A',
       newsContext: null,
+      matchedConditions: evaluation.matchedConditions,
       whyItMatters: `Rule Hit: ${rule.name || 'Unnamed Rule'} (${evaluation.matchedConditions.join(', ')})`,
       historicalPrecedent: null,
       watchNext: `Rule cooldown: ${rule.cooldownMinutes} minutes.`,
@@ -373,6 +384,9 @@ export class ConfluenceEvaluator extends EventEmitter {
   private isInCooldown(rule: AlertRule): boolean {
     const lastTrigger = this.cooldowns.get(rule.id);
     if (!lastTrigger) return false;
-    return (Date.now() - lastTrigger) < rule.cooldownMinutes * 60 * 1000;
+    const cooldownMins = Number(rule.cooldownMinutes) > 0 ? Number(rule.cooldownMinutes) : 60;
+    const cooldownMs = cooldownMins * 60 * 1000;
+    const elapsed = Date.now() - lastTrigger;
+    return elapsed < cooldownMs;
   }
 }

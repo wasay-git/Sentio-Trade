@@ -12,6 +12,7 @@ interface RuleListProps {
   rules: AlertRule[];
   onToggle: (ruleId: string, enabled: boolean) => void;
   onDelete: (ruleId: string) => void;
+  onEdit?: (rule: AlertRule) => void;
   onCreateNew: () => void;
   userTier?: 'OBSERVER' | 'STRATEGIST' | 'MARKET_MAKER';
   isLoading?: boolean;
@@ -42,7 +43,7 @@ function formatConditionInEnglish(condition: any): string {
   }
 }
 
-export function RuleList({ rules, onToggle, onDelete, onCreateNew, userTier, isLoading }: RuleListProps) {
+export function RuleList({ rules, onToggle, onDelete, onEdit, onCreateNew, userTier, isLoading }: RuleListProps) {
   return (
     <div className="glass-panel">
       <div className="mb-4 flex items-center justify-between border-b border-white/[0.07] pb-3">
@@ -71,10 +72,19 @@ export function RuleList({ rules, onToggle, onDelete, onCreateNew, userTier, isL
           >
             <div className="flex items-center justify-between">
               <div className="font-extrabold text-indigo-400">{formatSymbol(r.assetSymbol).fullLabel} Confluence Block</div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                {onEdit && (
+                  <button
+                    onClick={() => onEdit(r)}
+                    className="text-xs text-indigo-300 transition hover:text-white bg-indigo-500/10 hover:bg-indigo-500/25 border border-indigo-500/20 hover:border-indigo-500/40 px-2.5 py-1 rounded-md font-mono"
+                    title="Edit and preview this rule"
+                  >
+                    Edit / Preview
+                  </button>
+                )}
                 <button
                   onClick={() => onDelete(r.id)}
-                  className="text-xs text-slate-600 transition hover:text-rose-400 bg-white/[0.04] hover:bg-rose-500/10 border border-white/[0.08] hover:border-rose-500/20 px-2.5 py-1 rounded-md"
+                  className="text-xs text-slate-500 transition hover:text-rose-400 bg-white/[0.04] hover:bg-rose-500/10 border border-white/[0.08] hover:border-rose-500/20 px-2.5 py-1 rounded-md"
                   title="Delete Rule"
                 >
                   ✕ Delete

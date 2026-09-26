@@ -50,6 +50,9 @@ export const api = {
   createRule: (rule: any) =>
     request<any>('/rules', { method: 'POST', body: JSON.stringify(rule) }),
 
+  updateRule: (ruleId: string, rule: any) =>
+    request<any>(`/rules/${ruleId}`, { method: 'PUT', body: JSON.stringify(rule) }),
+
   toggleRule: (ruleId: string, isEnabled: boolean) =>
     request<any>(`/rules/${ruleId}`, { method: 'PATCH', body: JSON.stringify({ isEnabled }) }),
 

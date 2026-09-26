@@ -94,16 +94,21 @@ export function Header({
             Rules: <strong className="text-indigo-400">{activeSignals}</strong>
           </div>
 
-          <button
-            onClick={onAuthClick}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold text-white transition hover:-translate-y-0.5 ${
-              user
-                ? "bg-white/[0.05] border border-white/[0.07] hover:bg-white/[0.1]"
-                : "bg-indigo-500/20 border border-indigo-500/40 hover:bg-indigo-500/35"
-            }`}
-          >
-            {user ? `${user.fullName || "Trader"}` : "Sign In"}
-          </button>
+          {user ? (
+            <button
+              onClick={onAuthClick}
+              className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold text-white transition hover:-translate-y-0.5 bg-white/[0.05] border border-white/[0.07] hover:bg-white/[0.1] cursor-pointer"
+            >
+              {user.fullName || "Trader"}
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold text-white transition hover:-translate-y-0.5 bg-indigo-500/20 border border-indigo-500/40 hover:bg-indigo-500/35 cursor-pointer font-mono"
+            >
+              Sign In
+            </Link>
+          )}
         </div>
       </div>
     </header>

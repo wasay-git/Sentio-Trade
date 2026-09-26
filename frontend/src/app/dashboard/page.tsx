@@ -17,7 +17,7 @@ import { SubscriptionPanel } from "@/components/subscription/SubscriptionPanel";
 import { SubscriptionPromptModal } from "@/components/subscription/SubscriptionPromptModal";
 import { TradeBroComingSoon } from "@/components/copilot/TradeBroComingSoon";
 import { JournalDiary } from "@/components/journal/JournalDiary";
-import { AuthModal } from "@/components/auth/AuthModal";
+import { UserProfileModal } from "@/components/profile/UserProfileModal";
 import { OnboardingChecklist } from "@/components/dashboard/OnboardingChecklist";
 import { RuleDocumentationModal } from "@/components/rules/RuleDocumentationModal";
 import { ProductWalkthroughModal } from "@/components/dashboard/ProductWalkthroughModal";
@@ -99,6 +99,7 @@ export default function Dashboard() {
   const [rules, setRules] = useState<AlertRule[]>([]);
   const [alerts, setAlerts] = useState<AlertPayload[]>([]);
   const [isRuleModalOpen, setIsRuleModalOpen] = useState(false);
+  const [editingRule, setEditingRule] = useState<AlertRule | null>(null);
   const [ruleDefaultSymbol, setRuleDefaultSymbol] = useState<string | undefined>();
   const [user, setUser] = useState<any>(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -243,7 +244,8 @@ export default function Dashboard() {
         setRules([]);
         setAlerts([]);
         setPreferences(null);
-        setIsAuthOpen(true);
+        window.location.href = "/login";
+        return;
       }
     } catch (err) {
       console.error("[Auth] Failed to sync data:", err);
@@ -339,7 +341,13 @@ export default function Dashboard() {
         });
       });
     } else if (event.event === "alert:triggered") {
-      setAlerts((prev) => [event.data.payload, ...prev]);
+      const p = event.data?.payload;
+      if (p) {
+        if (!p.matchedConditions && event.data?.evaluation?.matchedConditions) {
+          p.matchedConditions = event.data.evaluation.matchedConditions;
+        }
+        setAlerts((prev) => [p, ...prev]);
+      }
     }
   }, []);
 
@@ -348,7 +356,14 @@ export default function Dashboard() {
 
 
   function handleCreateRuleFromWatchlist(symbol: string) {
+    setEditingRule(null);
     setRuleDefaultSymbol(symbol);
+    setIsRuleModalOpen(true);
+  }
+
+  function handleEditRule(rule: AlertRule) {
+    setEditingRule(rule);
+    setRuleDefaultSymbol(rule.assetSymbol);
     setIsRuleModalOpen(true);
   }
 
@@ -360,6 +375,40 @@ export default function Dashboard() {
     cooldownMinutes: number;
     confluenceOperator: "AND" | "OR";
   }) {
+    // If editing an existing rule, update and re-save
+    if (editingRule) {
+      if (user && !editingRule.id.startsWith("r-")) {
+        try {
+          const updated = await api.updateRule(editingRule.id, ruleData);
+          setRules((prev) =>
+            prev.map((r) =>
+              r.id === editingRule.id
+                ? {
+                    ...r,
+                    ...ruleData,
+                    name: updated?.name || ruleData.name,
+                    conditions: updated?.conditions || ruleData.conditions,
+                    cooldownMinutes: updated?.cooldown_minutes || ruleData.cooldownMinutes,
+                    confluenceOperator: updated?.confluence_operator || ruleData.confluenceOperator,
+                    channels: updated?.channels || ruleData.channels,
+                  }
+                : r
+            )
+          );
+        } catch (err: any) {
+          console.error("[Rules] Update failed:", err);
+          alert(`Failed to update rule: ${err.message || ""}`);
+        }
+      } else {
+        setRules((prev) =>
+          prev.map((r) => (r.id === editingRule.id ? { ...r, ...ruleData } : r))
+        );
+      }
+      setEditingRule(null);
+      setIsRuleModalOpen(false);
+      return;
+    }
+
     if (user) {
       try {
         const payload = {
@@ -395,6 +444,7 @@ export default function Dashboard() {
       };
       setRules((prev) => [newRule, ...prev]);
     }
+    setEditingRule(null);
     setIsRuleModalOpen(false);
   }
 
@@ -579,7 +629,9 @@ export default function Dashboard() {
               isLoading={isLoadingData}
               onToggle={handleToggleRule}
               onDelete={handleDeleteRule}
+              onEdit={handleEditRule}
               onCreateNew={() => {
+                setEditingRule(null);
                 const userTier = user?.tier === 'STARTER' ? 'OBSERVER' : (user?.tier || 'OBSERVER');
                 if (userTier === 'OBSERVER' && rules.length >= 1) {
                   setIsSubscriptionPromptOpen(true);
@@ -616,9 +668,13 @@ export default function Dashboard() {
       {/* Rule Builder Modal */}
       <RuleBuilderModal
         isOpen={isRuleModalOpen}
-        onClose={() => setIsRuleModalOpen(false)}
+        onClose={() => {
+          setIsRuleModalOpen(false);
+          setEditingRule(null);
+        }}
         onSave={handleSaveRule}
         defaultSymbol={ruleDefaultSymbol}
+        initialRule={editingRule}
         watchlistSymbols={watchlistSymbols}
         existingRuleSymbols={rules.map((r) => r.assetSymbol)}
         userTier={user?.tier === 'STARTER' ? 'OBSERVER' : (user?.tier || 'OBSERVER')}
@@ -638,14 +694,11 @@ export default function Dashboard() {
         }}
       />
 
-      {/* Auth Modal */}
-      <AuthModal
+      {/* Trader Profile Modal */}
+      <UserProfileModal
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}
-        onAuthSuccess={(token, userObj) => {
-          setUser(userObj);
-          loadUserData();
-        }}
+        user={user}
       />
 
       {/* Watchlist Selector Onboarding Modal */}
