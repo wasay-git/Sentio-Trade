@@ -65,13 +65,6 @@ export function OnboardingChecklist({
   const completedCount = [step1Done, step2Done, step3Done, step4Done].filter(Boolean).length;
   const progressPercent = Math.round((completedCount / 4) * 100);
 
-  // Track activation telemetry
-  useEffect(() => {
-    if (completedCount === 4) {
-      api.trackEvent("ONBOARDING_COMPLETED", { userId, progressPercent: 100 }, userId);
-    }
-  }, [completedCount, userId]);
-
   if (isDismissed) return null;
 
   return (
@@ -79,8 +72,10 @@ export function OnboardingChecklist({
       {/* Top Header */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 font-bold text-sm">
-            🚀
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-400 font-bold text-sm">
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
           </div>
           <div>
             <div className="flex items-center gap-2">

@@ -1,10 +1,9 @@
 -- ============================================================================
--- SENTIO TRADE — FULL DATABASE SCHEMA (PostgreSQL + pgvector)
+-- SENTIO TRADE — FULL DATABASE SCHEMA (PostgreSQL)
 -- ============================================================================
 
 -- Enable extensions
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "vector";
 
 -- ============================================================================
 -- 1. USERS & AUTH
@@ -16,7 +15,7 @@ CREATE TABLE users (
   password_hash          VARCHAR(255) NOT NULL,
   full_name              VARCHAR(255),
   tier                   VARCHAR(20) NOT NULL DEFAULT 'OBSERVER'
-                         CHECK (tier IN ('OBSERVER', 'STRATEGIST', 'MARKET_MAKER')),
+                         CHECK (tier IN ('OBSERVER', 'STRATEGIST')),
   stripe_customer_id     VARCHAR(255),
   stripe_subscription_id VARCHAR(255),
   subscription_status    VARCHAR(50) DEFAULT 'inactive',
@@ -54,7 +53,7 @@ CREATE TABLE user_preferences (
 );
 
 -- ============================================================================
--- 3. ASSETS (SPOT CRYPTOCURRENCIES ONLY)
+-- 3. ASSETS (SPOT CRYPTOCURRENCIES)
 -- ============================================================================
 
 CREATE TABLE assets (
@@ -97,32 +96,31 @@ CREATE TABLE watchlist_items (
   UNIQUE(watchlist_id, asset_id)
 );
 
-
 -- ============================================================================
--- 7. ALERT RULES (Multi-Condition Confluence Triggers)
+-- 5. ALERT RULES (Multi-Condition Confluence Triggers)
 -- ============================================================================
 
 CREATE TABLE alert_rules (
-  id                UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id           UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  asset_symbol      VARCHAR(20) NOT NULL,
-  name              VARCHAR(255),
-  is_enabled        BOOLEAN DEFAULT TRUE,
+  id                  UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id             UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  asset_symbol        VARCHAR(20) NOT NULL,
+  name                VARCHAR(255),
+  is_enabled          BOOLEAN DEFAULT TRUE,
 
   -- Confluence condition stack (JSONB for flexibility)
-  conditions        JSONB NOT NULL DEFAULT '[]',
+  conditions          JSONB NOT NULL DEFAULT '[]',
   confluence_operator VARCHAR(5) DEFAULT 'AND' CHECK (confluence_operator IN ('AND', 'OR')),
 
   -- Alert delivery preferences
-  channels          TEXT[] DEFAULT ARRAY['IN_APP'],
+  channels            TEXT[] DEFAULT ARRAY['IN_APP'],
 
   -- Rate limiting & cooldown
-  cooldown_minutes  INTEGER DEFAULT 60,
-  last_triggered_at TIMESTAMPTZ,
-  trigger_count     INTEGER DEFAULT 0,
+  cooldown_minutes    INTEGER DEFAULT 60,
+  last_triggered_at   TIMESTAMPTZ,
+  trigger_count       INTEGER DEFAULT 0,
 
-  created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX idx_rules_user ON alert_rules(user_id);
@@ -130,7 +128,7 @@ CREATE INDEX idx_rules_symbol ON alert_rules(asset_symbol);
 CREATE INDEX idx_rules_enabled ON alert_rules(is_enabled) WHERE is_enabled = TRUE;
 
 -- ============================================================================
--- 8. TRIGGER LOGS (Alert Delivery & Performance Tracking)
+-- 6. TRIGGER LOGS (Alert Delivery & Trigger History)
 -- ============================================================================
 
 CREATE TABLE trigger_logs (
@@ -151,14 +149,7 @@ CREATE TABLE trigger_logs (
   alert_title      TEXT NOT NULL,
   alert_body       TEXT,
   channels_sent    TEXT[] DEFAULT '{}',
-
-  -- Post-trigger performance tracking
-  price_1h_after   DECIMAL(20, 8),
-  price_24h_after  DECIMAL(20, 8),
-  price_3d_after   DECIMAL(20, 8),
-  return_1h        DECIMAL(8, 4),
-  return_24h       DECIMAL(8, 4),
-  return_3d        DECIMAL(8, 4),
+  user_feedback    VARCHAR(50),
 
   triggered_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -167,39 +158,7 @@ CREATE INDEX idx_triggers_user ON trigger_logs(user_id, triggered_at DESC);
 CREATE INDEX idx_triggers_symbol ON trigger_logs(asset_symbol, triggered_at DESC);
 
 -- ============================================================================
--- 9. TRADER PROFILES & COPILOT MEMORY
--- ============================================================================
-
-CREATE TABLE IF NOT EXISTS trader_profiles (
-  id                     UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id                UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  onboarding_completed   BOOLEAN NOT NULL DEFAULT FALSE,
-  trading_style          VARCHAR(100),
-  preferred_timeframes   TEXT[] DEFAULT '{}',
-  risk_tolerance         VARCHAR(100),
-  psychological_pitfalls TEXT[] DEFAULT '{}',
-  checklist_priorities   TEXT[] DEFAULT '{}',
-  dna_summary            TEXT,
-  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE(user_id)
-);
-
-CREATE INDEX IF NOT EXISTS idx_trader_profiles_user ON trader_profiles(user_id);
-
-CREATE TABLE IF NOT EXISTS copilot_messages (
-  id         UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  role       VARCHAR(20) NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
-  content    TEXT NOT NULL,
-  metadata   JSONB DEFAULT '{}',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_copilot_messages_user ON copilot_messages(user_id, created_at ASC);
-
--- ============================================================================
--- 10. TRADING JOURNAL & PERFORMANCE TRACKING
+-- 7. TRADING JOURNAL & PERFORMANCE TRACKING
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS trading_journal_entries (
@@ -231,7 +190,7 @@ CREATE INDEX IF NOT EXISTS idx_journal_user_entered ON trading_journal_entries(u
 CREATE INDEX IF NOT EXISTS idx_journal_user_symbol ON trading_journal_entries(user_id, symbol);
 
 -- ============================================================================
--- 11. TRADER'S DIARY & JOURNAL NOTES
+-- 8. TRADER'S DIARY & JOURNAL NOTES
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS trading_journal_notes (
@@ -257,35 +216,30 @@ CREATE INDEX IF NOT EXISTS idx_journal_notes_user_date ON trading_journal_notes(
 CREATE INDEX IF NOT EXISTS idx_journal_notes_category ON trading_journal_notes(user_id, category);
 
 -- ============================================================================
--- 12. TRADING KNOWLEDGE BASE (pgvector embeddings for Expert RAG)
+-- 9. USER REVIEWS & RATINGS
 -- ============================================================================
 
-CREATE TABLE IF NOT EXISTS trading_knowledge_chunks (
-  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  category    VARCHAR(50) NOT NULL,
-  title       VARCHAR(255) NOT NULL,
-  content     TEXT NOT NULL,
-  embedding   vector(1536),
-  metadata    JSONB DEFAULT '{}',
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+CREATE TABLE IF NOT EXISTS user_reviews (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    VARCHAR(255),
+  user_name  VARCHAR(255) NOT NULL,
+  rating     INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
+  review_text TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_knowledge_category ON trading_knowledge_chunks(category);
-CREATE INDEX IF NOT EXISTS idx_knowledge_embedding ON trading_knowledge_chunks USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS idx_user_reviews_created ON user_reviews(created_at DESC);
 
 -- ============================================================================
--- 13. ACTIVATION & RETENTION TELEMETRY
+-- 10. SUPPORT TICKETS
 -- ============================================================================
 
-CREATE TABLE IF NOT EXISTS analytics_events (
-  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id     UUID REFERENCES users(id) ON DELETE SET NULL,
-  event_name  VARCHAR(100) NOT NULL,
-  properties  JSONB DEFAULT '{}',
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+CREATE TABLE IF NOT EXISTS support_tickets (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    VARCHAR(255),
+  email      VARCHAR(255) NOT NULL,
+  category   VARCHAR(100) NOT NULL,
+  message    TEXT NOT NULL,
+  status     VARCHAR(50) NOT NULL DEFAULT 'NEW',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-
-CREATE INDEX IF NOT EXISTS idx_analytics_events_name ON analytics_events(event_name);
-CREATE INDEX IF NOT EXISTS idx_analytics_events_user ON analytics_events(user_id);
-CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at DESC);
-

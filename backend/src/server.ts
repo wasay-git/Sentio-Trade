@@ -27,10 +27,8 @@ import authRoutes from './routes/auth.js';
 import watchlistRoutes from './routes/watchlists.js';
 import preferenceRoutes from './routes/preferences.js';
 import billingRoutes from './routes/billing.js';
-import copilotRoutes from './routes/copilot.js';
 import journalRoutes from './routes/journal.js';
 import statusRoutes from './routes/status.js';
-import analyticsRoutes from './routes/analytics.js';
 import { supportRoutes } from './routes/support.js';
 import { reviewRoutes } from './routes/reviews.js';
 
@@ -77,10 +75,8 @@ app.use('/api/alerts', alertRoutes);
 app.use('/api/watchlists', watchlistRoutes);
 app.use('/api/preferences', preferenceRoutes);
 app.use('/api/billing', billingRoutes);
-// app.use('/api/copilot', copilotRoutes); // V2 Feature: Gated for V1 launch (Preview only)
 app.use('/api/journal', journalRoutes);
 app.use('/api/status', statusRoutes);
-app.use('/api/analytics', analyticsRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/reviews', reviewRoutes);
 
@@ -425,46 +421,8 @@ async function boot(): Promise<void> {
         console.warn('[Boot] Failed to recreate users_tier_check constraint:', constraintErr.message);
       }
 
-      // 10. Ensure trader_profiles and copilot_messages tables exist
+      // 10. Ensure journal tables exist
       await query(`
-        CREATE TABLE IF NOT EXISTS trader_profiles (
-          id                     UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-          user_id                UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-          onboarding_completed   BOOLEAN NOT NULL DEFAULT FALSE,
-          trading_style          VARCHAR(100),
-          preferred_timeframes   TEXT[] DEFAULT '{}',
-          risk_tolerance         VARCHAR(100),
-          psychological_pitfalls TEXT[] DEFAULT '{}',
-          checklist_priorities   TEXT[] DEFAULT '{}',
-          dna_summary            TEXT,
-          created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          UNIQUE(user_id)
-        );
-        CREATE INDEX IF NOT EXISTS idx_trader_profiles_user ON trader_profiles(user_id);
-
-        CREATE TABLE IF NOT EXISTS copilot_sessions (
-          id         UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-          user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-          title      VARCHAR(255) NOT NULL DEFAULT 'New Discussion',
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE INDEX IF NOT EXISTS idx_copilot_sessions_user ON copilot_sessions(user_id, updated_at DESC);
-
-        CREATE TABLE IF NOT EXISTS copilot_messages (
-          id         UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-          user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-          session_id UUID REFERENCES copilot_sessions(id) ON DELETE CASCADE,
-          role       VARCHAR(20) NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
-          content    TEXT NOT NULL,
-          metadata   JSONB DEFAULT '{}',
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        ALTER TABLE copilot_messages ADD COLUMN IF NOT EXISTS session_id UUID REFERENCES copilot_sessions(id) ON DELETE CASCADE;
-        CREATE INDEX IF NOT EXISTS idx_copilot_messages_user ON copilot_messages(user_id, created_at ASC);
-        CREATE INDEX IF NOT EXISTS idx_copilot_messages_session ON copilot_messages(session_id, created_at ASC);
-
         CREATE TABLE IF NOT EXISTS trading_journal_entries (
           id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
           user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -514,7 +472,7 @@ async function boot(): Promise<void> {
         CREATE INDEX IF NOT EXISTS idx_journal_notes_category ON trading_journal_notes(user_id, category);
       `);
 
-      console.log('[Boot] Database cleanup, crypto seeding, copilot, and journal schema complete.');
+      console.log('[Boot] Database cleanup, crypto seeding, and journal schema complete.');
     } catch (cleanupErr: any) {
       console.warn('[Boot] Database cleanup warning:', cleanupErr.message);
     }

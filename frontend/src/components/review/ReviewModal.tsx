@@ -74,7 +74,6 @@ export function ReviewModal({ isOpen, onClose, user }: ReviewModalProps) {
         userName: userName.trim(),
         rating,
         reviewText: cleanText,
-        allowDisplay: true,
       });
 
       const newEntry: UserReview = {

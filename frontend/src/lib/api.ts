@@ -226,15 +226,6 @@ export const api = {
   health: () => request<any>('/health'),
   getSystemStatus: () => request<any>('/status'),
 
-  // Analytics & Retention Telemetry
-  trackEvent: (eventName: string, properties?: Record<string, any>, userId?: string) =>
-    request<{ recorded: boolean }>('/analytics/event', {
-      method: 'POST',
-      body: JSON.stringify({ eventName, properties, userId }),
-    }).catch(() => ({ recorded: false })),
-
-  getAnalyticsFunnel: () => request<{ funnel: any[]; generatedAt: string }>('/analytics/funnel'),
-
   // Support Tickets
   createSupportTicket: (data: { category: string; message: string; email?: string }) =>
     request<{ success: boolean; data: any }>('/support', {
@@ -243,7 +234,7 @@ export const api = {
     }),
 
   // Reviews
-  submitReview: (data: { userName: string; tradingStyle?: string; rating: number; reviewText: string; allowDisplay?: boolean }) =>
+  submitReview: (data: { userName: string; rating: number; reviewText?: string }) =>
     request<{ success: boolean; data: any }>('/reviews', {
       method: 'POST',
       body: JSON.stringify(data),

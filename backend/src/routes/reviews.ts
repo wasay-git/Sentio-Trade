@@ -8,16 +8,14 @@ import { query } from '../config/database.js';
 
 export const reviewRoutes = Router();
 
-// Auto-create user_reviews table if not exists
+// Auto-create user_reviews table if not exists with clean schema
 query(`
   CREATE TABLE IF NOT EXISTS user_reviews (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id VARCHAR(255),
     user_name VARCHAR(255) NOT NULL,
-    trading_style VARCHAR(100),
     rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
-    review_text TEXT NOT NULL,
-    allow_display BOOLEAN DEFAULT TRUE,
+    review_text TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )
 `).catch((err) => console.warn('[Reviews] Table init warning:', err.message));
@@ -31,50 +29,39 @@ query(`
      OR review_text LIKE '%Sub-second Binance WebSocket%'
 `).catch(() => {});
 
-// Ensure review_text is nullable if table already created
-query(`
-  ALTER TABLE user_reviews ALTER COLUMN review_text DROP NOT NULL;
-`).catch(() => {});
-
 // In-memory fallback if Postgres is offline in local development
 const inMemoryReviews: Array<{
   id: string;
   user_name: string;
-  trading_style?: string;
   rating: number;
   review_text: string;
-  allow_display: boolean;
   created_at: string;
 }> = [];
 
 // POST /api/reviews — Submit a new review
 reviewRoutes.post('/', async (req: Request, res: Response) => {
   try {
-    const { userName, tradingStyle, rating, reviewText, allowDisplay } = req.body;
+    const { userName, rating, reviewText } = req.body;
     const userId = (req as any).user?.userId || null;
 
     if (!userName || !userName.trim()) {
       return res.status(400).json({ success: false, error: 'Name is required' });
     }
     
-    // Review text is now optional (traders may submit only star ratings)
+    // Review text is optional (traders may submit only star ratings)
     const cleanText = (reviewText || '').trim();
     const cleanRating = Math.max(1, Math.min(5, parseInt(rating || 5, 10)));
-    const cleanStyle = tradingStyle?.trim() || null;
-    const shouldDisplay = allowDisplay !== undefined ? Boolean(allowDisplay) : true;
 
     try {
       const rows = await query(
-        `INSERT INTO user_reviews (user_id, user_name, trading_style, rating, review_text, allow_display)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING *`,
+        `INSERT INTO user_reviews (user_id, user_name, rating, review_text)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, user_id, user_name, rating, review_text, created_at`,
         [
           userId,
           userName.trim(),
-          cleanStyle,
           cleanRating,
           cleanText,
-          shouldDisplay,
         ]
       );
       return res.json({ success: true, data: rows[0] });
@@ -83,10 +70,8 @@ reviewRoutes.post('/', async (req: Request, res: Response) => {
       const newReview = {
         id: `rev-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
         user_name: userName.trim(),
-        trading_style: cleanStyle || undefined,
         rating: cleanRating,
         review_text: cleanText,
-        allow_display: shouldDisplay,
         created_at: new Date().toISOString(),
       };
       inMemoryReviews.unshift(newReview);
@@ -102,11 +87,10 @@ reviewRoutes.post('/', async (req: Request, res: Response) => {
 reviewRoutes.get('/', async (req: Request, res: Response) => {
   try {
     const rows = await query(
-      'SELECT id, user_name, trading_style, rating, review_text, created_at FROM user_reviews WHERE allow_display = TRUE ORDER BY created_at DESC LIMIT 50'
+      'SELECT id, user_name, rating, review_text, created_at FROM user_reviews ORDER BY created_at DESC LIMIT 50'
     );
     return res.json({ success: true, data: rows });
   } catch (dbErr: any) {
-    const visible = inMemoryReviews.filter((r) => r.allow_display);
-    return res.json({ success: true, data: visible });
+    return res.json({ success: true, data: inMemoryReviews });
   }
 });
